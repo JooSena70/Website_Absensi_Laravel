@@ -2,18 +2,18 @@
 
 ## Sistem Absensi Berbasis Lokasi (GPS) dan Selfie
 
-| Item | Detail |
-|---|---|
-| Nama Produk | Website Presensi / Absensi Karyawan |
-| Jenis | Web Application (internal perusahaan) |
+| Item            | Detail                                          |
+| --------------- | ----------------------------------------------- |
+| Nama Produk     | Website Presensi / Absensi Karyawan             |
+| Jenis           | Web Application (internal perusahaan)           |
 | Target Pengguna | Karyawan, Atasan, dan Admin/HR perusahaan klien |
-| Platform | Web (responsif, utama diakses dari HP) |
-| Backend | Laravel 12 (REST API) |
-| Frontend | React (Vite) |
-| Database | MySQL |
-| Zona Waktu | Asia/Jakarta (WIB) |
-| Status | Perencanaan |
-| Versi | MVP v1.0 |
+| Platform        | Web (responsif, utama diakses dari HP)          |
+| Backend         | Laravel 12 (REST API)                           |
+| Frontend        | React (Vite)                                    |
+| Database        | MySQL                                           |
+| Zona Waktu      | Asia/Jakarta (WIB)                              |
+| Status          | Perencanaan                                     |
+| Versi           | MVP v1.0                                        |
 
 ---
 
@@ -54,40 +54,41 @@ Membangun sistem absensi yang hanya mengizinkan karyawan absen **di dalam radius
 
 ## 3. Keputusan dan Asumsi
 
-| No | Keputusan |
-|---|---|
-| 1 | Role: **admin**, **atasan**, **karyawan** |
-| 2 | Tidak ada register publik. Akun dibuat oleh **admin** |
-| 3 | Login memakai **nomor karyawan + password** |
-| 4 | Nomor karyawan dibuat otomatis: `KodeDivisi(2) + TahunMasuk(4) + NomorUrut(3)`, contoh `152020001` |
-| 5 | Nomor karyawan **permanen** (tidak berubah saat pindah divisi/atasan) |
-| 6 | Absensi hanya **check-in**, satu kali per hari per karyawan |
-| 7 | Selfie **wajib** pada setiap absen, tanpa opsi bypass |
-| 8 | Lokasi valid jika berada dalam radius **salah satu** lokasi kantor aktif (MVP umumnya 1 lokasi) |
-| 9 | Satu karyawan memiliki **satu shift per tanggal** |
-| 10 | Shift boleh melewati tengah malam (shift malam) |
-| 11 | Zona waktu **Asia/Jakarta**, waktu acuan adalah **waktu server** |
-| 12 | Frontend React dibuat sebagai proyek terpisah dari Laravel |
-| 13 | Autentikasi API memakai **Laravel Sanctum (Bearer token)** |
+| No  | Keputusan                                                                                          |
+| --- | -------------------------------------------------------------------------------------------------- |
+| 1   | Role: **admin**, **atasan**, **karyawan**                                                          |
+| 2   | Tidak ada register publik. Akun dibuat oleh **admin**                                              |
+| 3   | Login memakai **nomor karyawan + password**                                                        |
+| 4   | Nomor karyawan dibuat otomatis: `KodeDivisi(2) + TahunMasuk(4) + NomorUrut(3)`, contoh `152020001` |
+| 5   | Nomor karyawan **permanen** (tidak berubah saat pindah divisi/atasan)                              |
+| 6   | Absensi hanya **check-in**, satu kali per hari per karyawan                                        |
+| 7   | Selfie **wajib** pada setiap absen, tanpa opsi bypass                                              |
+| 8   | Lokasi valid jika berada dalam radius **salah satu** lokasi kantor aktif (MVP umumnya 1 lokasi)    |
+| 9   | Satu karyawan memiliki **satu shift per tanggal**                                                  |
+| 10  | Shift boleh melewati tengah malam (shift malam)                                                    |
+| 11  | Zona waktu **Asia/Jakarta**, waktu acuan adalah **waktu server**                                   |
+| 12  | Frontend React dibuat sebagai proyek terpisah dari Laravel                                         |
+| 13  | Autentikasi API memakai **Laravel Sanctum (Bearer token)**                                         |
 
 ---
 
 ## 4. Role dan Hak Akses
 
-| Kemampuan | Admin | Atasan | Karyawan |
-|---|:-:|:-:|:-:|
-| Login | ✓ | ✓ | ✓ |
-| Absen (check-in) | ✗ | ✓ | ✓ |
-| Lihat riwayat & kalender sendiri | ✗ | ✓ | ✓ |
-| Lihat absensi tim | ✓ (semua) | ✓ (bawahan) | ✗ |
-| Dashboard monitoring | ✓ (semua) | ✓ (bawahan) | ✗ |
-| Kelola user, divisi | ✓ | ✗ | ✗ |
-| Kelola shift, jadwal, lokasi, radius, hari libur, pengaturan | ✓ | ✗ | ✗ |
-| Koreksi / input manual status absensi | ✓ | ✗ | ✗ |
-| Laporan rekap | ✓ | ✓ (bawahan) | ✗ |
-| Ganti password sendiri | ✓ | ✓ | ✓ |
+| Kemampuan                                                    |   Admin   |   Atasan    | Karyawan |
+| ------------------------------------------------------------ | :-------: | :---------: | :------: |
+| Login                                                        |     ✓     |      ✓      |    ✓     |
+| Absen (check-in)                                             |     ✗     |      ✓      |    ✓     |
+| Lihat riwayat & kalender sendiri                             |     ✗     |      ✓      |    ✓     |
+| Lihat absensi tim                                            | ✓ (semua) | ✓ (bawahan) |    ✗     |
+| Dashboard monitoring                                         | ✓ (semua) | ✓ (bawahan) |    ✗     |
+| Kelola user, divisi                                          |     ✓     |      ✗      |    ✗     |
+| Kelola shift, jadwal, lokasi, radius, hari libur, pengaturan |     ✓     |      ✗      |    ✗     |
+| Koreksi / input manual status absensi                        |     ✓     |      ✗      |    ✗     |
+| Laporan rekap                                                |     ✓     | ✓ (bawahan) |    ✗     |
+| Ganti password sendiri                                       |     ✓     |      ✓      |    ✓     |
 
 **Catatan:**
+
 - Atasan melihat data karyawan yang `supervisor_id`-nya adalah dirinya.
 - Admin pertama dibuat melalui **seeder**, bukan register.
 
@@ -97,7 +98,7 @@ Membangun sistem absensi yang hanya mengizinkan karyawan absen **di dalam radius
 
 ### 5.1 Tampilan Tanggal dan Waktu
 
-- Halaman utama menampilkan tanggal dan jam saat ini, contoh: *Selasa, 6 Oktober 2026 — 07:45*.
+- Halaman utama menampilkan tanggal dan jam saat ini, contoh: _Selasa, 6 Oktober 2026 — 07:45_.
 - Sumber waktu adalah **server** (endpoint `GET /api/server-time`), bukan jam perangkat.
 - Frontend mengambil waktu server saat halaman dibuka, lalu menjalankan jam secara lokal berdasarkan selisih (offset) tersebut.
 
@@ -130,11 +131,11 @@ Membangun sistem absensi yang hanya mengizinkan karyawan absen **di dalam radius
 
 **Aturan password**
 
-| Aturan | Nilai |
-|---|---|
+| Aturan          | Nilai      |
+| --------------- | ---------- |
 | Panjang minimal | 8 karakter |
-| Huruf kapital | Minimal 1 |
-| Angka | Minimal 1 |
+| Huruf kapital   | Minimal 1  |
+| Angka           | Minimal 1  |
 
 ### 5.3 Divisi
 
@@ -188,17 +189,17 @@ Karyawan/atasan melakukan absen dengan **GPS + selfie**.
 
 **Validasi backend (berurutan, gagal di salah satu = absen ditolak)**
 
-| No | Pemeriksaan | Pesan jika gagal |
-|---|---|---|
-| 1 | Role harus `karyawan` atau `atasan` | Akses ditolak |
-| 2 | Hari ini bukan hari libur | Hari ini hari libur |
-| 3 | Karyawan memiliki jadwal shift pada hari tersebut | Belum ada jadwal shift hari ini |
-| 4 | Belum absen pada jadwal tersebut | Anda sudah absen |
-| 5 | Waktu server berada di dalam **jendela absen** | Absen belum dibuka / sudah ditutup |
-| 6 | Foto selfie ada, berformat jpg/jpeg/png, maksimal 2 MB | Selfie wajib diisi |
-| 7 | Latitude/longitude valid | Lokasi tidak valid |
-| 8 | Akurasi GPS ≤ batas akurasi (default 100 m) | Akurasi GPS terlalu rendah, coba lagi |
-| 9 | Jarak ke lokasi kantor (Haversine) ≤ radius | Anda berada di luar radius kantor |
+| No  | Pemeriksaan                                            | Pesan jika gagal                      |
+| --- | ------------------------------------------------------ | ------------------------------------- |
+| 1   | Role harus `karyawan` atau `atasan`                    | Akses ditolak                         |
+| 2   | Hari ini bukan hari libur                              | Hari ini hari libur                   |
+| 3   | Karyawan memiliki jadwal shift pada hari tersebut      | Belum ada jadwal shift hari ini       |
+| 4   | Belum absen pada jadwal tersebut                       | Anda sudah absen                      |
+| 5   | Waktu server berada di dalam **jendela absen**         | Absen belum dibuka / sudah ditutup    |
+| 6   | Foto selfie ada, berformat jpg/jpeg/png, maksimal 2 MB | Selfie wajib diisi                    |
+| 7   | Latitude/longitude valid                               | Lokasi tidak valid                    |
+| 8   | Akurasi GPS ≤ batas akurasi (default 100 m)            | Akurasi GPS terlalu rendah, coba lagi |
+| 9   | Jarak ke lokasi kantor (Haversine) ≤ radius            | Anda berada di luar radius kantor     |
 
 **Jika valid:**
 
@@ -208,14 +209,14 @@ Karyawan/atasan melakukan absen dengan **GPS + selfie**.
 
 ### 5.8 Status Absensi
 
-| Status | Arti | Cara terbentuk |
-|---|---|---|
-| `hadir` | Absen tepat waktu | Check-in ≤ jam mulai + toleransi |
-| `telat` | Absen terlambat | Check-in > jam mulai + toleransi (dicatat `late_minutes`) |
-| `alpa` | Tidak absen | Dibuat otomatis oleh sistem setelah shift berakhir tanpa check-in |
-| `izin` | Izin | Diinput manual oleh admin |
-| `sakit` | Sakit | Diinput manual oleh admin |
-| `cuti` | Cuti | Diinput manual oleh admin |
+| Status  | Arti              | Cara terbentuk                                                    |
+| ------- | ----------------- | ----------------------------------------------------------------- |
+| `hadir` | Absen tepat waktu | Check-in ≤ jam mulai + toleransi                                  |
+| `telat` | Absen terlambat   | Check-in > jam mulai + toleransi (dicatat `late_minutes`)         |
+| `alpa`  | Tidak absen       | Dibuat otomatis oleh sistem setelah shift berakhir tanpa check-in |
+| `izin`  | Izin              | Diinput manual oleh admin                                         |
+| `sakit` | Sakit             | Diinput manual oleh admin                                         |
+| `cuti`  | Cuti              | Diinput manual oleh admin                                         |
 
 **Status tampilan (tidak disimpan, dihitung saat ditampilkan):**
 
@@ -299,10 +300,10 @@ Dashboard menampilkan data pada satu tanggal (default hari ini), sesuai role.
 
 ### 5.18 Pengaturan Sistem
 
-| Pengaturan | Nilai awal |
-|---|---|
-| Jendela check-in dibuka sebelum shift (menit) | 60 |
-| Batas akurasi GPS maksimal (meter) | 100 |
+| Pengaturan                                    | Nilai awal |
+| --------------------------------------------- | ---------- |
+| Jendela check-in dibuka sebelum shift (menit) | 60         |
+| Batas akurasi GPS maksimal (meter)            | 100        |
 
 Radius dan toleransi telat diatur pada lokasi dan shift masing-masing.
 
@@ -399,62 +400,62 @@ Semua endpoint berprefix `/api`. Kecuali login, semua membutuhkan token.
 
 ### 7.1 Autentikasi
 
-| Method | Endpoint | Fungsi | Role |
-|---|---|---|---|
-| POST | `/auth/login` | Login | Publik |
-| POST | `/auth/logout` | Logout (hapus token) | Semua |
-| GET | `/auth/me` | Data user login | Semua |
-| POST | `/auth/change-password` | Ganti password | Semua |
-| GET | `/server-time` | Waktu server (Asia/Jakarta) | Semua |
+| Method | Endpoint                | Fungsi                      | Role   |
+| ------ | ----------------------- | --------------------------- | ------ |
+| POST   | `/auth/login`           | Login                       | Publik |
+| POST   | `/auth/logout`          | Logout (hapus token)        | Semua  |
+| GET    | `/auth/me`              | Data user login             | Semua  |
+| POST   | `/auth/change-password` | Ganti password              | Semua  |
+| GET    | `/server-time`          | Waktu server (Asia/Jakarta) | Semua  |
 
 ### 7.2 Master Data (Admin)
 
-| Method | Endpoint | Fungsi |
-|---|---|---|
-| GET/POST/PUT/DELETE | `/divisions` | CRUD divisi |
-| GET/POST/PUT/DELETE | `/locations` | CRUD lokasi kantor |
-| GET/POST/PUT/DELETE | `/shifts` | CRUD shift |
-| GET/POST/PUT/DELETE | `/holidays` | CRUD hari libur |
-| GET/PUT | `/settings` | Lihat / ubah pengaturan |
+| Method              | Endpoint     | Fungsi                  |
+| ------------------- | ------------ | ----------------------- |
+| GET/POST/PUT/DELETE | `/divisions` | CRUD divisi             |
+| GET/POST/PUT/DELETE | `/locations` | CRUD lokasi kantor      |
+| GET/POST/PUT/DELETE | `/shifts`    | CRUD shift              |
+| GET/POST/PUT/DELETE | `/holidays`  | CRUD hari libur         |
+| GET/PUT             | `/settings`  | Lihat / ubah pengaturan |
 
 ### 7.3 User dan Jadwal (Admin)
 
-| Method | Endpoint | Fungsi |
-|---|---|---|
-| GET | `/users` | Daftar user (filter divisi, role, aktif) |
-| POST | `/users` | Buat user + nomor karyawan + password awal |
-| GET | `/users/{id}` | Detail user |
-| PUT | `/users/{id}` | Ubah nama, divisi, role, atasan, email |
-| PATCH | `/users/{id}/active` | Aktif / nonaktif |
-| POST | `/users/{id}/reset-password` | Reset password |
-| GET | `/schedules` | Daftar jadwal (filter bulan, user) |
-| POST | `/schedules` | Buat / ubah jadwal satu user satu tanggal |
-| POST | `/schedules/bulk` | Bulk assign |
-| DELETE | `/schedules/{id}` | Hapus jadwal (jika belum ada absensi) |
+| Method | Endpoint                     | Fungsi                                     |
+| ------ | ---------------------------- | ------------------------------------------ |
+| GET    | `/users`                     | Daftar user (filter divisi, role, aktif)   |
+| POST   | `/users`                     | Buat user + nomor karyawan + password awal |
+| GET    | `/users/{id}`                | Detail user                                |
+| PUT    | `/users/{id}`                | Ubah nama, divisi, role, atasan, email     |
+| PATCH  | `/users/{id}/active`         | Aktif / nonaktif                           |
+| POST   | `/users/{id}/reset-password` | Reset password                             |
+| GET    | `/schedules`                 | Daftar jadwal (filter bulan, user)         |
+| POST   | `/schedules`                 | Buat / ubah jadwal satu user satu tanggal  |
+| POST   | `/schedules/bulk`            | Bulk assign                                |
+| DELETE | `/schedules/{id}`            | Hapus jadwal (jika belum ada absensi)      |
 
 ### 7.4 Absensi
 
-| Method | Endpoint | Fungsi | Role |
-|---|---|---|---|
-| GET | `/attendance/today` | Jadwal, status, dan kondisi jendela hari ini | Karyawan, Atasan |
-| POST | `/attendance/check-in` | Absen (multipart: `photo`, `latitude`, `longitude`, `accuracy`) | Karyawan, Atasan |
-| GET | `/attendance/history?month=YYYY-MM` | Riwayat sendiri | Karyawan, Atasan |
-| GET | `/attendances?date=&division_id=&status=` | Daftar absensi (sesuai scope role) | Admin, Atasan |
-| GET | `/attendances/{id}` | Detail absensi | Admin, Atasan (scope) |
-| GET | `/attendances/{id}/photo` | Foto selfie | Admin, Atasan (scope), pemilik |
-| POST | `/admin/attendances` | Input manual status | Admin |
-| PUT | `/admin/attendances/{id}` | Koreksi status | Admin |
+| Method | Endpoint                                  | Fungsi                                                          | Role                           |
+| ------ | ----------------------------------------- | --------------------------------------------------------------- | ------------------------------ |
+| GET    | `/attendance/today`                       | Jadwal, status, dan kondisi jendela hari ini                    | Karyawan, Atasan               |
+| POST   | `/attendance/check-in`                    | Absen (multipart: `photo`, `latitude`, `longitude`, `accuracy`) | Karyawan, Atasan               |
+| GET    | `/attendance/history?month=YYYY-MM`       | Riwayat sendiri                                                 | Karyawan, Atasan               |
+| GET    | `/attendances?date=&division_id=&status=` | Daftar absensi (sesuai scope role)                              | Admin, Atasan                  |
+| GET    | `/attendances/{id}`                       | Detail absensi                                                  | Admin, Atasan (scope)          |
+| GET    | `/attendances/{id}/photo`                 | Foto selfie                                                     | Admin, Atasan (scope), pemilik |
+| POST   | `/admin/attendances`                      | Input manual status                                             | Admin                          |
+| PUT    | `/admin/attendances/{id}`                 | Koreksi status                                                  | Admin                          |
 
 ### 7.5 Monitoring dan Laporan
 
-| Method | Endpoint | Fungsi | Role |
-|---|---|---|---|
-| GET | `/dashboard/summary?date=` | Ringkasan angka | Semua (isi sesuai role) |
-| GET | `/calendar/me?month=` | Kalender pribadi | Karyawan, Atasan |
-| GET | `/calendar/users/{id}?month=` | Kalender satu user | Admin, Atasan (scope) |
-| GET | `/calendar/summary?month=` | Ringkasan tim per tanggal | Admin, Atasan |
-| GET | `/reports/monthly?month=&division_id=` | Rekap bulanan | Admin, Atasan |
-| GET | `/reports/monthly/export?month=&division_id=` | Unduh CSV | Admin, Atasan |
+| Method | Endpoint                                      | Fungsi                    | Role                    |
+| ------ | --------------------------------------------- | ------------------------- | ----------------------- |
+| GET    | `/dashboard/summary?date=`                    | Ringkasan angka           | Semua (isi sesuai role) |
+| GET    | `/calendar/me?month=`                         | Kalender pribadi          | Karyawan, Atasan        |
+| GET    | `/calendar/users/{id}?month=`                 | Kalender satu user        | Admin, Atasan (scope)   |
+| GET    | `/calendar/summary?month=`                    | Ringkasan tim per tanggal | Admin, Atasan           |
+| GET    | `/reports/monthly?month=&division_id=`        | Rekap bulanan             | Admin, Atasan           |
+| GET    | `/reports/monthly/export?month=&division_id=` | Unduh CSV                 | Admin, Atasan           |
 
 ### 7.6 Format Respons Error
 
@@ -467,99 +468,99 @@ Semua endpoint berprefix `/api`. Kecuali login, semua membutuhkan token.
 
 ### 8.1 `divisions`
 
-| Field | Tipe | Aturan |
-|---|---|---|
-| id | BIGINT | PK |
-| code | CHAR(2) | Unique |
-| name | VARCHAR(100) | Not Null |
-| is_active | BOOLEAN | Default true |
-| timestamps | | |
+| Field      | Tipe         | Aturan       |
+| ---------- | ------------ | ------------ |
+| id         | BIGINT       | PK           |
+| code       | CHAR(2)      | Unique       |
+| name       | VARCHAR(100) | Not Null     |
+| is_active  | BOOLEAN      | Default true |
+| timestamps |              |              |
 
 ### 8.2 `users`
 
-| Field | Tipe | Aturan |
-|---|---|---|
-| id | BIGINT | PK |
-| employee_id | VARCHAR(20) | **Unique**, dipakai login |
-| name | VARCHAR(150) | Not Null |
-| email | VARCHAR(255) | Nullable, unique |
-| password | VARCHAR(255) | Hash bcrypt |
-| role | ENUM | `admin`, `atasan`, `karyawan` |
-| division_id | BIGINT | FK `divisions`, nullable |
-| supervisor_id | BIGINT | FK `users`, nullable |
-| join_year | SMALLINT | Tahun masuk |
-| must_change_password | BOOLEAN | Default true |
-| is_active | BOOLEAN | Default true |
-| deleted_at | DATETIME | Soft delete |
-| timestamps | | |
+| Field                | Tipe         | Aturan                        |
+| -------------------- | ------------ | ----------------------------- |
+| id                   | BIGINT       | PK                            |
+| employee_id          | VARCHAR(20)  | **Unique**, dipakai login     |
+| name                 | VARCHAR(150) | Not Null                      |
+| email                | VARCHAR(255) | Nullable, unique              |
+| password             | VARCHAR(255) | Hash bcrypt                   |
+| role                 | ENUM         | `admin`, `atasan`, `karyawan` |
+| division_id          | BIGINT       | FK `divisions`, nullable      |
+| supervisor_id        | BIGINT       | FK `users`, nullable          |
+| join_year            | SMALLINT     | Tahun masuk                   |
+| must_change_password | BOOLEAN      | Default true                  |
+| is_active            | BOOLEAN      | Default true                  |
+| deleted_at           | DATETIME     | Soft delete                   |
+| timestamps           |              |                               |
 
 ### 8.3 `office_locations`
 
-| Field | Tipe | Aturan |
-|---|---|---|
-| id | BIGINT | PK |
-| name | VARCHAR(100) | Not Null |
-| latitude | DECIMAL(10,7) | Not Null |
-| longitude | DECIMAL(10,7) | Not Null |
-| radius_m | INT | Not Null, default 100 |
-| is_active | BOOLEAN | Default true |
-| timestamps | | |
+| Field      | Tipe          | Aturan                |
+| ---------- | ------------- | --------------------- |
+| id         | BIGINT        | PK                    |
+| name       | VARCHAR(100)  | Not Null              |
+| latitude   | DECIMAL(10,7) | Not Null              |
+| longitude  | DECIMAL(10,7) | Not Null              |
+| radius_m   | INT           | Not Null, default 100 |
+| is_active  | BOOLEAN       | Default true          |
+| timestamps |               |                       |
 
 ### 8.4 `shifts`
 
-| Field | Tipe | Aturan |
-|---|---|---|
-| id | BIGINT | PK |
-| name | VARCHAR(100) | Not Null |
-| start_time | TIME | Not Null |
-| end_time | TIME | Not Null |
-| late_tolerance_min | INT | Default 0 |
-| is_active | BOOLEAN | Default true |
-| timestamps | | |
+| Field              | Tipe         | Aturan       |
+| ------------------ | ------------ | ------------ |
+| id                 | BIGINT       | PK           |
+| name               | VARCHAR(100) | Not Null     |
+| start_time         | TIME         | Not Null     |
+| end_time           | TIME         | Not Null     |
+| late_tolerance_min | INT          | Default 0    |
+| is_active          | BOOLEAN      | Default true |
+| timestamps         |              |              |
 
 > Shift dianggap melewati tengah malam jika `end_time <= start_time` (dihitung di kode, tidak perlu kolom).
 
 ### 8.5 `schedules`
 
-| Field | Tipe | Aturan |
-|---|---|---|
-| id | BIGINT | PK |
-| user_id | BIGINT | FK `users` |
-| shift_id | BIGINT | FK `shifts` |
-| date | DATE | Tanggal **mulai** shift |
-| timestamps | | |
+| Field      | Tipe   | Aturan                  |
+| ---------- | ------ | ----------------------- |
+| id         | BIGINT | PK                      |
+| user_id    | BIGINT | FK `users`              |
+| shift_id   | BIGINT | FK `shifts`             |
+| date       | DATE   | Tanggal **mulai** shift |
+| timestamps |        |                         |
 
 **Unique:** `(user_id, date)`
 
 ### 8.6 `holidays`
 
-| Field | Tipe | Aturan |
-|---|---|---|
-| id | BIGINT | PK |
-| date | DATE | Unique |
-| name | VARCHAR(150) | Not Null |
-| timestamps | | |
+| Field      | Tipe         | Aturan   |
+| ---------- | ------------ | -------- |
+| id         | BIGINT       | PK       |
+| date       | DATE         | Unique   |
+| name       | VARCHAR(150) | Not Null |
+| timestamps |              |          |
 
 ### 8.7 `attendances`
 
-| Field | Tipe | Aturan |
-|---|---|---|
-| id | BIGINT | PK |
-| user_id | BIGINT | FK `users` |
-| schedule_id | BIGINT | FK `schedules`, unique (satu absensi per jadwal) |
-| date | DATE | Tanggal jadwal |
-| status | ENUM | `hadir`, `telat`, `alpa`, `izin`, `sakit`, `cuti` |
-| checked_in_at | DATETIME | Nullable (kosong untuk alpa/izin/sakit/cuti) |
-| late_minutes | INT | Default 0 |
-| latitude | DECIMAL(10,7) | Nullable |
-| longitude | DECIMAL(10,7) | Nullable |
-| accuracy_m | DECIMAL(8,2) | Nullable |
-| distance_m | DECIMAL(10,2) | Nullable |
-| office_location_id | BIGINT | FK, nullable |
-| photo_path | VARCHAR(255) | Wajib untuk absen normal, kosong untuk input manual/alpa |
-| is_manual | BOOLEAN | Default false |
-| note | VARCHAR(255) | Nullable |
-| timestamps | | |
+| Field              | Tipe          | Aturan                                                   |
+| ------------------ | ------------- | -------------------------------------------------------- |
+| id                 | BIGINT        | PK                                                       |
+| user_id            | BIGINT        | FK `users`                                               |
+| schedule_id        | BIGINT        | FK `schedules`, unique (satu absensi per jadwal)         |
+| date               | DATE          | Tanggal jadwal                                           |
+| status             | ENUM          | `hadir`, `telat`, `alpa`, `izin`, `sakit`, `cuti`        |
+| checked_in_at      | DATETIME      | Nullable (kosong untuk alpa/izin/sakit/cuti)             |
+| late_minutes       | INT           | Default 0                                                |
+| latitude           | DECIMAL(10,7) | Nullable                                                 |
+| longitude          | DECIMAL(10,7) | Nullable                                                 |
+| accuracy_m         | DECIMAL(8,2)  | Nullable                                                 |
+| distance_m         | DECIMAL(10,2) | Nullable                                                 |
+| office_location_id | BIGINT        | FK, nullable                                             |
+| photo_path         | VARCHAR(255)  | Wajib untuk absen normal, kosong untuk input manual/alpa |
+| is_manual          | BOOLEAN       | Default false                                            |
+| note               | VARCHAR(255)  | Nullable                                                 |
+| timestamps         |               |                                                          |
 
 **Unique:** `(user_id, date)` dan `schedule_id`
 
@@ -567,21 +568,21 @@ Semua endpoint berprefix `/api`. Kecuali login, semua membutuhkan token.
 
 ### 8.8 `attendance_corrections`
 
-| Field | Tipe | Aturan |
-|---|---|---|
-| id | BIGINT | PK |
-| attendance_id | BIGINT | FK `attendances` |
-| corrected_by | BIGINT | FK `users` (admin) |
-| old_status | VARCHAR(20) | Nullable (kosong jika input baru) |
-| new_status | VARCHAR(20) | Not Null |
-| reason | VARCHAR(255) | Not Null |
-| created_at | DATETIME | |
+| Field         | Tipe         | Aturan                            |
+| ------------- | ------------ | --------------------------------- |
+| id            | BIGINT       | PK                                |
+| attendance_id | BIGINT       | FK `attendances`                  |
+| corrected_by  | BIGINT       | FK `users` (admin)                |
+| old_status    | VARCHAR(20)  | Nullable (kosong jika input baru) |
+| new_status    | VARCHAR(20)  | Not Null                          |
+| reason        | VARCHAR(255) | Not Null                          |
+| created_at    | DATETIME     |                                   |
 
 ### 8.9 `settings`
 
-| Field | Tipe | Aturan |
-|---|---|---|
-| key | VARCHAR(100) | PK |
+| Field | Tipe         | Aturan   |
+| ----- | ------------ | -------- |
+| key   | VARCHAR(100) | PK       |
 | value | VARCHAR(255) | Not Null |
 
 Nilai awal: `checkin_open_before_min = 60`, `max_accuracy_m = 100`.
@@ -597,18 +598,18 @@ Nilai awal: `checkin_open_before_min = 60`, `max_accuracy_m = 100`.
 
 ### 9.1 Teknologi
 
-| Komponen | Teknologi |
-|---|---|
-| Backend | Laravel 12 (PHP) |
-| Autentikasi | Laravel Sanctum (Bearer token) |
-| Password | bcrypt (bawaan Laravel) |
-| Database | MySQL |
-| Frontend | React (Vite) |
-| Routing frontend | react-router-dom |
-| HTTP client | Axios |
-| Peta | react-leaflet + Leaflet (OpenStreetMap) |
+| Komponen         | Teknologi                                    |
+| ---------------- | -------------------------------------------- |
+| Backend          | Laravel 12 (PHP)                             |
+| Autentikasi      | Laravel Sanctum (Bearer token)               |
+| Password         | bcrypt (bawaan Laravel)                      |
+| Database         | MySQL                                        |
+| Frontend         | React (Vite)                                 |
+| Routing frontend | react-router-dom                             |
+| HTTP client      | Axios                                        |
+| Peta             | react-leaflet + Leaflet (OpenStreetMap)      |
 | Penyimpanan foto | Disk `local` Laravel (`storage/app/private`) |
-| Job terjadwal | Laravel Scheduler |
+| Job terjadwal    | Laravel Scheduler                            |
 
 ### 9.2 Perhitungan Jarak (Haversine)
 
@@ -647,7 +648,7 @@ Proyek Laravel 12 saat ini: `website_presensi_laravel/` (folder `app`, `bootstra
 ### Backend (tambahan pada proyek yang ada)
 
 ```text
-website_presensi_laravel/
+backend_Absensi_Laravel/
 ├── app/
 │   ├── Console/Commands/
 │   │   └── MarkAbsentCommand.php
@@ -691,7 +692,7 @@ website_presensi_laravel/
 ### Frontend (proyek baru, sejajar dengan folder Laravel)
 
 ```text
-website_presensi_react/
+frontend_Absensi_React/
 ├── src/
 │   ├── api/
 │   │   ├── client.js          (axios + interceptor token & 401)
@@ -726,42 +727,42 @@ website_presensi_react/
 
 ### A. Backend (Laravel)
 
-| Tahap | Pekerjaan | Hasil |
-|---|---|---|
-| **B1** | **Konfigurasi dasar.** Atur `.env` (MySQL, `APP_TIMEZONE=Asia/Jakarta`, `APP_LOCALE=id`), buat database, jalankan `php artisan install:api` (Sanctum + `routes/api.php`), atur CORS. | Proyek terhubung ke database, API siap |
-| **B2** | **Migrasi dan model.** Buat migrasi sesuai bagian 8 (ubah migrasi `users` bawaan). Buat model + relasi (`User`↔`Division`, `User`↔supervisor, `Schedule`, `Attendance`, dll). | Tabel terbentuk lewat `php artisan migrate` |
-| **B3** | **Seeder.** Divisi `00 Manajemen`, admin awal (nomor `002026001`, password dari `.env`, wajib ganti), contoh shift, satu lokasi kantor, pengaturan awal. | `php artisan db:seed` menghasilkan data awal |
-| **B4** | **Auth API.** `login` (rate limit 5/menit), `logout`, `me`, `change-password`, `server-time`. Middleware `role` dan `EnsurePasswordChanged`, daftarkan alias di `bootstrap/app.php`. | Login dan proteksi role berfungsi (uji Postman) |
-| **B5** | **Master data.** CRUD divisi, lokasi, shift, hari libur, dan pengaturan (khusus admin) + Form Request validasi. | Admin dapat mengelola master data |
-| **B6** | **Manajemen user.** `EmployeeNumberService`, buat user (nomor otomatis + password awal), ubah, aktif/nonaktif, reset password, daftar dengan filter. | Akun dapat dibuat tanpa nomor kembar |
-| **B7** | **Jadwal shift.** CRUD jadwal dan bulk assign; larangan hapus jadwal yang sudah ada absensi. | Jadwal per user per tanggal tersimpan |
-| **B8** | **Absensi inti.** `GeoService` (Haversine), `ScheduleWindowService` (jendela & shift malam), `AttendanceService` (9 validasi + simpan foto), endpoint `today`, `check-in`, `history`, `photo`. | Karyawan dapat absen valid; absen di luar aturan ditolak |
-| **B9** | **Alpa otomatis.** `MarkAbsentCommand` (idempotent), daftarkan di `routes/console.php` setiap 15 menit. | Status alpa terbentuk otomatis |
-| **B10** | **Koreksi admin.** Input manual / ubah status dengan alasan wajib + catatan di `attendance_corrections`. | Koreksi tercatat dan dapat ditelusuri |
-| **B11** | **Monitoring.** Daftar absensi, detail, `dashboard/summary`, `calendar/me`, `calendar/users/{id}`, `calendar/summary` dengan scope per role (atasan hanya bawahan). | Data dashboard dan kalender sesuai role |
-| **B12** | **Laporan.** Rekap bulanan dan ekspor CSV. | Rekap dapat diunduh |
-| **B13** | **Pengujian backend.** Uji Postman seluruh endpoint; Feature test minimal: Haversine, jendela absen, shift malam, status telat, penolakan di luar radius/tanpa foto/tanpa jadwal, scope atasan. | Skenario inti lulus |
+| Tahap   | Pekerjaan                                                                                                                                                                                       | Hasil                                                    |
+| ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| **B1**  | **Konfigurasi dasar.** Atur `.env` (MySQL, `APP_TIMEZONE=Asia/Jakarta`, `APP_LOCALE=id`), buat database, jalankan `php artisan install:api` (Sanctum + `routes/api.php`), atur CORS.            | Proyek terhubung ke database, API siap                   |
+| **B2**  | **Migrasi dan model.** Buat migrasi sesuai bagian 8 (ubah migrasi `users` bawaan). Buat model + relasi (`User`↔`Division`, `User`↔supervisor, `Schedule`, `Attendance`, dll).                   | Tabel terbentuk lewat `php artisan migrate`              |
+| **B3**  | **Seeder.** Divisi `00 Manajemen`, admin awal (nomor `002026001`, password dari `.env`, wajib ganti), contoh shift, satu lokasi kantor, pengaturan awal.                                        | `php artisan db:seed` menghasilkan data awal             |
+| **B4**  | **Auth API.** `login` (rate limit 5/menit), `logout`, `me`, `change-password`, `server-time`. Middleware `role` dan `EnsurePasswordChanged`, daftarkan alias di `bootstrap/app.php`.            | Login dan proteksi role berfungsi (uji Postman)          |
+| **B5**  | **Master data.** CRUD divisi, lokasi, shift, hari libur, dan pengaturan (khusus admin) + Form Request validasi.                                                                                 | Admin dapat mengelola master data                        |
+| **B6**  | **Manajemen user.** `EmployeeNumberService`, buat user (nomor otomatis + password awal), ubah, aktif/nonaktif, reset password, daftar dengan filter.                                            | Akun dapat dibuat tanpa nomor kembar                     |
+| **B7**  | **Jadwal shift.** CRUD jadwal dan bulk assign; larangan hapus jadwal yang sudah ada absensi.                                                                                                    | Jadwal per user per tanggal tersimpan                    |
+| **B8**  | **Absensi inti.** `GeoService` (Haversine), `ScheduleWindowService` (jendela & shift malam), `AttendanceService` (9 validasi + simpan foto), endpoint `today`, `check-in`, `history`, `photo`.  | Karyawan dapat absen valid; absen di luar aturan ditolak |
+| **B9**  | **Alpa otomatis.** `MarkAbsentCommand` (idempotent), daftarkan di `routes/console.php` setiap 15 menit.                                                                                         | Status alpa terbentuk otomatis                           |
+| **B10** | **Koreksi admin.** Input manual / ubah status dengan alasan wajib + catatan di `attendance_corrections`.                                                                                        | Koreksi tercatat dan dapat ditelusuri                    |
+| **B11** | **Monitoring.** Daftar absensi, detail, `dashboard/summary`, `calendar/me`, `calendar/users/{id}`, `calendar/summary` dengan scope per role (atasan hanya bawahan).                             | Data dashboard dan kalender sesuai role                  |
+| **B12** | **Laporan.** Rekap bulanan dan ekspor CSV.                                                                                                                                                      | Rekap dapat diunduh                                      |
+| **B13** | **Pengujian backend.** Uji Postman seluruh endpoint; Feature test minimal: Haversine, jendela absen, shift malam, status telat, penolakan di luar radius/tanpa foto/tanpa jadwal, scope atasan. | Skenario inti lulus                                      |
 
 ### B. Frontend (React) — sistem saja, tanpa desain UI/UX
 
 > Halaman dibuat **fungsional dan polos** (form, tabel, tombol HTML dasar). Tidak ada styling/desain pada tahap ini.
 
-| Tahap | Pekerjaan | Hasil |
-|---|---|---|
-| **F0** | **Setup proyek.** Buat proyek Vite React `website_presensi_react`, pasang `react-router-dom`, `axios`, `leaflet`, `react-leaflet`. Atur `.env` (`VITE_API_URL`). | Frontend berjalan di `localhost:5173` |
-| **F1** | **API layer dan AuthContext.** Axios client (sisipkan token, tangani `401` → logout), `AuthContext` (user, role, login, logout, muat ulang via `/auth/me`). | Status login terjaga saat refresh |
-| **F2** | **Routing dan proteksi.** `ProtectedRoute`, `RoleRoute`, pengalihan ke ganti password bila `must_change_password`, pengalihan awal sesuai role. | Halaman hanya dapat diakses role yang berhak |
-| **F3** | **Login dan ganti password.** Form nomor karyawan + password, validasi aturan password, tampilkan error dari backend. | Alur login lengkap |
-| **F4** | **Halaman Absen (inti).** `useServerClock` (tanggal & jam server), tampilkan jadwal hari ini, `useGeolocation`, `CameraCapture` (kamera depan, preview, ulangi, kompres), tombol Absen aktif hanya jika GPS dan selfie siap, kirim multipart, tampilkan hasil/pesan penolakan. | Absen GPS + selfie berfungsi |
-| **F5** | **Riwayat dan kalender pribadi.** Daftar riwayat bulanan dan `MonthCalendar` (grid tabel sederhana: shift, status, libur). | Karyawan memantau data sendiri |
-| **F6** | **Master data admin.** Halaman divisi, lokasi (+ radius), shift, hari libur, pengaturan (tabel + form tambah/ubah/hapus). | Admin mengatur master data |
-| **F7** | **Manajemen user.** Daftar + filter, form buat user, tampilkan nomor karyawan dan password awal sekali, reset password, aktif/nonaktif, ubah divisi/atasan. | Admin mengelola akun |
-| **F8** | **Jadwal shift.** Pilih user + tanggal + shift, bulk assign (user × rentang tanggal), lihat jadwal per bulan. | Jadwal dapat diatur |
-| **F9** | **Dashboard dan daftar absensi.** Ringkasan angka, tabel absensi dengan filter tanggal/divisi/status (sesuai role). | Monitoring harian |
-| **F10** | **Detail absensi.** Foto selfie (blob), latitude/longitude, akurasi, jarak, `LocationMap` (titik absen, titik kantor, lingkaran radius). | Titik GPS terlihat |
-| **F11** | **Kalender monitoring.** Ringkasan tim per tanggal dan kalender per user, klik tanggal membuka detail. | Monitoring bentuk kalender |
-| **F12** | **Koreksi dan laporan.** Form koreksi/input manual (alasan wajib), tabel rekap bulanan, tombol unduh CSV. | Fitur admin lengkap |
-| **F13** | **Integrasi dan pengujian menyeluruh.** Jalankan skenario pada bagian 12 dari awal sampai akhir. | MVP siap dipakai |
+| Tahap   | Pekerjaan                                                                                                                                                                                                                                                                      | Hasil                                        |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------- |
+| **F0**  | **Setup proyek.** Buat proyek Vite React `website_presensi_react`, pasang `react-router-dom`, `axios`, `leaflet`, `react-leaflet`. Atur `.env` (`VITE_API_URL`).                                                                                                               | Frontend berjalan di `localhost:5173`        |
+| **F1**  | **API layer dan AuthContext.** Axios client (sisipkan token, tangani `401` → logout), `AuthContext` (user, role, login, logout, muat ulang via `/auth/me`).                                                                                                                    | Status login terjaga saat refresh            |
+| **F2**  | **Routing dan proteksi.** `ProtectedRoute`, `RoleRoute`, pengalihan ke ganti password bila `must_change_password`, pengalihan awal sesuai role.                                                                                                                                | Halaman hanya dapat diakses role yang berhak |
+| **F3**  | **Login dan ganti password.** Form nomor karyawan + password, validasi aturan password, tampilkan error dari backend.                                                                                                                                                          | Alur login lengkap                           |
+| **F4**  | **Halaman Absen (inti).** `useServerClock` (tanggal & jam server), tampilkan jadwal hari ini, `useGeolocation`, `CameraCapture` (kamera depan, preview, ulangi, kompres), tombol Absen aktif hanya jika GPS dan selfie siap, kirim multipart, tampilkan hasil/pesan penolakan. | Absen GPS + selfie berfungsi                 |
+| **F5**  | **Riwayat dan kalender pribadi.** Daftar riwayat bulanan dan `MonthCalendar` (grid tabel sederhana: shift, status, libur).                                                                                                                                                     | Karyawan memantau data sendiri               |
+| **F6**  | **Master data admin.** Halaman divisi, lokasi (+ radius), shift, hari libur, pengaturan (tabel + form tambah/ubah/hapus).                                                                                                                                                      | Admin mengatur master data                   |
+| **F7**  | **Manajemen user.** Daftar + filter, form buat user, tampilkan nomor karyawan dan password awal sekali, reset password, aktif/nonaktif, ubah divisi/atasan.                                                                                                                    | Admin mengelola akun                         |
+| **F8**  | **Jadwal shift.** Pilih user + tanggal + shift, bulk assign (user × rentang tanggal), lihat jadwal per bulan.                                                                                                                                                                  | Jadwal dapat diatur                          |
+| **F9**  | **Dashboard dan daftar absensi.** Ringkasan angka, tabel absensi dengan filter tanggal/divisi/status (sesuai role).                                                                                                                                                            | Monitoring harian                            |
+| **F10** | **Detail absensi.** Foto selfie (blob), latitude/longitude, akurasi, jarak, `LocationMap` (titik absen, titik kantor, lingkaran radius).                                                                                                                                       | Titik GPS terlihat                           |
+| **F11** | **Kalender monitoring.** Ringkasan tim per tanggal dan kalender per user, klik tanggal membuka detail.                                                                                                                                                                         | Monitoring bentuk kalender                   |
+| **F12** | **Koreksi dan laporan.** Form koreksi/input manual (alasan wajib), tabel rekap bulanan, tombol unduh CSV.                                                                                                                                                                      | Fitur admin lengkap                          |
+| **F13** | **Integrasi dan pengujian menyeluruh.** Jalankan skenario pada bagian 12 dari awal sampai akhir.                                                                                                                                                                               | MVP siap dipakai                             |
 
 ### C. Setelah MVP (di luar PRD ini)
 
@@ -828,20 +829,20 @@ website_presensi_react/
 
 ## 13. Risiko dan Pertimbangan Keamanan
 
-| Risiko | Mitigasi |
-|---|---|
-| Fake GPS / manipulasi lokasi | Batas akurasi, simpan jarak dan akurasi, selfie sebagai bukti pendukung, peninjauan manual admin/atasan. Pada web, pencegahan total tidak dimungkinkan |
-| Selfie bukan wajah karyawan / foto dari foto | Peninjauan manual; selfie hanya dari kamera. Face recognition di luar MVP |
-| GPS tidak akurat di dalam gedung | Radius tidak terlalu kecil (≥ 50 m), pesan agar coba lagi di dekat jendela |
-| Jam perangkat diubah | Semua validasi memakai waktu server |
-| Brute-force login | Rate limiting, pesan error generik |
-| Akses foto oleh pihak tidak berhak | Storage private, endpoint dengan pemeriksaan role dan scope |
-| Atasan melihat data di luar timnya | Filter `supervisor_id` pada setiap query monitoring |
-| Nomor karyawan kembar | Transaction + lock + unique index |
-| Data hilang saat karyawan resign | Soft delete / nonaktif, bukan hapus |
-| Token dicuri (XSS) | Validasi input, jangan render HTML dari data user; pertimbangkan cookie HttpOnly pada tahap lanjutan |
-| GPS & kamera tidak berjalan di domain biasa | Wajib HTTPS pada production (`localhost` aman untuk development) |
-| Penyimpanan foto membengkak | Kompres di frontend, batas 2 MB, kebijakan retensi pada tahap lanjutan |
+| Risiko                                       | Mitigasi                                                                                                                                               |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Fake GPS / manipulasi lokasi                 | Batas akurasi, simpan jarak dan akurasi, selfie sebagai bukti pendukung, peninjauan manual admin/atasan. Pada web, pencegahan total tidak dimungkinkan |
+| Selfie bukan wajah karyawan / foto dari foto | Peninjauan manual; selfie hanya dari kamera. Face recognition di luar MVP                                                                              |
+| GPS tidak akurat di dalam gedung             | Radius tidak terlalu kecil (≥ 50 m), pesan agar coba lagi di dekat jendela                                                                             |
+| Jam perangkat diubah                         | Semua validasi memakai waktu server                                                                                                                    |
+| Brute-force login                            | Rate limiting, pesan error generik                                                                                                                     |
+| Akses foto oleh pihak tidak berhak           | Storage private, endpoint dengan pemeriksaan role dan scope                                                                                            |
+| Atasan melihat data di luar timnya           | Filter `supervisor_id` pada setiap query monitoring                                                                                                    |
+| Nomor karyawan kembar                        | Transaction + lock + unique index                                                                                                                      |
+| Data hilang saat karyawan resign             | Soft delete / nonaktif, bukan hapus                                                                                                                    |
+| Token dicuri (XSS)                           | Validasi input, jangan render HTML dari data user; pertimbangkan cookie HttpOnly pada tahap lanjutan                                                   |
+| GPS & kamera tidak berjalan di domain biasa  | Wajib HTTPS pada production (`localhost` aman untuk development)                                                                                       |
+| Penyimpanan foto membengkak                  | Kompres di frontend, batas 2 MB, kebijakan retensi pada tahap lanjutan                                                                                 |
 
 ### Backlog Keamanan
 
