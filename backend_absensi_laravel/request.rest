@@ -1,0 +1,78 @@
+### Variabel Konfigurasi
+@baseUrl = http://127.0.0.1:8000/api
+
+# Simpan token yang didapat dari response login di sini:
+@authToken = 8|TQmEmgbcuHSdc5mp3E8RHTtITl9pnNQlIadjoGsm62444d88
+
+
+### ==========================================
+### 1. CEK WAKTU SERVER (Publik)
+### ==========================================
+GET {{baseUrl}}/server-time
+Accept: application/json
+
+
+### ==========================================
+### 2. LOGIN ADMIN (Data Benar)
+### ==========================================
+# @name loginSuccess
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+Accept: application/json
+
+{
+    "employee_id": "002026001",
+    "password": "AdminPass123!"
+}
+
+### ==========================================
+### 3. LOGIN GAGAL (Password / Nomor Salah)
+### ==========================================
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+Accept: application/json
+
+{
+    "employee_id": "002026001",
+    "password": "AdminBaru2027!"
+}
+
+
+### ==========================================
+### 4. CEK PROFIL SAYA (/auth/me)
+### ==========================================
+GET {{baseUrl}}/auth/me
+Authorization: Bearer {{authToken}}
+Accept: application/json
+
+
+### ==========================================
+### 5. GANTI PASSWORD BARU
+### Aturan: Min 8 karakter, min 1 kapital, min 1 angka, confirmed
+### ==========================================
+POST {{baseUrl}}/auth/change-password
+Authorization: Bearer {{authToken}}
+Content-Type: application/json
+Accept: application/json
+
+{
+    "current_password": "AdminBaru2026!",
+    "password": "AdminBaru2027!",
+    "password_confirmation": "AdminBaru2027!"
+}
+
+
+### ==========================================
+### 6. LOGOUT (Cabut Token)
+### ==========================================
+POST {{baseUrl}}/auth/logout
+Authorization: Bearer {{authToken}}
+Accept: application/json
+
+
+### ==========================================
+### 7. VERIFIKASI SETELAH LOGOUT (Harus 401 Unauthorized)
+### ==========================================
+GET {{baseUrl}}/auth/me
+Authorization: Bearer {{authToken}}
+Accept: application/json

@@ -2,24 +2,87 @@
 
 namespace Database\Seeders;
 
+use App\Models\Division;
+use App\Models\OfficeLocation;
+use App\Models\Setting;
+use App\Models\Shift;
 use App\Models\User;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Hash;
 
 class DatabaseSeeder extends Seeder
 {
-    use WithoutModelEvents;
-
     /**
      * Seed the application's database.
      */
     public function run(): void
     {
-        // User::factory(10)->create();
+        // 1. Divisi Awal: 00 Manajemen
+        $managementDivision = Division::updateOrCreate(
+            ['code' => '00'],
+            [
+                'name' => 'Manajemen',
+                'is_active' => true,
+            ]
+        );
 
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-        ]);
+        // 2. Admin Awal (nomor 002026001, password dari .env, wajib ganti)
+        User::updateOrCreate(
+            ['employee_id' => '002026001'],
+            [
+                'name' => 'Administrator',
+                'email' => 'admin@absensi.local',
+                'password' => Hash::make(env('INITIAL_ADMIN_PASSWORD', 'AdminPass123!')),
+                'role' => 'admin',
+                'division_id' => $managementDivision->id,
+                'supervisor_id' => null,
+                'join_year' => 2026,
+                'must_change_password' => true,
+                'is_active' => true,
+            ]
+        );
+
+        // 3. Contoh Shift (Pagi & Shift Malam melewati tengah malam)
+        Shift::updateOrCreate(
+            ['name' => 'Shift Pagi'],
+            [
+                'start_time' => '07:00:00',
+                'end_time' => '17:00:00',
+                'late_tolerance_min' => 15,
+                'is_active' => true,
+            ]
+        );
+
+        Shift::updateOrCreate(
+            ['name' => 'Shift Malam'],
+            [
+                'start_time' => '22:00:00',
+                'end_time' => '06:00:00',
+                'late_tolerance_min' => 15,
+                'is_active' => true,
+            ]
+        );
+
+        // 4. Satu Lokasi Kantor (Radius 100m)
+        OfficeLocation::updateOrCreate(
+            ['name' => 'Kantor Pusat'],
+            [
+                'latitude' => -6.2000000,
+                'longitude' => 106.8166667,
+                'radius_m' => 100,
+                'is_active' => true,
+            ]
+        );
+
+        // 5. Pengaturan Awal (Settings)
+        Setting::updateOrCreate(
+            ['key' => 'checkin_open_before_min'],
+            ['value' => '60']
+        );
+
+        Setting::updateOrCreate(
+            ['key' => 'max_accuracy_m'],
+            ['value' => '100']
+        );
     }
 }
