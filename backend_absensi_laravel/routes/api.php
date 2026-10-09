@@ -1,17 +1,32 @@
 <?php
 
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\DivisionController;
+use App\Http\Controllers\Api\HolidayController;
+use App\Http\Controllers\Api\LocationController;
+use App\Http\Controllers\Api\SettingController;
+use App\Http\Controllers\Api\ShiftController;
 use Illuminate\Support\Facades\Route;
 
-// Waktu server (dapat diakses publik)
+// Waktu server (Publik)
 Route::get('/server-time', [AuthController::class, 'serverTime']);
 
-// Autentikasi Publik (Rate limit: 5 percobaan per menit)
+// Autentikasi Publik (Rate limit: 5/menit)
 Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:5,1');
 
-// Autentikasi Terproteksi (Bearer Token Sanctum)
+// Autentikasi Terproteksi (Semua Role)
 Route::middleware(['auth:sanctum', 'ensure.password.changed'])->group(function () {
     Route::post('/auth/logout', [AuthController::class, 'logout']);
     Route::get('/auth/me', [AuthController::class, 'me']);
     Route::post('/auth/change-password', [AuthController::class, 'changePassword']);
+
+    // Master Data (Khusus Admin)
+    Route::middleware('role:admin')->group(function () {
+        Route::apiResource('divisions', DivisionController::class);
+        Route::apiResource('locations', LocationController::class);
+        Route::apiResource('shifts', ShiftController::class);
+        Route::apiResource('holidays', HolidayController::class);
+        Route::get('/settings', [SettingController::class, 'index']);
+        Route::put('/settings', [SettingController::class, 'update']);
+    });
 });
