@@ -2,7 +2,7 @@
 @baseUrl = http://127.0.0.1:8000/api
 
 # Simpan token yang didapat dari response login di sini:
-@authToken = 8|TQmEmgbcuHSdc5mp3E8RHTtITl9pnNQlIadjoGsm62444d88
+@authToken = 16|n32DytXjlIYkz7XeKazOzV3DFpuA7bO5BVZMacno33981080
 
 
 ### ==========================================
@@ -22,7 +22,7 @@ Accept: application/json
 
 {
     "employee_id": "002026001",
-    "password": "AdminPass123!"
+    "password": "AdminBaru2027!"
 }
 
 ### ==========================================
@@ -76,3 +76,115 @@ Accept: application/json
 GET {{baseUrl}}/auth/me
 Authorization: Bearer {{authToken}}
 Accept: application/json
+
+
+### ==========================================
+### MASTER DATA: DIVISI
+### ==========================================
+
+### Get All Divisions
+GET {{baseUrl}}/divisions
+Authorization: Bearer {{authToken}}
+Accept: application/json
+
+### Create Division (Misal IT - Kode 10)
+POST {{baseUrl}}/divisions
+Authorization: Bearer {{authToken}}
+Content-Type: application/json
+Accept: application/json
+
+{
+    "code": "10",
+    "name": "Teknologi Informasi",
+    "is_active": true
+}
+
+
+### ==========================================
+### MASTER DATA: LOKASI KANTOR
+### ==========================================
+
+### Get All Locations
+GET {{baseUrl}}/locations
+Authorization: Bearer {{authToken}}
+Accept: application/json
+
+### Create Location
+POST {{baseUrl}}/locations
+Authorization: Bearer {{authToken}}
+Content-Type: application/json
+Accept: application/json
+
+{
+    "name": "Kantor Cabang Barat",
+    "latitude": -6.1800000,
+    "longitude": 106.8000000,
+    "radius_m": 120,
+    "is_active": true
+}
+
+
+### ==========================================
+### MASTER DATA: SHIFT
+### ==========================================
+
+### Get All Shifts
+GET {{baseUrl}}/shifts
+Authorization: Bearer {{authToken}}
+Accept: application/json
+
+### Create Shift Siang
+POST {{baseUrl}}/shifts
+Authorization: Bearer {{authToken}}
+Content-Type: application/json
+Accept: application/json
+
+{
+    "name": "Shift Siang",
+    "start_time": "13:00:00",
+    "end_time": "21:00:00",
+    "late_tolerance_min": 15,
+    "is_active": true
+}
+
+
+### ==========================================
+### MASTER DATA: HARI LIBUR
+### ==========================================
+
+### Get All Holidays
+GET {{baseUrl}}/holidays
+Authorization: Bearer {{authToken}}
+Accept: application/json
+
+### Create Holiday
+POST {{baseUrl}}/holidays
+Authorization: Bearer {{authToken}}
+Content-Type: application/json
+Accept: application/json
+
+{
+    "date": "2026-12-25",
+    "name": "Hari Raya Natal"
+}
+
+
+### ==========================================
+### MASTER DATA: PENGATURAN SISTEM
+### ==========================================
+
+### Get Settings
+GET {{baseUrl}}/settings
+Authorization: Bearer {{authToken}}
+Accept: application/json
+
+### Update Settings
+PUT {{baseUrl}}/settings
+Authorization: Bearer {{authToken}}
+Content-Type: application/json
+Accept: application/json
+
+{
+    "checkin_open_before_min": 45,
+    "max_accuracy_m": 80
+}
