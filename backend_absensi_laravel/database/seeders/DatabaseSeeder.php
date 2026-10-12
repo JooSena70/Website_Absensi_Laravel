@@ -17,18 +17,18 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // 1. Divisi Awal: 00 Manajemen
+        // 1. Divisi Awal: 01 Manajemen
         $managementDivision = Division::updateOrCreate(
-            ['code' => '00'],
+            ['code' => '01'],
             [
                 'name' => 'Manajemen',
                 'is_active' => true,
             ]
         );
 
-        // 2. Admin Awal (nomor 002026001, password dari .env, wajib ganti)
+        // 2. Admin Awal (nomor 012026001, password dari .env, wajib ganti)
         User::updateOrCreate(
-            ['employee_id' => '002026001'],
+            ['employee_id' => '012026001'],
             [
                 'name' => 'Administrator',
                 'email' => 'admin@absensi.local',

@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\HolidayController;
 use App\Http\Controllers\Api\LocationController;
 use App\Http\Controllers\Api\SettingController;
 use App\Http\Controllers\Api\ShiftController;
+use App\Http\Controllers\Api\UserController;
 use Illuminate\Support\Facades\Route;
 
 // Waktu server (Publik)
@@ -20,7 +21,7 @@ Route::middleware(['auth:sanctum', 'ensure.password.changed'])->group(function (
     Route::get('/auth/me', [AuthController::class, 'me']);
     Route::post('/auth/change-password', [AuthController::class, 'changePassword']);
 
-    // Master Data (Khusus Admin)
+        // Master Data (Khusus Admin)
     Route::middleware('role:admin')->group(function () {
         Route::apiResource('divisions', DivisionController::class);
         Route::apiResource('locations', LocationController::class);
@@ -28,5 +29,14 @@ Route::middleware(['auth:sanctum', 'ensure.password.changed'])->group(function (
         Route::apiResource('holidays', HolidayController::class);
         Route::get('/settings', [SettingController::class, 'index']);
         Route::put('/settings', [SettingController::class, 'update']);
+
+        // Manajemen User (Admin)
+        Route::get('/users', [UserController::class, 'index']);
+        Route::post('/users', [UserController::class, 'store']);
+        Route::get('/users/{user}', [UserController::class, 'show']);
+        Route::put('/users/{user}', [UserController::class, 'update']);
+        Route::patch('/users/{user}/active', [UserController::class, 'toggleActive']);
+        Route::post('/users/{user}/reset-password', [UserController::class, 'resetPassword']);
     });
+
 });
