@@ -2,7 +2,7 @@
 @baseUrl = http://127.0.0.1:8000/api
 
 # Simpan token yang didapat dari response login di sini:
-@authToken = 16|n32DytXjlIYkz7XeKazOzV3DFpuA7bO5BVZMacno33981080
+@authToken = 3|KN2lDildtxmsiTBSWvlXtOwKjZzWXPtUsscL3CdIae60f637
 
 
 ### ==========================================
@@ -21,8 +21,8 @@ Content-Type: application/json
 Accept: application/json
 
 {
-    "employee_id": "002026001",
-    "password": "AdminBaru2027!"
+    "employee_id": "012026001",
+    "password": "AdminPass1!"
 }
 
 ### ==========================================
@@ -33,7 +33,7 @@ Content-Type: application/json
 Accept: application/json
 
 {
-    "employee_id": "002026001",
+    "employee_id": "002026002",
     "password": "AdminBaru2027!"
 }
 
@@ -56,9 +56,9 @@ Content-Type: application/json
 Accept: application/json
 
 {
-    "current_password": "AdminBaru2026!",
-    "password": "AdminBaru2027!",
-    "password_confirmation": "AdminBaru2027!"
+    "current_password": "AdminPass123!",
+    "password": "AdminPass1!",
+    "password_confirmation": "AdminPass1!"
 }
 
 
@@ -188,3 +188,76 @@ Accept: application/json
     "checkin_open_before_min": 45,
     "max_accuracy_m": 80
 }
+
+### ==========================================
+### MANAJEMEN USER (ADMIN)
+### ==========================================
+
+### 1. Get All Users (Bisa Filter)
+GET {{baseUrl}}/users
+Authorization: Bearer {{authToken}}
+Accept: application/json
+
+### 2. Buat User: Atasan (Divisi 00 Manajemen, Tahun 2026)
+# Expected: employee_id = 002026002
+POST {{baseUrl}}/users
+Authorization: Bearer {{authToken}}
+Content-Type: application/json
+Accept: application/json
+
+{
+    "name": "Budi Santoso (Atasan)",
+    "division_id": 1,
+    "join_year": 2026,
+    "role": "atasan",
+    "email": "budi.atasan@absensi.local"
+}
+
+### 3. Buat User: Karyawan (dengan Atasan ID 2)
+# Expected: employee_id = 002026003
+POST {{baseUrl}}/users
+Authorization: Bearer {{authToken}}
+Content-Type: application/json
+Accept: application/json
+
+{
+    "name": "Siti Aminah (Karyawan)",
+    "division_id": 1,
+    "join_year": 2026,
+    "role": "karyawan",
+    "supervisor_id": 2,
+    "email": "siti.karyawan@absensi.local"
+}
+
+### 4. Detail User
+GET {{baseUrl}}/users/2
+Authorization: Bearer {{authToken}}
+Accept: application/json
+
+### 5. Update User
+PUT {{baseUrl}}/users/2
+Authorization: Bearer {{authToken}}
+Content-Type: application/json
+Accept: application/json
+
+{
+    "name": "Budi Santoso, M.Kom",
+    "division_id": 1,
+    "role": "atasan",
+    "email": "budi.santoso@absensi.local"
+}
+
+### 6. Nonaktifkan Akun User
+PATCH {{baseUrl}}/users/2/active
+Authorization: Bearer {{authToken}}
+Content-Type: application/json
+Accept: application/json
+
+{
+    "is_active": false
+}
+
+### 7. Reset Password User
+POST {{baseUrl}}/users/2/reset-password
+Authorization: Bearer {{authToken}}
+Accept: application/json
