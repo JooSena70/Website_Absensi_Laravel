@@ -2,7 +2,7 @@
 @baseUrl = http://127.0.0.1:8000/api
 
 # Simpan token yang didapat dari response login di sini:
-@authToken = 3|KN2lDildtxmsiTBSWvlXtOwKjZzWXPtUsscL3CdIae60f637
+@authToken = 13|8wuPJGwagC5lwOjyOs3xPJqGqMsEI1YvxHNUcXBQ05432e93
 
 
 ### ==========================================
@@ -21,8 +21,8 @@ Content-Type: application/json
 Accept: application/json
 
 {
-    "employee_id": "012026001",
-    "password": "AdminPass1!"
+    "employee_id": "012026004",
+    "password": "MarkZuck1!"
 }
 
 ### ==========================================
@@ -56,9 +56,9 @@ Content-Type: application/json
 Accept: application/json
 
 {
-    "current_password": "AdminPass123!",
-    "password": "AdminPass1!",
-    "password_confirmation": "AdminPass1!"
+    "current_password": "wV7S63V0vJ",
+    "password": "MarkZuck1!",
+    "password_confirmation": "MarkZuck1!"
 }
 
 
@@ -198,8 +198,8 @@ GET {{baseUrl}}/users
 Authorization: Bearer {{authToken}}
 Accept: application/json
 
-### 2. Buat User: Atasan (Divisi 00 Manajemen, Tahun 2026)
-# Expected: employee_id = 002026002
+### 2. Buat User: Atasan (Divisi 01 Manajemen, Tahun 2026)
+# Expected: employee_id = 012026002
 POST {{baseUrl}}/users
 Authorization: Bearer {{authToken}}
 Content-Type: application/json
@@ -214,19 +214,19 @@ Accept: application/json
 }
 
 ### 3. Buat User: Karyawan (dengan Atasan ID 2)
-# Expected: employee_id = 002026003
+# Expected: employee_id = 012026003
 POST {{baseUrl}}/users
 Authorization: Bearer {{authToken}}
 Content-Type: application/json
 Accept: application/json
 
 {
-    "name": "Siti Aminah (Karyawan)",
+    "name": "Mark Zuckerberg",
     "division_id": 1,
     "join_year": 2026,
     "role": "karyawan",
     "supervisor_id": 2,
-    "email": "siti.karyawan@absensi.local"
+    "email": "mark70@example.com"
 }
 
 ### 4. Detail User
@@ -261,3 +261,90 @@ Accept: application/json
 POST {{baseUrl}}/users/2/reset-password
 Authorization: Bearer {{authToken}}
 Accept: application/json
+
+### ==========================================
+### JADWAL SHIFT (ADMIN)
+### ==========================================
+
+### 1. Get All Schedules (Bisa Filter Bulan / User)
+GET {{baseUrl}}/schedules?month=2026-10
+Authorization: Bearer {{authToken}}
+Accept: application/json
+
+### 2. Tetapkan Jadwal 1 User (Single Assign)
+# Misal User ID 2 untuk tanggal 2026-10-12 Shift Pagi (ID 1)
+POST {{baseUrl}}/schedules
+Authorization: Bearer {{authToken}}
+Content-Type: application/json
+Accept: application/json
+
+{
+    "user_id": 4,
+    "shift_id": 1,
+    "date": "2026-10-14"
+}
+
+### 3. Bulk Assign Jadwal (Banyak User x Rentang Tanggal)
+# Hanya Hari Kerja (Senin - Jumat)
+POST {{baseUrl}}/schedules/bulk
+Authorization: Bearer {{authToken}}
+Content-Type: application/json
+Accept: application/json
+
+{
+    "user_ids": [2, 3],
+    "shift_id": 1,
+    "start_date": "2026-10-12",
+    "end_date": "2026-10-16",
+    "weekdays_only": true
+}
+
+### 4. Hapus Jadwal (Berhasil jika belum ada absensi)
+DELETE {{baseUrl}}/schedules/1
+Authorization: Bearer {{authToken}}
+Accept: application/json
+
+### ==========================================
+### ABSENSI INTI (KARYAWAN / ATASAN)
+### ==========================================
+
+### 1. Cek Kondisi & Jendela Absen Hari Ini
+GET {{baseUrl}}/attendance/today
+Authorization: Bearer {{authToken}}
+Accept: application/json
+
+### 2. Check-in Absen (Gunakan Token Karyawan / User 2)
+# Catatan: Di REST Client, kirim multipart/form-data.
+# Ganti path file foto sesuai foto dummy yang ada di komputer Anda jika ingin mencoba upload selfie nyata.
+POST {{baseUrl}}/attendance/check-in
+Authorization: Bearer {{authToken}}
+Accept: application/json
+Content-Type: multipart/form-data; boundary=----WebKitFormBoundary7MA4YWxkTrZu0gW
+
+------WebKitFormBoundary7MA4YWxkTrZu0gW
+Content-Disposition: form-data; name="latitude"
+
+-6.2000000
+------WebKitFormBoundary7MA4YWxkTrZu0gW
+Content-Disposition: form-data; name="longitude"
+
+106.8166667
+------WebKitFormBoundary7MA4YWxkTrZu0gW
+Content-Disposition: form-data; name="accuracy"
+
+15.5
+------WebKitFormBoundary7MA4YWxkTrZu0gW
+Content-Disposition: form-data; name="photo"; filename="dummy.jpeg"
+Content-Type: image/jpeg
+
+< ./public/dummy.jpeg
+------WebKitFormBoundary7MA4YWxkTrZu0gW--
+
+### 3. Riwayat Absen Sendiri
+GET {{baseUrl}}/attendance/history?month=2026-10
+Authorization: Bearer {{authToken}}
+Accept: application/json
+
+### 4. Lihat Foto Selfie (Stream Privat)
+GET {{baseUrl}}/attendances/1/photo
+Authorization: Bearer {{authToken}}

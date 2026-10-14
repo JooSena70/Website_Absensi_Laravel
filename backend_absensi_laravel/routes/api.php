@@ -7,6 +7,8 @@ use App\Http\Controllers\Api\LocationController;
 use App\Http\Controllers\Api\SettingController;
 use App\Http\Controllers\Api\ShiftController;
 use App\Http\Controllers\Api\UserController;
+use App\Http\Controllers\Api\ScheduleController;
+use App\Http\Controllers\Api\AttendanceController;
 use Illuminate\Support\Facades\Route;
 
 // Waktu server (Publik)
@@ -20,6 +22,12 @@ Route::middleware(['auth:sanctum', 'ensure.password.changed'])->group(function (
     Route::post('/auth/logout', [AuthController::class, 'logout']);
     Route::get('/auth/me', [AuthController::class, 'me']);
     Route::post('/auth/change-password', [AuthController::class, 'changePassword']);
+    
+    // Absensi Inti (Karyawan, Atasan, Admin)
+    Route::get('/attendance/today', [AttendanceController::class, 'today']);
+    Route::post('/attendance/check-in', [AttendanceController::class, 'checkIn']);
+    Route::get('/attendance/history', [AttendanceController::class, 'history']);
+    Route::get('/attendances/{attendance}/photo', [AttendanceController::class, 'photo']);
 
         // Master Data (Khusus Admin)
     Route::middleware('role:admin')->group(function () {
@@ -37,6 +45,13 @@ Route::middleware(['auth:sanctum', 'ensure.password.changed'])->group(function (
         Route::put('/users/{user}', [UserController::class, 'update']);
         Route::patch('/users/{user}/active', [UserController::class, 'toggleActive']);
         Route::post('/users/{user}/reset-password', [UserController::class, 'resetPassword']);
+        
+         // Jadwal Shift (Admin)
+        Route::get('/schedules', [ScheduleController::class, 'index']);
+        Route::post('/schedules', [ScheduleController::class, 'store']);
+        Route::post('/schedules/bulk', [ScheduleController::class, 'bulk']);
+        Route::delete('/schedules/{schedule}', [ScheduleController::class, 'destroy']);
+
     });
 
 });
