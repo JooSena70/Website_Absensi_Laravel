@@ -10,6 +10,8 @@ use App\Http\Controllers\Api\UserController;
 use App\Http\Controllers\Api\ScheduleController;
 use App\Http\Controllers\Api\AttendanceController;
 use App\Http\Controllers\Api\AttendanceAdminController;
+use App\Http\Controllers\Api\DashboardController;
+use App\Http\Controllers\Api\CalendarController;
 use Illuminate\Support\Facades\Route;
 
 // Waktu server (Publik)
@@ -29,6 +31,16 @@ Route::middleware(['auth:sanctum', 'ensure.password.changed'])->group(function (
     Route::post('/attendance/check-in', [AttendanceController::class, 'checkIn']);
     Route::get('/attendance/history', [AttendanceController::class, 'history']);
     Route::get('/attendances/{attendance}/photo', [AttendanceController::class, 'photo']);
+
+        // Dashboard & Monitoring
+    Route::get('/dashboard/summary', [DashboardController::class, 'summary']);
+    Route::get('/calendar/me', [CalendarController::class, 'me']);
+    Route::get('/calendar/users/{user}', [CalendarController::class, 'user']);
+    Route::get('/calendar/summary', [CalendarController::class, 'summary']);
+
+    // Monitoring Daftar & Detail Absensi
+    Route::get('/attendances', [AttendanceController::class, 'index']);
+    Route::get('/attendances/{attendance}', [AttendanceController::class, 'show']);
 
 // Master Data (Khusus Admin)
 Route::middleware('role:admin')->group(function () {

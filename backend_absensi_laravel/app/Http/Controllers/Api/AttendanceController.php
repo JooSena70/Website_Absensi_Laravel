@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Attendance\CheckInRequest;
 use App\Models\Attendance;
 use App\Models\Holiday;
+use App\Models\User;
 use App\Services\AttendanceService;
 use App\Services\ScheduleWindowService;
 use Carbon\Carbon;
@@ -21,9 +22,93 @@ class AttendanceController extends Controller
         protected ScheduleWindowService $windowService
     ) {}
 
-    /**
-     * Cek status kehadiran, jadwal, dan jendela absen hari ini (GET /attendance/today).
+        /**
+     * Daftar absensi dengan filter dan scoping role (GET /api/attendances).
+     * Admin: seluruh karyawan. Atasan: bawahan langsung (PRD 5.14).
      */
+    public function index(Request $request): JsonResponse
+    {
+        $user = $request->user();
+
+        if (!in_array($user->role, ['admin', 'atasan'])) {
+            abort(403, 'Akses ditolak. Hanya Admin dan Atasan yang dapat melihat daftar absensi tim.');
+        }
+
+        $query = Attendance::with([
+            'user:id,employee_id,name,division_id,role',
+            'user.division:id,code,name',
+            'schedule.shift',
+            'officeLocation:id,name,latitude,longitude,radius_m',
+        ]);
+
+        // Scoping Atasan: hanya melihat bawahan langsung
+        if ($user->role === 'atasan') {
+            $subordinateIds = User::where('supervisor_id', $user->id)->pluck('id');
+            $query->whereIn('user_id', $subordinateIds);
+        }
+
+        // Filter tanggal (YYYY-MM-DD)
+        if ($request->filled('date')) {
+            $query->whereDate('date', $request->date);
+        }
+
+        // Filter divisi
+        if ($request->filled('division_id')) {
+            $query->whereHas('user', function ($q) use ($request) {
+                $q->where('division_id', $request->division_id);
+            });
+        }
+
+        // Filter status kehadiran
+        if ($request->filled('status')) {
+            $query->where('status', $request->status);
+        }
+
+        // Search nama atau nomor karyawan
+        if ($request->filled('search')) {
+            $search = $request->search;
+            $query->whereHas('user', function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                  ->orWhere('employee_id', 'like', "%{$search}%");
+            });
+        }
+
+        $attendances = $query->orderByDesc('date')
+            ->orderByDesc('checked_in_at')
+            ->paginate($request->input('per_page', 20));
+
+        return response()->json($attendances);
+    }
+
+    /**
+     * Detail absensi lengkap dengan GPS, foto, dan log koreksi (GET /api/attendances/{attendance}).
+     */
+    public function show(Attendance $attendance, Request $request): JsonResponse
+    {
+        $user = $request->user();
+
+        // Pemeriksaan otorisasi: Admin, Pemilik sendiri, atau Atasan langsung
+        $isOwner = $user->id === $attendance->user_id;
+        $isAdmin = $user->role === 'admin';
+        $isSupervisor = $attendance->user && $attendance->user->supervisor_id === $user->id;
+
+        if (!$isOwner && !$isAdmin && !$isSupervisor) {
+            abort(403, 'Akses ditolak. Anda tidak berhak melihat detail absensi ini.');
+        }
+
+        $attendance->load([
+            'user:id,employee_id,name,division_id,role,supervisor_id',
+            'user.division:id,code,name',
+            'schedule.shift',
+            'officeLocation',
+            'corrections.admin:id,employee_id,name',
+        ]);
+
+        return response()->json([
+            'data' => $attendance,
+        ]);
+    }
+
     public function today(Request $request): JsonResponse
     {
         $user = $request->user();
