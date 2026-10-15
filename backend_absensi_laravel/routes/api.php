@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\ShiftController;
 use App\Http\Controllers\Api\UserController;
 use App\Http\Controllers\Api\ScheduleController;
 use App\Http\Controllers\Api\AttendanceController;
+use App\Http\Controllers\Api\AttendanceAdminController;
 use Illuminate\Support\Facades\Route;
 
 // Waktu server (Publik)
@@ -29,28 +30,32 @@ Route::middleware(['auth:sanctum', 'ensure.password.changed'])->group(function (
     Route::get('/attendance/history', [AttendanceController::class, 'history']);
     Route::get('/attendances/{attendance}/photo', [AttendanceController::class, 'photo']);
 
-        // Master Data (Khusus Admin)
-    Route::middleware('role:admin')->group(function () {
-        Route::apiResource('divisions', DivisionController::class);
-        Route::apiResource('locations', LocationController::class);
-        Route::apiResource('shifts', ShiftController::class);
-        Route::apiResource('holidays', HolidayController::class);
-        Route::get('/settings', [SettingController::class, 'index']);
-        Route::put('/settings', [SettingController::class, 'update']);
+// Master Data (Khusus Admin)
+Route::middleware('role:admin')->group(function () {
+    Route::apiResource('divisions', DivisionController::class);
+    Route::apiResource('locations', LocationController::class);
+    Route::apiResource('shifts', ShiftController::class);
+    Route::apiResource('holidays', HolidayController::class);
+    Route::get('/settings', [SettingController::class, 'index']);
+    Route::put('/settings', [SettingController::class, 'update']);
 
-        // Manajemen User (Admin)
-        Route::get('/users', [UserController::class, 'index']);
-        Route::post('/users', [UserController::class, 'store']);
-        Route::get('/users/{user}', [UserController::class, 'show']);
-        Route::put('/users/{user}', [UserController::class, 'update']);
-        Route::patch('/users/{user}/active', [UserController::class, 'toggleActive']);
-        Route::post('/users/{user}/reset-password', [UserController::class, 'resetPassword']);
+    // Manajemen User (Admin)
+    Route::get('/users', [UserController::class, 'index']);
+    Route::post('/users', [UserController::class, 'store']);
+    Route::get('/users/{user}', [UserController::class, 'show']);
+    Route::put('/users/{user}', [UserController::class, 'update']);
+    Route::patch('/users/{user}/active', [UserController::class, 'toggleActive']);
+    Route::post('/users/{user}/reset-password', [UserController::class, 'resetPassword']);
         
-         // Jadwal Shift (Admin)
-        Route::get('/schedules', [ScheduleController::class, 'index']);
-        Route::post('/schedules', [ScheduleController::class, 'store']);
-        Route::post('/schedules/bulk', [ScheduleController::class, 'bulk']);
-        Route::delete('/schedules/{schedule}', [ScheduleController::class, 'destroy']);
+    // Jadwal Shift (Admin)
+    Route::get('/schedules', [ScheduleController::class, 'index']);
+    Route::post('/schedules', [ScheduleController::class, 'store']);
+    Route::post('/schedules/bulk', [ScheduleController::class, 'bulk']);
+    Route::delete('/schedules/{schedule}', [ScheduleController::class, 'destroy']);
+
+    // Koreksi & Input Manual Absensi (Admin - PRD B10)
+    Route::post('/admin/attendances', [AttendanceAdminController::class, 'store']);
+    Route::put('/admin/attendances/{attendance}', [AttendanceAdminController::class, 'update']);
 
     });
 
