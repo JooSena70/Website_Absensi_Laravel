@@ -2,7 +2,7 @@
 @baseUrl = http://127.0.0.1:8000/api
 
 # Simpan token yang didapat dari response login di sini:
-@authToken = 13|8wuPJGwagC5lwOjyOs3xPJqGqMsEI1YvxHNUcXBQ05432e93
+@authToken = 14|jdH9tbH5DH7ErEJSoCnkBHJy9S2eeXfV4OTXs7gJc768cef8
 
 
 ### ==========================================
@@ -21,8 +21,8 @@ Content-Type: application/json
 Accept: application/json
 
 {
-    "employee_id": "012026004",
-    "password": "MarkZuck1!"
+    "employee_id": "012026001",
+    "password": "AdminPass1!"
 }
 
 ### ==========================================
@@ -348,3 +348,34 @@ Accept: application/json
 ### 4. Lihat Foto Selfie (Stream Privat)
 GET {{baseUrl}}/attendances/1/photo
 Authorization: Bearer {{authToken}}
+
+### ==========================================
+### KOREKSI & INPUT MANUAL ABSENSI (ADMIN)
+### ==========================================
+
+### 1. Input Manual Status Absensi (Misal: Izin / Sakit / Cuti)
+# Pastikan schedule_id valid dan belum memiliki data absensi
+POST {{baseUrl}}/admin/attendances
+Authorization: Bearer {{authToken}}
+Content-Type: application/json
+Accept: application/json
+
+{
+    "schedule_id": 9,
+    "status": "izin",
+    "reason": "Izin keperluan keluarga mendesak",
+    "note": "Surat izin diserahkan via HR"
+}
+
+### 2. Koreksi Status Absensi (Ubah Status dengan Alasan Wajib)
+# Ganti ID 1 dengan ID absensi yang ingin dikoreksi
+PUT {{baseUrl}}/admin/attendances/8
+Authorization: Bearer {{authToken}}
+Content-Type: application/json
+Accept: application/json
+
+{
+    "status": "hadir",
+    "reason": "Koreksi dari telat ke hadir karena ada kendala pada fingerprint/sistem gerbang",
+    "note": "Disetujui oleh HRD & Atasan"
+}
