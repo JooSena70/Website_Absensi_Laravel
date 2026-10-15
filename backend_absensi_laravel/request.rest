@@ -2,7 +2,7 @@
 @baseUrl = http://127.0.0.1:8000/api
 
 # Simpan token yang didapat dari response login di sini:
-@authToken = 14|jdH9tbH5DH7ErEJSoCnkBHJy9S2eeXfV4OTXs7gJc768cef8
+@authToken = 19|gc085FbdGZTp7dBam2Dn2pZ0UwSvO9G7Ywtfmak932e0bd88
 
 
 ### ==========================================
@@ -21,8 +21,8 @@ Content-Type: application/json
 Accept: application/json
 
 {
-    "employee_id": "012026001",
-    "password": "AdminPass1!"
+    "employee_id": "012026005",
+    "password": "JosePass1!"
 }
 
 ### ==========================================
@@ -56,9 +56,9 @@ Content-Type: application/json
 Accept: application/json
 
 {
-    "current_password": "wV7S63V0vJ",
-    "password": "MarkZuck1!",
-    "password_confirmation": "MarkZuck1!"
+    "current_password": "AYyT8w7gGS",
+    "password": "JosePass1!",
+    "password_confirmation": "JosePass1!"
 }
 
 
@@ -206,11 +206,11 @@ Content-Type: application/json
 Accept: application/json
 
 {
-    "name": "Budi Santoso (Atasan)",
+    "name": "Jose Napitupulu",
     "division_id": 1,
     "join_year": 2026,
     "role": "atasan",
-    "email": "budi.atasan@absensi.local"
+    "email": "Jose@example.com"
 }
 
 ### 3. Buat User: Karyawan (dengan Atasan ID 2)
@@ -379,3 +379,37 @@ Accept: application/json
     "reason": "Koreksi dari telat ke hadir karena ada kendala pada fingerprint/sistem gerbang",
     "note": "Disetujui oleh HRD & Atasan"
 }
+
+### ==========================================
+### MONITORING & DASHBOARD (PRD B11)
+### ==========================================
+
+### 1. Dashboard Summary (Otomatis Sesuai Role Token yang Dipakai)
+GET {{baseUrl}}/dashboard/summary?date=2026-10-15
+Authorization: Bearer {{authToken}}
+Accept: application/json
+
+### 2. Daftar Semua Absensi (Admin: Semua, Atasan: Hanya Bawahan)
+GET {{baseUrl}}/attendances?date=2026-10-12
+Authorization: Bearer {{authToken}}
+Accept: application/json
+
+### 3. Detail Satu Absensi (Lengkap Koordinat, Foto, & Koreksi)
+GET {{baseUrl}}/attendances/8
+Authorization: Bearer {{authToken}}
+Accept: application/json
+
+### 4. Kalender Pribadi (Me)
+GET {{baseUrl}}/calendar/me?month=2026-10
+Authorization: Bearer {{authToken}}
+Accept: application/json
+
+### 5. Kalender Karyawan Tertentu (Admin / Atasan Bawahan)
+GET {{baseUrl}}/calendar/users/4?month=2026-10
+Authorization: Bearer {{authToken}}
+Accept: application/json
+
+### 6. Ringkasan Kalender Tim per Tanggal (Admin / Atasan)
+GET {{baseUrl}}/calendar/summary?month=2026-10
+Authorization: Bearer {{authToken}}
+Accept: application/json
