@@ -12,6 +12,7 @@ use App\Http\Controllers\Api\AttendanceController;
 use App\Http\Controllers\Api\AttendanceAdminController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\CalendarController;
+use App\Http\Controllers\Api\ReportController;
 use Illuminate\Support\Facades\Route;
 
 // Waktu server (Publik)
@@ -41,6 +42,10 @@ Route::middleware(['auth:sanctum', 'ensure.password.changed'])->group(function (
     // Monitoring Daftar & Detail Absensi
     Route::get('/attendances', [AttendanceController::class, 'index']);
     Route::get('/attendances/{attendance}', [AttendanceController::class, 'show']);
+
+        // Laporan Rekap & Ekspor CSV (Admin & Atasan - PRD B12)
+    Route::get('/reports/monthly', [ReportController::class, 'monthly']);
+    Route::get('/reports/monthly/export', [ReportController::class, 'export']);
 
 // Master Data (Khusus Admin)
 Route::middleware('role:admin')->group(function () {
