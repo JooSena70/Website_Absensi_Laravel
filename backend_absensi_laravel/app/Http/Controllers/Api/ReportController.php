@@ -1,0 +1,184 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Models\Attendance;
+use App\Models\User;
+use Carbon\Carbon;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+
+class ReportController extends Controller
+{
+    /**
+     * Rekap kehadiran bulanan dalam format JSON (GET /api/reports/monthly).
+     * Admin: seluruh karyawan / per divisi. Atasan: hanya bawahan langsung (PRD 5.17).
+     */
+    public function monthly(Request $request): JsonResponse
+    {
+        $this->authorizeAccess($request->user());
+
+        $monthStr = $request->filled('month') ? $request->month : Carbon::now('Asia/Jakarta')->format('Y-m');
+        $reportData = $this->buildMonthlyReportData($request, $monthStr);
+
+        return response()->json([
+            'month' => $monthStr,
+            'total_users' => count($reportData),
+            'data' => $reportData,
+        ]);
+    }
+
+    /**
+     * Ekspor rekap kehadiran bulanan ke file CSV (GET /api/reports/monthly/export).
+     * Dibuat murni menggunakan fputcsv bawaan PHP tanpa library eksternal (PRD 5.17 & 9.1).
+     */
+    public function export(Request $request): StreamedResponse
+    {
+        $this->authorizeAccess($request->user());
+
+        $monthStr = $request->filled('month') ? $request->month : Carbon::now('Asia/Jakarta')->format('Y-m');
+        $reportData = $this->buildMonthlyReportData($request, $monthStr);
+
+        $filename = "laporan-absensi-{$monthStr}.csv";
+
+        $headers = [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => "attachment; filename=\"{$filename}\"",
+            'Pragma' => 'no-cache',
+            'Cache-Control' => 'must-revalidate, post-check=0, pre-check=0',
+            'Expires' => '0',
+        ];
+
+        $callback = function () use ($reportData) {
+            $file = fopen('php://output', 'w');
+
+            // Tambahkan UTF-8 BOM agar Microsoft Excel membuka karakter teks dengan benar
+            fprintf($file, chr(0xEF) . chr(0xBB) . chr(0xBF));
+
+            // Baris Header CSV
+            fputcsv($file, [
+                'No',
+                'Nomor Karyawan',
+                'Nama Karyawan',
+                'Divisi',
+                'Role',
+                'Hadir',
+                'Telat',
+                'Alpa',
+                'Izin',
+                'Sakit',
+                'Cuti',
+                'Total Menit Telat',
+            ]);
+
+            // Baris Data Karyawan
+            foreach ($reportData as $index => $row) {
+                fputcsv($file, [
+                    $index + 1,
+                    $row['employee_id'],
+                    $row['name'],
+                    $row['division_name'],
+                    ucfirst($row['role']),
+                    $row['hadir'],
+                    $row['telat'],
+                    $row['alpa'],
+                    $row['izin'],
+                    $row['sakit'],
+                    $row['cuti'],
+                    $row['total_late_minutes'],
+                ]);
+            }
+
+            fclose($file);
+        };
+
+        return response()->stream($callback, 200, $headers);
+    }
+
+    /**
+     * Pemeriksaan hak akses: Hanya Admin dan Atasan yang dapat melihat laporan.
+     */
+    private function authorizeAccess(User $user): void
+    {
+        if (!in_array($user->role, ['admin', 'atasan'])) {
+            abort(403, 'Akses ditolak. Hanya Admin dan Atasan yang dapat mengakses laporan rekap absensi.');
+        }
+    }
+
+    /**
+     * Helper privat untuk mengumpulkan dan menghitung statistik absensi per karyawan.
+     */
+    private function buildMonthlyReportData(Request $request, string $monthStr): array
+    {
+        $auth = $request->user();
+        $carbonMonth = Carbon::parse($monthStr, 'Asia/Jakarta');
+
+        // Query user yang menjadi target laporan
+        $usersQuery = User::with('division:id,code,name')
+            ->whereIn('role', ['karyawan', 'atasan'])
+            ->where('is_active', true);
+
+        // Atasan hanya melihat bawahan langsung
+        if ($auth->role === 'atasan') {
+            $usersQuery->where('supervisor_id', $auth->id);
+        }
+
+        // Filter divisi opsional
+        if ($request->filled('division_id')) {
+            $usersQuery->where('division_id', $request->division_id);
+        }
+
+        $users = $usersQuery->orderBy('division_id')->orderBy('employee_id')->get();
+        $userIds = $users->pluck('id');
+
+        // Ambil agregasi absensi untuk seluruh user terkait dalam bulan yang dipilih
+        $attendances = Attendance::whereIn('user_id', $userIds)
+            ->whereYear('date', $carbonMonth->year)
+            ->whereMonth('date', $carbonMonth->month)
+            ->select(
+                'user_id',
+                'status',
+                DB::raw('count(*) as count'),
+                DB::raw('sum(late_minutes) as total_late_minutes')
+            )
+            ->groupBy('user_id', 'status')
+            ->get();
+
+        $attendancesByUser = $attendances->groupBy('user_id');
+
+        $report = [];
+
+        foreach ($users as $u) {
+            $userStats = $attendancesByUser->get($u->id, collect());
+
+            $hadir = (int) ($userStats->firstWhere('status', 'hadir')?->count ?? 0);
+            $telat = (int) ($userStats->firstWhere('status', 'telat')?->count ?? 0);
+            $alpa  = (int) ($userStats->firstWhere('status', 'alpa')?->count ?? 0);
+            $izin  = (int) ($userStats->firstWhere('status', 'izin')?->count ?? 0);
+            $sakit = (int) ($userStats->firstWhere('status', 'sakit')?->count ?? 0);
+            $cuti  = (int) ($userStats->firstWhere('status', 'cuti')?->count ?? 0);
+            $totalLateMinutes = (int) ($userStats->sum('total_late_minutes'));
+
+            $report[] = [
+                'user_id' => $u->id,
+                'employee_id' => $u->employee_id,
+                'name' => $u->name,
+                'role' => $u->role,
+                'division_id' => $u->division_id,
+                'division_name' => $u->division?->name ?? '-',
+                'hadir' => $hadir,
+                'telat' => $telat,
+                'alpa' => $alpa,
+                'izin' => $izin,
+                'sakit' => $sakit,
+                'cuti' => $cuti,
+                'total_late_minutes' => $totalLateMinutes,
+            ];
+        }
+
+        return $report;
+    }
+}

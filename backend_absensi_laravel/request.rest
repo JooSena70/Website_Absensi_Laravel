@@ -2,7 +2,7 @@
 @baseUrl = http://127.0.0.1:8000/api
 
 # Simpan token yang didapat dari response login di sini:
-@authToken = 19|gc085FbdGZTp7dBam2Dn2pZ0UwSvO9G7Ywtfmak932e0bd88
+@authToken = 20|u6UwmXHSc21OY9q0q5U8MGTauZEtDsUYtgUDg8One751f8ce
 
 
 ### ==========================================
@@ -413,3 +413,22 @@ Accept: application/json
 GET {{baseUrl}}/calendar/summary?month=2026-10
 Authorization: Bearer {{authToken}}
 Accept: application/json
+
+### ==========================================
+### LAPORAN REKAP & EKSPOR CSV (PRD B12)
+### ==========================================
+
+### 1. Laporan Rekap Bulanan JSON (Admin: Semua, Atasan: Hanya Bawahan)
+GET {{baseUrl}}/reports/monthly?month=2026-10
+Authorization: Bearer {{authToken}}
+Accept: application/json
+
+### 2. Laporan Rekap Bulanan dengan Filter Divisi
+GET {{baseUrl}}/reports/monthly?month=2026-10&division_id=1
+Authorization: Bearer {{authToken}}
+Accept: application/json
+
+### 3. Unduh Laporan Rekap Bulanan Format CSV
+GET {{baseUrl}}/reports/monthly/export?month=2026-10
+Authorization: Bearer {{authToken}}
+Accept: text/csv
