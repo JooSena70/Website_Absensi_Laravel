@@ -2,7 +2,7 @@
 @baseUrl = http://127.0.0.1:8000/api
 
 # Simpan token yang didapat dari response login di sini:
-@authToken = 20|u6UwmXHSc21OY9q0q5U8MGTauZEtDsUYtgUDg8One751f8ce
+@authToken = 22|GqEaBqv2Pprua6Nrs5OB5frbDxq1NIGTtdlzz1xx8d8779ee
 
 
 ### ==========================================
@@ -21,8 +21,8 @@ Content-Type: application/json
 Accept: application/json
 
 {
-    "employee_id": "012026005",
-    "password": "JosePass1!"
+    "employee_id": "012026004",
+    "password": "MarkZuck2!"
 }
 
 ### ==========================================
@@ -56,9 +56,9 @@ Content-Type: application/json
 Accept: application/json
 
 {
-    "current_password": "AYyT8w7gGS",
-    "password": "JosePass1!",
-    "password_confirmation": "JosePass1!"
+    "current_password": "MarkZuck1!",
+    "password": "MarkZuck2!",
+    "password_confirmation": "MarkZuck2!"
 }
 
 

@@ -34,7 +34,7 @@ class AttendanceService
         }
 
         // Validasi 2: Hari ini bukan hari libur
-        $isHoliday = Holiday::where('date', $now->toDateString())->exists();
+        $isHoliday = Holiday::whereDate('date', $now->toDateString())->exists();
         if ($isHoliday) {
             throw new HttpResponseException(response()->json([
                 'message' => 'Hari ini hari libur.',
@@ -104,7 +104,7 @@ class AttendanceService
         } else {
             $status = 'telat';
             // Selisih menit terhadap jam mulai shift (bukan akhir batas toleransi)
-            $lateMinutes = (int) $now->diffInMinutes($shiftStartDateTime);
+            $lateMinutes = (int) abs($now->diffInMinutes($shiftStartDateTime));
         }
 
         // Simpan foto selfie ke disk local (storage/app/private/attendance-photos/YYYY/MM/...)
