@@ -1,0 +1,20 @@
+# Node / Frontend
+**/node_modules/
+**/dist/
+frontend_absensi_react/.env
+
+# PHP / Backend
+**/vendor/
+backend_absensi_laravel/.env
+backend_absensi_laravel/.phpunit.result.cache
+backend_absensi_laravel/storage/logs/*.log
+backend_absensi_laravel/storage/framework/cache/*
+backend_absensi_laravel/storage/framework/sessions/*
+backend_absensi_laravel/storage/framework/views/*
+backend_absensi_laravel/storage/app/private/*
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
