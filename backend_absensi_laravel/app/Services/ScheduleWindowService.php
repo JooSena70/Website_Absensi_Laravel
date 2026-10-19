@@ -24,7 +24,7 @@ class ScheduleWindowService
         // 1. Periksa jadwal kemarin (apakah ada shift malam yang masih berlangsung)
         $yesterdaySchedule = Schedule::with('shift')
             ->where('user_id', $user->id)
-            ->where('date', $yesterdayDate)
+            ->whereDate('date', $yesterdayDate)
             ->first();
 
         if ($yesterdaySchedule && $yesterdaySchedule->shift && $yesterdaySchedule->shift->isOvernight()) {
@@ -49,7 +49,7 @@ class ScheduleWindowService
         // 2. Periksa jadwal hari ini
         $todaySchedule = Schedule::with('shift')
             ->where('user_id', $user->id)
-            ->where('date', $todayDate)
+            ->whereDate('date', $todayDate)
             ->first();
 
         if (!$todaySchedule || !$todaySchedule->shift) {
