@@ -2,7 +2,7 @@
 @baseUrl = http://127.0.0.1:8000/api
 
 # Simpan token yang didapat dari response login di sini:
-@authToken = 22|GqEaBqv2Pprua6Nrs5OB5frbDxq1NIGTtdlzz1xx8d8779ee
+@authToken = 28|qihr8GpBBKzRFZo09AddQLV058VVPekcxk1Xo7bQd5db38a1
 
 
 ### ==========================================
@@ -21,8 +21,8 @@ Content-Type: application/json
 Accept: application/json
 
 {
-    "employee_id": "012026004",
-    "password": "MarkZuck2!"
+    "employee_id": "012026001",
+    "password": "AdminPass1!"
 }
 
 ### ==========================================
@@ -206,11 +206,11 @@ Content-Type: application/json
 Accept: application/json
 
 {
-    "name": "Jose Napitupulu",
+    "name": "Yosafat",
     "division_id": 1,
     "join_year": 2026,
-    "role": "atasan",
-    "email": "Jose@example.com"
+    "role": "karyawan",
+    "email": "Yosafat@example.com"
 }
 
 ### 3. Buat User: Karyawan (dengan Atasan ID 2)
