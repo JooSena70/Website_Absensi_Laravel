@@ -314,8 +314,6 @@ Authorization: Bearer {{authToken}}
 Accept: application/json
 
 ### 2. Check-in Absen (Gunakan Token Karyawan / User 2)
-# Catatan: Di REST Client, kirim multipart/form-data.
-# Ganti path file foto sesuai foto dummy yang ada di komputer Anda jika ingin mencoba upload selfie nyata.
 POST {{baseUrl}}/attendance/check-in
 Authorization: Bearer {{authToken}}
 Accept: application/json
@@ -353,7 +351,7 @@ Authorization: Bearer {{authToken}}
 ### KOREKSI & INPUT MANUAL ABSENSI (ADMIN)
 ### ==========================================
 
-### 1. Input Manual Status Absensi (Misal: Izin / Sakit / Cuti)
+### 1. Input Manual Status Absensi
 # Pastikan schedule_id valid dan belum memiliki data absensi
 POST {{baseUrl}}/admin/attendances
 Authorization: Bearer {{authToken}}
@@ -381,7 +379,7 @@ Accept: application/json
 }
 
 ### ==========================================
-### MONITORING & DASHBOARD (PRD B11)
+### MONITORING & DASHBOARD 
 ### ==========================================
 
 ### 1. Dashboard Summary (Otomatis Sesuai Role Token yang Dipakai)
