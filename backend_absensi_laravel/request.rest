@@ -2,7 +2,7 @@
 @baseUrl = http://127.0.0.1:8000/api
 
 # Simpan token yang didapat dari response login di sini:
-@authToken = 28|qihr8GpBBKzRFZo09AddQLV058VVPekcxk1Xo7bQd5db38a1
+@authToken = 48|Sdc4wyEZ71kUldCgESOQBfoZrpGMt4udRlYu5DnOd67ca51f
 
 
 ### ==========================================
@@ -21,8 +21,8 @@ Content-Type: application/json
 Accept: application/json
 
 {
-    "employee_id": "012026001",
-    "password": "AdminPass1!"
+    "employee_id": "102026001",
+    "password": "Yosafat70"
 }
 
 ### ==========================================
@@ -56,9 +56,9 @@ Content-Type: application/json
 Accept: application/json
 
 {
-    "current_password": "MarkZuck1!",
-    "password": "MarkZuck2!",
-    "password_confirmation": "MarkZuck2!"
+    "current_password": "kXNDo1UVY9",
+    "password": "Yosafat70",
+    "password_confirmation": "Yosafat70"
 }
 
 
@@ -110,7 +110,7 @@ Authorization: Bearer {{authToken}}
 Accept: application/json
 
 ### Create Location
-POST {{baseUrl}}/locations
+POST {{baseUrl}}/locations/
 Authorization: Bearer {{authToken}}
 Content-Type: application/json
 Accept: application/json
@@ -122,6 +122,21 @@ Accept: application/json
     "radius_m": 120,
     "is_active": true
 }
+
+### Update Lokasi Kantor ke Posisi Saya Saat Ini
+PUT {{baseUrl}}/locations/1
+Authorization: Bearer {{authToken}}
+Content-Type: application/json
+Accept: application/json
+
+{
+    "name": "Kantor Pusat",
+    "latitude": -6.944323,
+    "longitude": 107.6633270,
+    "radius_m": 150,
+    "is_active": true
+}
+
 
 
 ### ==========================================
@@ -186,7 +201,7 @@ Accept: application/json
 
 {
     "checkin_open_before_min": 45,
-    "max_accuracy_m": 80
+    "max_accuracy_m": 200
 }
 
 ### ==========================================
@@ -207,10 +222,10 @@ Accept: application/json
 
 {
     "name": "Yosafat",
-    "division_id": 1,
+    "division_id": 2,
     "join_year": 2026,
-    "role": "karyawan",
-    "email": "Yosafat@example.com"
+    "role": "admin",
+    "email": "Yosafat70@example.com"
 }
 
 ### 3. Buat User: Karyawan (dengan Atasan ID 2)
@@ -235,16 +250,16 @@ Authorization: Bearer {{authToken}}
 Accept: application/json
 
 ### 5. Update User
-PUT {{baseUrl}}/users/2
+PUT {{baseUrl}}/users/5
 Authorization: Bearer {{authToken}}
 Content-Type: application/json
 Accept: application/json
 
 {
-    "name": "Budi Santoso, M.Kom",
+    "name": "Jose Napitupulu",
     "division_id": 1,
     "role": "atasan",
-    "email": "budi.santoso@absensi.local"
+    "email": "Jose@example.com"
 }
 
 ### 6. Nonaktifkan Akun User
@@ -292,10 +307,10 @@ Content-Type: application/json
 Accept: application/json
 
 {
-    "user_ids": [2, 3],
-    "shift_id": 1,
-    "start_date": "2026-10-12",
-    "end_date": "2026-10-16",
+    "user_ids": [4],
+    "shift_id": 3,
+    "start_date": "2026-10-20",
+    "end_date": "2026-10-30",
     "weekdays_only": true
 }
 

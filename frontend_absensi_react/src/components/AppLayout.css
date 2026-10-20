@@ -1,0 +1,99 @@
+.app-header {
+  background-color: #ffffff;
+  border-bottom: 1px solid #e2e8f0;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.app-header-container {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 12px 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.app-brand-section {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.app-brand-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.app-nav-links {
+  display: flex;
+  gap: 8px;
+}
+
+.app-nav-item {
+  padding: 6px 12px;
+  border-radius: 6px;
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 600;
+  color: #64748b;
+  transition: all 0.15s ease;
+}
+
+.app-nav-item:hover {
+  background-color: #f1f5f9;
+  color: #0f172a;
+}
+
+.app-nav-item.active {
+  background-color: #eff6ff;
+  color: #2563eb;
+}
+
+.app-user-section {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 13px;
+}
+
+.app-user-info {
+  color: #334155;
+}
+
+.app-user-role-badge {
+  background-color: #f1f5f9;
+  padding: 2px 8px;
+  border-radius: 12px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: #475569;
+}
+
+.btn-header-logout {
+  background-color: #fee2e2;
+  color: #b91c1c;
+  border: 1px solid #fecaca;
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.btn-header-logout:hover {
+  background-color: #fca5a5;
+}
+
+.app-main-content {
+  max-width: 1100px;
+  margin: 24px auto;
+  padding: 0 20px 40px;
+}

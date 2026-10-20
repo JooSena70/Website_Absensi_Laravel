@@ -4,8 +4,9 @@ import ProtectedRoute from './components/ProtectedRoute';
 import RoleRoute from './components/RoleRoute';
 import LoginPage from './pages/LoginPage';
 import ChangePasswordPage from './pages/ChangePasswordPage';
+import AttendancePage from './pages/AttendancePage';
+import PersonalHistoryPage from './pages/PersonalHistoryPage';
 import {
-  AttendancePage,
   AdminDashboardPage,
   SupervisorDashboardPage,
   UnauthorizedPage,
@@ -41,6 +42,7 @@ function App() {
           {/* Rute Karyawan & Atasan (Bisa Melakukan Absensi) */}
           <Route element={<RoleRoute allowedRoles={['karyawan', 'atasan']} />}>
             <Route path="/attendance" element={<AttendancePage />} />
+            <Route path="/history" element={<PersonalHistoryPage />} />
           </Route>
 
           {/* Rute Khusus Atasan */}
