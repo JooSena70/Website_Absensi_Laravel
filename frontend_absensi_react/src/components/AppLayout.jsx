@@ -46,14 +46,22 @@ export const AppLayout = ({ children, title }) => {
                   </Link>
                 )}
 
-                {/* Menu Admin */}
+                                {/* Menu Admin */}
                 {isRole(['admin']) && (
-                  <Link
-                    to="/admin/dashboard"
-                    className={`app-nav-item ${location.pathname.startsWith('/admin') ? 'active' : ''}`}
-                  >
-                    Dashboard Admin
-                  </Link>
+                  <>
+                    <Link
+                      to="/admin/dashboard"
+                      className={`app-nav-item ${location.pathname === '/admin/dashboard' ? 'active' : ''}`}
+                    >
+                      Dashboard
+                    </Link>
+                    <Link
+                      to="/admin/master-data"
+                      className={`app-nav-item ${location.pathname === '/admin/master-data' ? 'active' : ''}`}
+                    >
+                      Master Data
+                    </Link>
+                  </>
                 )}
               </nav>
             )}
