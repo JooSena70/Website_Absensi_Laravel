@@ -49,8 +49,8 @@ export const AdminDashboardPage = () => {
                   Kelola akun pengguna, generate NIK otomatis, pengiriman email password awal, reset password, dan status aktif/nonaktif akun.
                 </p>
               </div>
-              <Link to="/admin/master-data" className="module-btn-disabled">
-                Tahap Selanjutnya (F7)
+              <Link to="/admin/users" className="module-btn-link">
+                Kelola Karyawan &rarr;
               </Link>
             </div>
 

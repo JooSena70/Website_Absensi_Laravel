@@ -61,6 +61,12 @@ export const AppLayout = ({ children, title }) => {
                     >
                       Master Data
                     </Link>
+                     <Link
+                      to="/admin/users"
+                      className={`app-nav-item ${location.pathname === '/admin/users' ? 'active' : ''}`}
+                    >
+                      Karyawan
+                    </Link>
                   </>
                 )}
               </nav>

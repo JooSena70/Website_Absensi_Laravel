@@ -11,6 +11,7 @@ import ResetPasswordPage from './pages/ResetPasswordPage';
 import SupervisorDashboardPage from './pages/SupervisorDashboardPage';
 import AdminMasterDataPage from './pages/AdminMasterDataPage';
 import AdminDashboardPage from './pages/AdminDashboardPage';
+import AdminUserManagementPage from './pages/AdminUserManagementPage';
 
 import {
   UnauthorizedPage,
@@ -60,6 +61,7 @@ function App() {
           <Route element={<RoleRoute allowedRoles={['admin']} />}>
             <Route path="/admin/dashboard" element={<AdminDashboardPage />} />
             <Route path="/admin/master-data" element={<AdminMasterDataPage />} />
+            <Route path="/admin/users" element={<AdminUserManagementPage />} />
           </Route>
         </Route>
 

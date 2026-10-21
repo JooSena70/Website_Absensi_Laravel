@@ -28,6 +28,14 @@ export const adminApi = {
   // === 5. PENGATURAN SISTEM ===
   getSettings: () => client.get('/settings'),
   updateSettings: (data) => client.put('/settings', data),
+
+  // === 6. MANAJEMEN USER / KARYAWAN ===
+  getUsers: (params) => client.get('/users', { params }),
+  createUser: (data) => client.post('/users', data),
+  getUserDetail: (id) => client.get(`/users/${id}`),
+  updateUser: (id, data) => client.put(`/users/${id}`, data),
+  toggleUserActive: (id, isActive) => client.patch(`/users/${id}/active`, { is_active: isActive }),
+  resetUserPassword: (id) => client.post(`/users/${id}/reset-password`),
 };
 
 export default adminApi;
