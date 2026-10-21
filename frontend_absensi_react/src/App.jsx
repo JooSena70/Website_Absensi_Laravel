@@ -9,9 +9,10 @@ import PersonalHistoryPage from './pages/PersonalHistoryPage';
 import ForgotPasswordPage from './pages/ForgotPasswordPage';
 import ResetPasswordPage from './pages/ResetPasswordPage';
 import SupervisorDashboardPage from './pages/SupervisorDashboardPage';
+import AdminMasterDataPage from './pages/AdminMasterDataPage';
+import AdminDashboardPage from './pages/AdminDashboardPage';
 
 import {
-  AdminDashboardPage,
   UnauthorizedPage,
 } from './pages/Placeholders';
 
@@ -58,6 +59,7 @@ function App() {
           {/* Rute Khusus Admin */}
           <Route element={<RoleRoute allowedRoles={['admin']} />}>
             <Route path="/admin/dashboard" element={<AdminDashboardPage />} />
+            <Route path="/admin/master-data" element={<AdminMasterDataPage />} />
           </Route>
         </Route>
 
