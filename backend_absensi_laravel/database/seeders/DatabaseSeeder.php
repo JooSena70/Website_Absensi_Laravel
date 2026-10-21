@@ -67,9 +67,9 @@ class DatabaseSeeder extends Seeder
         OfficeLocation::updateOrCreate(
             ['name' => 'Kantor Pusat'],
             [
-                'latitude' => -6.2000000,
-                'longitude' => 106.8166667,
-                'radius_m' => 100,
+                'latitude' => -6.9444025,
+                'longitude' => 107.6633059,
+                'radius_m' => 150,
                 'is_active' => true,
             ]
         );

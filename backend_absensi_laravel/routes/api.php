@@ -20,6 +20,8 @@ Route::get('/server-time', [AuthController::class, 'serverTime']);
 
 // Autentikasi Publik (Rate limit: 5/menit)
 Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:5,1');
+Route::post('/auth/forgot-password', [AuthController::class, 'forgotPassword'])->middleware('throttle:5,1');
+Route::post('/auth/reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:5,1');
 
 // Autentikasi Terproteksi (Semua Role)
 Route::middleware(['auth:sanctum', 'ensure.password.changed'])->group(function () {

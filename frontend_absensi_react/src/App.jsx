@@ -6,6 +6,9 @@ import LoginPage from './pages/LoginPage';
 import ChangePasswordPage from './pages/ChangePasswordPage';
 import AttendancePage from './pages/AttendancePage';
 import PersonalHistoryPage from './pages/PersonalHistoryPage';
+import ForgotPasswordPage from './pages/ForgotPasswordPage';
+import ResetPasswordPage from './pages/ResetPasswordPage';
+
 import {
   AdminDashboardPage,
   SupervisorDashboardPage,
@@ -29,6 +32,8 @@ function App() {
       <Routes>
         {/* Rute Publik */}
         <Route path="/login" element={<LoginPage />} />
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="/reset-password" element={<ResetPasswordPage />} />
         <Route path="/unauthorized" element={<UnauthorizedPage />} />
 
         {/* Rute Terproteksi (Wajib Login) */}

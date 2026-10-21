@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate, useLocation, Navigate } from 'react-router-dom';
+import { useNavigate, useLocation, Navigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import './LoginPage.css';
 
@@ -100,6 +100,12 @@ export const LoginPage = () => {
               required
               disabled={loading}
             />
+          </div>
+
+          <div className="login-extra-actions">
+            <Link to="/forgot-password" className="forgot-password-link">
+              Lupa Password?
+            </Link>
           </div>
 
           <button type="submit" className="btn-submit" disabled={loading}>
