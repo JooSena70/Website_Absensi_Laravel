@@ -8,10 +8,10 @@ import AttendancePage from './pages/AttendancePage';
 import PersonalHistoryPage from './pages/PersonalHistoryPage';
 import ForgotPasswordPage from './pages/ForgotPasswordPage';
 import ResetPasswordPage from './pages/ResetPasswordPage';
+import SupervisorDashboardPage from './pages/SupervisorDashboardPage';
 
 import {
   AdminDashboardPage,
-  SupervisorDashboardPage,
   UnauthorizedPage,
 } from './pages/Placeholders';
 

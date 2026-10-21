@@ -13,6 +13,15 @@ export const attendanceApi = {
   // Data kalender pribadi bulanan (seluruh tanggal, shift, libur, & status absensi)
   getMyCalendar: (month) => client.get('/calendar/me', { params: { month } }),
 
+  // Ringkasan angka dashboard sesuai role (filter tanggal: YYYY-MM-DD)
+  getDashboardSummary: (date) => client.get('/dashboard/summary', { params: { date } }),
+
+  // Daftar absensi tim/seluruh karyawan dengan filter tanggal, status, divisi, search
+  getAttendances: (params) => client.get('/attendances', { params }),
+
+  // Detail absensi lengkap
+  getAttendanceDetail: (id) => client.get(`/attendances/${id}`),
+
   // Mengambil gambar foto selfie (blob)
   getPhotoBlob: (attendanceId) =>
     client.get(`/attendances/${attendanceId}/photo`, { responseType: 'blob' }),
