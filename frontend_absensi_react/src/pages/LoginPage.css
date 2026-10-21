@@ -98,3 +98,21 @@
   background-color: #93c5fd;
   cursor: not-allowed;
 }
+
+.login-extra-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: -10px;
+  margin-bottom: 18px;
+}
+
+.forgot-password-link {
+  color: #2563eb;
+  font-size: 13px;
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.forgot-password-link:hover {
+  text-decoration: underline;
+}

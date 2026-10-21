@@ -13,6 +13,12 @@ export const authApi = {
   // Ganti password (wajib bagi user baru atau berkala)
   changePassword: (data) => client.post('/auth/change-password', data),
 
+  // Permohonan tautan reset password ke email
+  forgotPassword: (data) => client.post('/auth/forgot-password', data),
+
+  // Eksekusi reset password menggunakan token dari email
+  resetPassword: (data) => client.post('/auth/reset-password', data),
+
   // Waktu server terkini (Asia/Jakarta)
   getServerTime: () => client.get('/server-time'),
 };
