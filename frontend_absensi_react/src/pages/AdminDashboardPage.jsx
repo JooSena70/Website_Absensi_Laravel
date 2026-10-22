@@ -65,9 +65,9 @@ export const AdminDashboardPage = () => {
                   Penetapan jadwal shift per karyawan per tanggal, fitur bulk-assign periode kerja, dan kalender rotasi jadwal kerja.
                 </p>
               </div>
-              <div className="module-btn-disabled">
-                Tahap F8
-              </div>
+              <Link to="/admin/schedules" className="module-btn-link">
+                Atur Jadwal Shift &rarr;
+              </Link>
             </div>
 
             {/* Modul 4: Monitoring & Koreksi */}
@@ -81,9 +81,9 @@ export const AdminDashboardPage = () => {
                   Pemantauan presensi harian seluruh divisi, foto selfie, audit trail koreksi manual, dan ekspor laporan rekapitulasi CSV.
                 </p>
               </div>
-              <div className="module-btn-disabled">
-                Tahap F9 - F12
-              </div>
+              <Link to="/admin/monitoring" className="module-btn-link">
+                Pantau Presensi &rarr;
+              </Link>
             </div>
           </div>
         </div>

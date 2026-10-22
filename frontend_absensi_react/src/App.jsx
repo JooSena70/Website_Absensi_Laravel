@@ -12,6 +12,8 @@ import SupervisorDashboardPage from './pages/SupervisorDashboardPage';
 import AdminMasterDataPage from './pages/AdminMasterDataPage';
 import AdminDashboardPage from './pages/AdminDashboardPage';
 import AdminUserManagementPage from './pages/AdminUserManagementPage';
+import AdminSchedulePage from './pages/AdminSchedulePage';
+import AdminMonitoringPage from './pages/AdminMonitoringPage';
 
 import {
   UnauthorizedPage,
@@ -60,8 +62,10 @@ function App() {
           {/* Rute Khusus Admin */}
           <Route element={<RoleRoute allowedRoles={['admin']} />}>
             <Route path="/admin/dashboard" element={<AdminDashboardPage />} />
+            <Route path="/admin/monitoring" element={<AdminMonitoringPage />} />
             <Route path="/admin/master-data" element={<AdminMasterDataPage />} />
             <Route path="/admin/users" element={<AdminUserManagementPage />} />
+            <Route path="/admin/schedules" element={<AdminSchedulePage />} />
           </Route>
         </Route>
 

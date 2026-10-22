@@ -36,6 +36,13 @@ export const adminApi = {
   updateUser: (id, data) => client.put(`/users/${id}`, data),
   toggleUserActive: (id, isActive) => client.patch(`/users/${id}/active`, { is_active: isActive }),
   resetUserPassword: (id) => client.post(`/users/${id}/reset-password`),
+
+  // === 7. JADWAL SHIFT ===
+  getSchedules: (params) => client.get('/schedules', { params }),
+  createSchedule: (data) => client.post('/schedules', data),
+  bulkCreateSchedules: (data) => client.post('/schedules/bulk', data),
+  deleteSchedule: (id) => client.delete(`/schedules/${id}`),
+
 };
 
 export default adminApi;

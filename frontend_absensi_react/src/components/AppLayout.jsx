@@ -46,7 +46,7 @@ export const AppLayout = ({ children, title }) => {
                   </Link>
                 )}
 
-                                {/* Menu Admin */}
+                {/* Menu Admin */}
                 {isRole(['admin']) && (
                   <>
                     <Link
@@ -55,6 +55,12 @@ export const AppLayout = ({ children, title }) => {
                     >
                       Dashboard
                     </Link>
+                    <Link
+                      to="/admin/monitoring"
+                      className={`app-nav-item ${location.pathname === '/admin/monitoring' ? 'active' : ''}`}
+                      >
+                        Monitoring
+                    </Link> 
                     <Link
                       to="/admin/master-data"
                       className={`app-nav-item ${location.pathname === '/admin/master-data' ? 'active' : ''}`}
@@ -66,6 +72,12 @@ export const AppLayout = ({ children, title }) => {
                       className={`app-nav-item ${location.pathname === '/admin/users' ? 'active' : ''}`}
                     >
                       Karyawan
+                    </Link>
+                    <Link
+                      to="/admin/schedules"
+                      className={`app-nav-item ${location.pathname === '/admin/schedules' ? 'active' : ''}`}
+                    >
+                      Jadwal Shift
                     </Link>
                   </>
                 )}
