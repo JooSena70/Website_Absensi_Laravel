@@ -1,0 +1,142 @@
+/* Container Halaman Laporan */
+.report-page-container {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Toolbar Filter & Tombol Ekspor */
+.report-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid #000;
+  background-color: #fff;
+}
+
+.report-filter-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.report-input-month,
+.report-select-division {
+  padding: 6px 8px;
+  border: 1px solid #000;
+  background: #fff;
+  font-size: 13px;
+}
+
+.btn-report-action {
+  padding: 6px 12px;
+  border: 1px solid #000;
+  background-color: #000;
+  color: #fff;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: bold;
+}
+
+.btn-report-action:hover {
+  background-color: #333;
+}
+
+.btn-report-secondary {
+  padding: 6px 12px;
+  border: 1px solid #000;
+  background-color: #fff;
+  color: #000;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.btn-report-secondary:hover {
+  background-color: #f0f0f0;
+}
+
+/* Kartu Ringkasan Akumulasi */
+.report-summary-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 10px;
+}
+
+.report-card-item {
+  border: 1px solid #000;
+  background: #fff;
+  padding: 10px;
+  text-align: center;
+}
+
+.report-card-title {
+  font-size: 11px;
+  text-transform: uppercase;
+  color: #555;
+  margin-bottom: 4px;
+}
+
+.report-card-number {
+  font-size: 20px;
+  font-weight: bold;
+  color: #000;
+}
+
+/* Tabel Rekapitulasi */
+.report-table-box {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid #000;
+  background: #fff;
+}
+
+.report-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  text-align: center;
+}
+
+.report-table th,
+.report-table td {
+  padding: 10px 8px;
+  border-bottom: 1px solid #ddd;
+  border-right: 1px solid #eee;
+}
+
+.report-table th {
+  background: #f2f2f2;
+  font-weight: bold;
+  border-bottom: 2px solid #000;
+}
+
+.report-table td:nth-child(2),
+.report-table td:nth-child(3),
+.report-table td:nth-child(4) {
+  text-align: left;
+}
+
+.report-table tr:hover {
+  background-color: #fafafa;
+}
+
+.report-alert-success {
+  padding: 10px 14px;
+  background: #dcfce7;
+  border: 1px solid #22c55e;
+  color: #166534;
+  font-size: 13px;
+}
+
+.report-alert-error {
+  padding: 10px 14px;
+  background: #fee2e2;
+  border: 1px solid #ef4444;
+  color: #991b1b;
+  font-size: 13px;
+}

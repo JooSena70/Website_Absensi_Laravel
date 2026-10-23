@@ -60,7 +60,22 @@ export const AppLayout = ({ children, title }) => {
                       className={`app-nav-item ${location.pathname === '/admin/monitoring' ? 'active' : ''}`}
                       >
                         Monitoring
-                    </Link> 
+                    </Link>
+
+                    <Link
+                      to="/admin/calendar"
+                      className={`app-nav-item ${location.pathname === '/admin/calendar' ? 'active' : ''}`}
+                      >
+                        Kalender
+                    </Link>
+
+                    <Link
+                    to="/admin/reports"
+                    className={`app-nav-item ${location.pathname === '/admin/reports' ? 'active' : ''}`}
+                    >
+                      Laporan
+                    </Link>
+
                     <Link
                       to="/admin/master-data"
                       className={`app-nav-item ${location.pathname === '/admin/master-data' ? 'active' : ''}`}

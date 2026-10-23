@@ -2,11 +2,11 @@ import { useState, useEffect, useCallback } from 'react';
 import AppLayout from '../components/AppLayout';
 import attendanceApi from '../api/attendance';
 import adminApi from '../api/admin';
-import LocationMap from '../components/LocationMap';
+import AttendanceDetailModal from '../components/AttendanceDetailModal';
+import AttendanceCorrectionModal from '../components/AttendanceCorrectionModal';
 import './AdminMonitoringPage.css';
 
 export const AdminMonitoringPage = () => {
-  // Tanggal monitoring (default hari ini YYYY-MM-DD)
   const todayStr = new Date().toISOString().slice(0, 10);
   const [selectedDate, setSelectedDate] = useState(todayStr);
 
@@ -21,22 +21,20 @@ export const AdminMonitoringPage = () => {
   const [attendances, setAttendances] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  // Modal Detail Absensi & Lokasi Peta (Tahap F10)
-  const [detailModalItem, setDetailModalItem] = useState(null);
-  const [photoBlobUrl, setPhotoBlobUrl] = useState(null);
-  const [loadingPhoto, setLoadingPhoto] = useState(false);
+  // State Modal (Detail & Koreksi)
+  const [detailItem, setDetailItem] = useState(null);
+  const [correctItem, setCorrectItem] = useState(null);
+  const [successMessage, setSuccessMessage] = useState('');
 
-  // Ambil daftar divisi untuk dropdown filter
+  // Ambil daftar divisi
   useEffect(() => {
     adminApi
       .getDivisions()
-      .then((res) => {
-        setDivisions(res.data?.data || res.data || []);
-      })
+      .then((res) => setDivisions(res.data?.data || res.data || []))
       .catch((err) => console.error('Gagal mengambil daftar divisi:', err));
   }, []);
 
-  // Ambil summary angka dan data absensi
+  // Ambil ringkasan angka & daftar absensi
   const fetchData = useCallback(async () => {
     setLoading(true);
     try {
@@ -64,32 +62,10 @@ export const AdminMonitoringPage = () => {
     fetchData();
   }, [fetchData]);
 
-  // Buka modal detail dan fetch foto selfie blob
-  const handleOpenDetail = async (item) => {
-    setDetailModalItem(item);
-    if (!item || !item.id || item.status === 'alpa' || item.status === 'izin' || item.status === 'sakit' || item.status === 'cuti') {
-      return;
-    }
-
-    setLoadingPhoto(true);
-    try {
-      const res = await attendanceApi.getPhotoBlob(item.id);
-      const url = URL.createObjectURL(res.data);
-      setPhotoBlobUrl(url);
-    } catch (err) {
-      console.error('Gagal mengambil foto selfie:', err);
-      setPhotoBlobUrl(null);
-    } finally {
-      setLoadingPhoto(false);
-    }
-  };
-
-  const handleCloseDetail = () => {
-    if (photoBlobUrl) {
-      URL.revokeObjectURL(photoBlobUrl);
-    }
-    setDetailModalItem(null);
-    setPhotoBlobUrl(null);
+  const handleCorrectionSuccess = (msg) => {
+    setSuccessMessage(msg);
+    setTimeout(() => setSuccessMessage(''), 4000);
+    fetchData();
   };
 
   const summary = summaryData?.summary || {};
@@ -97,6 +73,8 @@ export const AdminMonitoringPage = () => {
   return (
     <AppLayout title="Monitoring Absensi Perusahaan">
       <div className="monitoring-container">
+        {successMessage && <div className="alert-box-success">{successMessage}</div>}
+
         {/* Toolbar Filter */}
         <div className="monitoring-toolbar">
           <div className="filter-item">
@@ -197,7 +175,7 @@ export const AdminMonitoringPage = () => {
           </div>
         </div>
 
-        {/* Tabel Data Absensi Seluruh Karyawan */}
+        {/* Tabel Data Absensi */}
         <div className="table-responsive">
           <table className="monitoring-table">
             <thead>
@@ -214,13 +192,13 @@ export const AdminMonitoringPage = () => {
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan="7" style={{ textAlign: 'center', padding: '20px' }}>
+                  <td colSpan="7" className="table-empty-cell">
                     Memuat data absensi...
                   </td>
                 </tr>
               ) : attendances.length === 0 ? (
                 <tr>
-                  <td colSpan="7" style={{ textAlign: 'center', padding: '20px' }}>
+                  <td colSpan="7" className="table-empty-cell">
                     Tidak ada catatan absensi yang sesuai filter.
                   </td>
                 </tr>
@@ -233,19 +211,23 @@ export const AdminMonitoringPage = () => {
                       })
                     : '-';
 
+                  const officeLoc = item.office_location || item.officeLocation;
+                  const distanceVal = item.distance_m ?? item.distance_meters;
+                  const accuracyVal = item.accuracy_m ?? item.gps_accuracy;
+
                   return (
                     <tr key={item.id}>
                       <td>
                         <strong>{checkInTime}</strong>
                         {item.late_minutes > 0 && (
-                          <div style={{ fontSize: '11px', color: '#c00' }}>
+                          <div className="text-late-minutes">
                             Telat {item.late_minutes} mnt
                           </div>
                         )}
                       </td>
                       <td>
                         <div><strong>{item.user?.name || '-'}</strong></div>
-                        <div style={{ fontSize: '11px', color: '#555' }}>
+                        <div className="text-sub-info">
                           {item.user?.employee_id || '-'}
                         </div>
                       </td>
@@ -257,20 +239,29 @@ export const AdminMonitoringPage = () => {
                         </span>
                       </td>
                       <td>
-                        <div>{item.office_location?.name || '-'}</div>
-                        <div style={{ fontSize: '11px', color: '#555' }}>
-                          {item.distance_meters !== null ? `${Math.round(item.distance_meters)} m` : '-'}
-                          {item.gps_accuracy !== null ? ` (&plusmn;${Math.round(item.gps_accuracy)}m)` : ''}
+                        <div>{officeLoc?.name || '-'}</div>
+                        <div className="text-sub-info">
+                          {distanceVal != null ? `${Math.round(distanceVal)} m` : '-'}
+                          {accuracyVal != null ? ` (\u00B1${Math.round(accuracyVal)}m)` : ''}
                         </div>
                       </td>
                       <td>
-                        <button
-                          type="button"
-                          className="btn-action-small"
-                          onClick={() => handleOpenDetail(item)}
-                        >
-                          Detail & Peta
-                        </button>
+                        <div className="action-buttons-group">
+                          <button
+                            type="button"
+                            className="btn-action-small"
+                            onClick={() => setDetailItem(item)}
+                          >
+                            Detail & Peta
+                          </button>
+                          <button
+                            type="button"
+                            className="btn-action-small"
+                            onClick={() => setCorrectItem(item)}
+                          >
+                            Koreksi
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   );
@@ -281,121 +272,17 @@ export const AdminMonitoringPage = () => {
         </div>
       </div>
 
-      {/* Modal Pop-up Detail Absensi & Lokasi Peta GPS (Tahap F10) */}
-      {detailModalItem && (
-        <div className="modal-overlay" onClick={handleCloseDetail}>
-          <div className="modal-content-large" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-header-row">
-              <h3 className="modal-title">
-                Detail Presensi: {detailModalItem.user?.name} ({detailModalItem.user?.employee_id})
-              </h3>
-              <button type="button" className="btn-close-modal" onClick={handleCloseDetail}>
-                Tutup [X]
-              </button>
-            </div>
+      {/* Komponen Modal Terpisah */}
+      <AttendanceDetailModal
+        item={detailItem}
+        onClose={() => setDetailItem(null)}
+      />
 
-            <div className="modal-body-grid">
-              {/* Kolom Kiri: Informasi Absensi & Foto Selfie */}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                <div className="detail-section-box">
-                  <div className="detail-section-title">Informasi Presensi</div>
-                  <div className="detail-item-row">
-                    <span>Tanggal:</span>
-                    <strong>{detailModalItem.date}</strong>
-                  </div>
-                  <div className="detail-item-row">
-                    <span>Waktu Check-In:</span>
-                    <strong>
-                      {detailModalItem.checked_in_at
-                        ? new Date(detailModalItem.checked_in_at).toLocaleTimeString('id-ID')
-                        : '-'}
-                    </strong>
-                  </div>
-                  <div className="detail-item-row">
-                    <span>Shift:</span>
-                    <strong>{detailModalItem.schedule?.shift?.name || '-'}</strong>
-                  </div>
-                  <div className="detail-item-row">
-                    <span>Status:</span>
-                    <span className={`badge badge-${detailModalItem.status}`}>
-                      {detailModalItem.status}
-                    </span>
-                  </div>
-                  {detailModalItem.late_minutes > 0 && (
-                    <div className="detail-item-row">
-                      <span>Keterlambatan:</span>
-                      <strong>{detailModalItem.late_minutes} Menit</strong>
-                    </div>
-                  )}
-                  <div className="detail-item-row">
-                    <span>Jarak ke Kantor:</span>
-                    <strong>
-                      {detailModalItem.distance_meters !== null
-                        ? `${Math.round(detailModalItem.distance_meters)} Meter`
-                        : '-'}
-                    </strong>
-                  </div>
-                  <div className="detail-item-row">
-                    <span>Akurasi GPS:</span>
-                    <strong>
-                      {detailModalItem.gps_accuracy !== null
-                        ? `&plusmn;${Math.round(detailModalItem.gps_accuracy)} Meter`
-                        : '-'}
-                    </strong>
-                  </div>
-                </div>
-
-                {/* Foto Selfie */}
-                <div className="detail-section-box">
-                  <div className="detail-section-title">Foto Selfie Verifikasi</div>
-                  {loadingPhoto ? (
-                    <div className="no-photo-box">Memuat foto selfie...</div>
-                  ) : photoBlobUrl ? (
-                    <img
-                      src={photoBlobUrl}
-                      alt="Selfie Absensi"
-                      className="selfie-image-preview"
-                    />
-                  ) : (
-                    <div className="no-photo-box">Tidak ada foto selfie tersimpan.</div>
-                  )}
-                </div>
-              </div>
-
-              {/* Kolom Kanan: Peta Lokasi GPS (Tahap F10) */}
-              <div className="detail-section-box">
-                <div className="detail-section-title">Peta Titik Lokasi Presensi</div>
-                <LocationMap
-                  attendanceLat={detailModalItem.latitude}
-                  attendanceLng={detailModalItem.longitude}
-                  employeeName={detailModalItem.user?.name}
-                  officeLat={detailModalItem.office_location?.latitude}
-                  officeLng={detailModalItem.office_location?.longitude}
-                  officeName={detailModalItem.office_location?.name}
-                  officeRadius={detailModalItem.office_location?.radius_m || 50}
-                  distanceMeters={detailModalItem.distance_meters}
-                  accuracy={detailModalItem.gps_accuracy}
-                />
-              </div>
-            </div>
-
-            {/* Riwayat Koreksi Manual (Bila Ada) */}
-            {detailModalItem.corrections && detailModalItem.corrections.length > 0 && (
-              <div className="detail-section-box">
-                <div className="detail-section-title">Audit Trail Koreksi Admin</div>
-                {detailModalItem.corrections.map((corr) => (
-                  <div key={corr.id} style={{ fontSize: '12px', marginBottom: '6px' }}>
-                    <strong>{corr.admin?.name || 'Admin'}</strong> mengubah status dari{' '}
-                    <em>{corr.previous_status}</em> ke <em>{corr.new_status}</em>.
-                    <br />
-                    Alasan: &ldquo;{corr.reason}&rdquo;
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
-      )}
+      <AttendanceCorrectionModal
+        item={correctItem}
+        onClose={() => setCorrectItem(null)}
+        onSuccess={handleCorrectionSuccess}
+      />
     </AppLayout>
   );
 };

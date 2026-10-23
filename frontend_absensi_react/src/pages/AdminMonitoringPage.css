@@ -2,7 +2,16 @@
 .monitoring-container {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 16px;
+}
+
+/* Banner Pesan Sukses */
+.alert-box-success {
+  padding: 10px 14px;
+  background: #dcfce7;
+  border: 1px solid #22c55e;
+  color: #166534;
+  font-size: 13px;
 }
 
 /* Toolbar Filter */
@@ -102,7 +111,28 @@
   background-color: #fafafa;
 }
 
-/* Badge Status Sederhana */
+.table-empty-cell {
+  text-align: center;
+  padding: 24px;
+  color: #666;
+}
+
+.text-late-minutes {
+  font-size: 11px;
+  color: #c00;
+}
+
+.text-sub-info {
+  font-size: 11px;
+  color: #555;
+}
+
+.action-buttons-group {
+  display: flex;
+  gap: 4px;
+}
+
+/* Badge Status */
 .badge {
   display: inline-block;
   padding: 2px 6px;
@@ -133,7 +163,7 @@
   color: #333;
 }
 
-/* Tombol Aksi */
+/* Tombol Aksi Kecil */
 .btn-action-small {
   padding: 4px 8px;
   border: 1px solid #000;
@@ -147,7 +177,7 @@
   color: #fff;
 }
 
-/* Modal Pop-up Detail Absensi & Peta (Tahap F10) */
+/* Dasar Modal Pop-up */
 .modal-overlay {
   position: fixed;
   top: 0;
@@ -162,6 +192,29 @@
   padding: 20px;
 }
 
+.modal-header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid #000;
+  padding-bottom: 10px;
+}
+
+.modal-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: bold;
+}
+
+.btn-close-modal {
+  background: none;
+  border: 1px solid #000;
+  padding: 4px 10px;
+  cursor: pointer;
+  font-weight: bold;
+}
+
+/* Modal Detail & Peta (Besar) */
 .modal-content-large {
   background: #fff;
   border: 2px solid #000;
@@ -173,27 +226,6 @@
   display: flex;
   flex-direction: column;
   gap: 16px;
-}
-
-.modal-header-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  border-bottom: 1px solid #000;
-  padding-bottom: 10px;
-}
-
-.modal-title {
-  margin: 0;
-  font-size: 18px;
-}
-
-.btn-close-modal {
-  background: none;
-  border: 1px solid #000;
-  padding: 4px 10px;
-  cursor: pointer;
-  font-weight: bold;
 }
 
 .modal-body-grid {
@@ -208,13 +240,19 @@
   }
 }
 
+.modal-detail-col-left {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
 .detail-section-box {
   border: 1px solid #ccc;
   padding: 12px;
 }
 
 .detail-section-title {
-  font-size: 14px;
+  font-size: 13px;
   font-weight: bold;
   margin-bottom: 8px;
   border-bottom: 1px dashed #ccc;
@@ -230,16 +268,78 @@
 
 .selfie-image-preview {
   width: 100%;
-  max-height: 240px;
+  max-height: 220px;
   object-fit: cover;
   border: 1px solid #000;
 }
 
 .no-photo-box {
-  padding: 40px 10px;
+  padding: 30px 10px;
   text-align: center;
   background: #f9f9f9;
   border: 1px dashed #aaa;
   font-size: 13px;
   color: #777;
+}
+
+.correction-log-item {
+  font-size: 12px;
+  margin-bottom: 6px;
+}
+
+/* Modal Form Koreksi (Sedang) */
+.modal-content-medium {
+  background: #fff;
+  border: 2px solid #000;
+  width: 100%;
+  max-width: 480px;
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.correction-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.correction-info-box {
+  font-size: 13px;
+  background: #f5f5f5;
+  padding: 10px;
+  border: 1px solid #ddd;
+}
+
+.status-text-highlight {
+  text-transform: uppercase;
+}
+
+.form-group-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.form-label-bold {
+  font-size: 12px;
+  font-weight: bold;
+}
+
+.modal-action-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.alert-box-error {
+  padding: 8px;
+  background: #fee2e2;
+  border: 1px solid #ef4444;
+  color: #991b1b;
+  font-size: 12px;
 }

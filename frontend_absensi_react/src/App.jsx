@@ -14,6 +14,8 @@ import AdminDashboardPage from './pages/AdminDashboardPage';
 import AdminUserManagementPage from './pages/AdminUserManagementPage';
 import AdminSchedulePage from './pages/AdminSchedulePage';
 import AdminMonitoringPage from './pages/AdminMonitoringPage';
+import AdminCalendarPage from './pages/AdminCalendarPage';
+import AdminReportPage from './pages/AdminReportPage';
 
 import {
   UnauthorizedPage,
@@ -66,6 +68,8 @@ function App() {
             <Route path="/admin/master-data" element={<AdminMasterDataPage />} />
             <Route path="/admin/users" element={<AdminUserManagementPage />} />
             <Route path="/admin/schedules" element={<AdminSchedulePage />} />
+            <Route path="/admin/calendar" element={<AdminCalendarPage />} />
+            <Route path="/admin/reports" element={<AdminReportPage />} />
           </Route>
         </Route>
 

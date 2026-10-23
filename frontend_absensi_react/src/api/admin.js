@@ -43,6 +43,14 @@ export const adminApi = {
   bulkCreateSchedules: (data) => client.post('/schedules/bulk', data),
   deleteSchedule: (id) => client.delete(`/schedules/${id}`),
 
+  // === 8. KOREKSI & INPUT MANUAL ABSENSI (PRD B10 / F12) ===
+  createManualAttendance: (data) => client.post('/admin/attendances', data),
+  correctAttendance: (attendanceId, data) => client.put(`/admin/attendances/${attendanceId}`, data),
+
+  // === 9. LAPORAN REKAP BULANAN & EKSPOR CSV (PRD B12 / F12) ===
+  getMonthlyReport: (params) => client.get('/reports/monthly', { params }),
+  exportMonthlyReportCsv: (params) =>
+  client.get('/reports/monthly/export', { params, responseType: 'blob' }),
 };
 
 export default adminApi;
