@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate, useLocation, Navigate, Link } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../../context/AuthContext';
 import './LoginPage.css';
 
 export const LoginPage = () => {
@@ -18,7 +18,7 @@ export const LoginPage = () => {
     if (user.must_change_password) {
       return <Navigate to="/change-password" replace />;
     }
-    const defaultPath = user.role === 'admin' ? '/admin/dashboard' : '/attendance';
+    const defaultPath = user.role === 'admin' ? '/admin/monitoring' : '/attendance';
     return <Navigate to={defaultPath} replace />;
   }
 
@@ -40,7 +40,7 @@ export const LoginPage = () => {
       if (from && from !== '/login') {
         navigate(from, { replace: true });
       } else {
-        const defaultPath = loggedInUser.role === 'admin' ? '/admin/dashboard' : '/attendance';
+        const defaultPath = user.role === 'admin' ? '/admin/monitoring' : '/attendance';
         navigate(defaultPath, { replace: true });
       }
     } catch (err) {

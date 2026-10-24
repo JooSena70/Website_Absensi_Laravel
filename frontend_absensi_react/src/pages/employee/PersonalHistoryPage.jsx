@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
-import AppLayout from '../components/AppLayout';
-import MonthCalendar from '../components/MonthCalendar';
-import attendanceApi from '../api/attendance';
+import AppLayout from '../../components/AppLayout';
+import MonthCalendar from '../../components/MonthCalendar';
+import attendanceApi from '../../api/attendance';
 import './PersonalHistoryPage.css';
 
 export const PersonalHistoryPage = () => {

@@ -1,9 +1,9 @@
 import { useState, useEffect, useCallback } from 'react';
-import AppLayout from '../components/AppLayout';
-import attendanceApi from '../api/attendance';
-import adminApi from '../api/admin';
-import AttendanceDetailModal from '../components/AttendanceDetailModal';
-import AttendanceCorrectionModal from '../components/AttendanceCorrectionModal';
+import AppLayout from '../../components/AppLayout';
+import attendanceApi from '../../api/attendance';
+import adminApi from '../../api/admin';
+import AttendanceDetailModal from '../../components/AttendanceDetailModal';
+import AttendanceCorrectionModal from '../../components/AttendanceCorrectionModal';
 import './AdminMonitoringPage.css';
 
 export const AdminMonitoringPage = () => {

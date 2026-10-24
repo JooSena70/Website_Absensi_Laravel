@@ -1,10 +1,10 @@
 import { useState, useEffect, useCallback } from 'react';
-import { useAuth } from '../context/AuthContext';
-import { useServerClock } from '../hooks/useServerClock';
-import { useGeolocation } from '../hooks/useGeolocation';
-import CameraCapture from '../components/CameraCapture';
-import attendanceApi from '../api/attendance';
-import AppLayout from '../components/AppLayout';
+import { useAuth } from '../../context/AuthContext';
+import { useServerClock } from '../../hooks/useServerClock';
+import { useGeolocation } from '../../hooks/useGeolocation';
+import CameraCapture from '../../components/CameraCapture';
+import attendanceApi from '../../api/attendance';
+import AppLayout from '../../components/AppLayout';
 import './AttendancePage.css';
 
 export const AttendancePage = () => {

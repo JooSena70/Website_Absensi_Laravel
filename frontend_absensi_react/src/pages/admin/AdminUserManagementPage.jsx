@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
-import AppLayout from '../components/AppLayout';
-import adminApi from '../api/admin';
+import AppLayout from '../../components/AppLayout';
+import adminApi from '../../api/admin';
 import './AdminUserManagementPage.css';
 
 export const AdminUserManagementPage = () => {

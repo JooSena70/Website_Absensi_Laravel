@@ -50,12 +50,6 @@ export const AppLayout = ({ children, title }) => {
                 {isRole(['admin']) && (
                   <>
                     <Link
-                      to="/admin/dashboard"
-                      className={`app-nav-item ${location.pathname === '/admin/dashboard' ? 'active' : ''}`}
-                    >
-                      Dashboard
-                    </Link>
-                    <Link
                       to="/admin/monitoring"
                       className={`app-nav-item ${location.pathname === '/admin/monitoring' ? 'active' : ''}`}
                       >

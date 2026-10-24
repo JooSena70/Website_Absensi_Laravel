@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
-import AppLayout from '../components/AppLayout';
-import attendanceApi from '../api/attendance';
+import AppLayout from '../../components/AppLayout';
+import attendanceApi from '../../api/attendance';
 import './SupervisorDashboardPage.css';
 
 export const SupervisorDashboardPage = () => {

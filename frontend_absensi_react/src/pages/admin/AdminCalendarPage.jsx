@@ -1,8 +1,8 @@
 import { useState, useEffect, useCallback } from 'react';
-import AppLayout from '../components/AppLayout';
-import attendanceApi from '../api/attendance';
-import adminApi from '../api/admin';
-import LocationMap from '../components/LocationMap';
+import AppLayout from '../../components/AppLayout';
+import attendanceApi from '../../api/attendance';
+import adminApi from '../../api/admin';
+import LocationMap from '../../components/LocationMap';
 import './AdminCalendarPage.css';
 
 export const AdminCalendarPage = () => {

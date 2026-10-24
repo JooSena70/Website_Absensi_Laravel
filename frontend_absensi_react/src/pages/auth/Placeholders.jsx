@@ -1,4 +1,4 @@
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../../context/AuthContext';
 
 // Layout sederhana berisi info user & tombol logout
 export const AppLayout = ({ children, title }) => {

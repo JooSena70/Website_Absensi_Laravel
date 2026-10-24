@@ -2,24 +2,23 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { useAuth } from './context/AuthContext';
 import ProtectedRoute from './components/ProtectedRoute';
 import RoleRoute from './components/RoleRoute';
-import LoginPage from './pages/LoginPage';
-import ChangePasswordPage from './pages/ChangePasswordPage';
-import AttendancePage from './pages/AttendancePage';
-import PersonalHistoryPage from './pages/PersonalHistoryPage';
-import ForgotPasswordPage from './pages/ForgotPasswordPage';
-import ResetPasswordPage from './pages/ResetPasswordPage';
-import SupervisorDashboardPage from './pages/SupervisorDashboardPage';
-import AdminMasterDataPage from './pages/AdminMasterDataPage';
-import AdminDashboardPage from './pages/AdminDashboardPage';
-import AdminUserManagementPage from './pages/AdminUserManagementPage';
-import AdminSchedulePage from './pages/AdminSchedulePage';
-import AdminMonitoringPage from './pages/AdminMonitoringPage';
-import AdminCalendarPage from './pages/AdminCalendarPage';
-import AdminReportPage from './pages/AdminReportPage';
+import LoginPage from './pages/auth/LoginPage';
+import ChangePasswordPage from './pages/auth/ChangePasswordPage';
+import AttendancePage from './pages/employee/AttendancePage';
+import PersonalHistoryPage from './pages/employee/PersonalHistoryPage';
+import ForgotPasswordPage from './pages/auth/ForgotPasswordPage';
+import ResetPasswordPage from './pages/auth/ResetPasswordPage';
+import SupervisorDashboardPage from './pages/supervisor/SupervisorDashboardPage';
+import AdminMasterDataPage from './pages/admin/AdminMasterDataPage';
+import AdminUserManagementPage from './pages/admin/AdminUserManagementPage';
+import AdminSchedulePage from './pages/admin/AdminSchedulePage';
+import AdminMonitoringPage from './pages/admin/AdminMonitoringPage';
+import AdminCalendarPage from './pages/admin/AdminCalendarPage';
+import AdminReportPage from './pages/admin/AdminReportPage';
 
 import {
   UnauthorizedPage,
-} from './pages/Placeholders';
+} from './pages/auth/Placeholders';
 
 // Komponen Pengarah Beranda Berdasarkan Role
 const RoleBasedRedirect = () => {
@@ -27,7 +26,7 @@ const RoleBasedRedirect = () => {
 
   if (!isAuthenticated) return <Navigate to="/login" replace />;
 
-  if (user?.role === 'admin') return <Navigate to="/admin/dashboard" replace />;
+  if (user?.role === 'admin') return <Navigate to="/admin/monitoring" replace />;
   if (user?.role === 'atasan') return <Navigate to="/supervisor/dashboard" replace />;
   return <Navigate to="/attendance" replace />;
 };
@@ -63,7 +62,7 @@ function App() {
 
           {/* Rute Khusus Admin */}
           <Route element={<RoleRoute allowedRoles={['admin']} />}>
-            <Route path="/admin/dashboard" element={<AdminDashboardPage />} />
+            <Route path="/admin/dashboard" element={<Navigate to="/admin/monitoring" replace />} />
             <Route path="/admin/monitoring" element={<AdminMonitoringPage />} />
             <Route path="/admin/master-data" element={<AdminMasterDataPage />} />
             <Route path="/admin/users" element={<AdminUserManagementPage />} />
