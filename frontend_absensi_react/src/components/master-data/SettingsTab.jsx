@@ -2,7 +2,10 @@ import { useState, useEffect, useCallback } from 'react';
 import adminApi from '../../api/admin';
 
 export const SettingsTab = () => {
-  const [settings, setSettings] = useState({ checkin_open_before_min: 60, max_accuracy_m: 100 });
+  const [settings, setSettings] = useState({
+    checkin_open_before_min: 60,
+    max_accuracy_m: 100,
+  });
   const [loading, setLoading] = useState(false);
   const [feedback, setFeedback] = useState({ type: '', message: '' });
 
@@ -36,70 +39,96 @@ export const SettingsTab = () => {
         checkin_open_before_min: Number(settings.checkin_open_before_min),
         max_accuracy_m: Number(settings.max_accuracy_m),
       });
-      showNotification('success', 'Pengaturan validasi sistem berhasil disimpan.');
+      showNotification('success', 'Pengaturan validasi presensi berhasil disimpan.');
     } catch (err) {
       showNotification('error', err.response?.data?.message || 'Gagal menyimpan pengaturan.');
     }
   };
 
   return (
-    <div className="master-panel">
+    <div className="settings-main-panel">
       {feedback.message && (
         <div className={`alert-feedback ${feedback.type}`}>
           <span>{feedback.message}</span>
-          <button type="button" className="btn-close-alert" onClick={() => setFeedback({ type: '', message: '' })}>
+          <button
+            type="button"
+            className="btn-close-alert"
+            onClick={() => setFeedback({ type: '', message: '' })}
+          >
             &times;
           </button>
         </div>
       )}
 
-      <div className="panel-header">
-        <h3 className="panel-title">Pengaturan Validasi Sistem Presensi</h3>
-      </div>
+      {loading ? (
+        <div className="table-empty-cell">Memuat pengaturan presensi...</div>
+      ) : (
+        <div className="settings-box-panel">
+          {/* Header Banner Abu-Abu Sesuai setting_presensi_remake.png */}
+          <div className="settings-panel-banner">
+            <span className="settings-banner-title">
+              Pengaturan Validasi Presensi
+            </span>
+          </div>
 
-      <div className="settings-form-wrapper">
-        {loading ? (
-          <div className="loading-placeholder">Memuat pengaturan sistem...</div>
-        ) : (
-          <form onSubmit={handleSaveSettings}>
-            <div className="form-group-field">
-              <label className="field-label">Jendela Check-in Dibuka Sebelum Shift (Menit)</label>
-              <div className="field-desc">
-                Waktu presensi dibuka sebelum jam mulai shift karyawan. Standar PRD: 60 menit.
-              </div>
+          {/* Form Isi Berwarna Biru Muda Lembut Sesuai setting_presensi_remake.png */}
+          <form onSubmit={handleSaveSettings} className="settings-panel-body">
+            {/* Field 1: Jendela check-in dibuka sebelum (menit) */}
+            <div className="settings-field-group">
+              <label
+                htmlFor="checkin-open-before"
+                className="settings-field-label"
+              >
+                Jendela check-in dibuka sebelum (menit)
+              </label>
               <input
+                id="checkin-open-before"
                 type="number"
                 min="0"
                 max="240"
-                className="field-input"
-                value={settings.checkin_open_before_min}
-                onChange={(e) => setSettings({ ...settings, checkin_open_before_min: e.target.value })}
+                className="settings-field-input"
+                value={settings.checkin_open_before_min ?? ''}
+                onChange={(e) =>
+                  setSettings({
+                    ...settings,
+                    checkin_open_before_min: e.target.value,
+                  })
+                }
+                title="Waktu presensi dibuka sebelum jam mulai shift karyawan (menit)"
                 required
               />
             </div>
 
-            <div className="form-group-field">
-              <label className="field-label">Batas Akurasi GPS Maksimal (Meter)</label>
-              <div className="field-desc">
-                Toleransi radius akurasi sensor perangkat. Jika nilai akurasi di atas batas ini, presensi ditolak demi mencegah manipulasi lokasi. Standar: 100 meter.
-              </div>
+            {/* Field 2: Batas akurasi GPS Maksimal (meter) */}
+            <div className="settings-field-group">
+              <label htmlFor="max-accuracy-m" className="settings-field-label">
+                Batas akurasi GPS Maksimal (meter)
+              </label>
               <input
+                id="max-accuracy-m"
                 type="number"
                 min="10"
                 max="1000"
-                className="field-input"
-                value={settings.max_accuracy_m}
-                onChange={(e) => setSettings({ ...settings, max_accuracy_m: e.target.value })}
+                className="settings-field-input"
+                value={settings.max_accuracy_m ?? ''}
+                onChange={(e) =>
+                  setSettings({
+                    ...settings,
+                    max_accuracy_m: e.target.value,
+                  })
+                }
+                title="Toleransi radius akurasi sensor perangkat (meter)"
                 required
               />
             </div>
 
-            <button type="submit" className="btn-primary-action">
+            {/* Tombol Simpan Pengaturan */}
+            <button type="submit" className="btn-simpan-settings">
               Simpan Pengaturan
             </button>
           </form>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
 };

@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import AppLayout from '../../components/AppLayout';
 import DivisionTab from '../../components/master-data/DivisionTab';
 import LocationTab from '../../components/master-data/LocationTab';
@@ -8,50 +9,39 @@ import SettingsTab from '../../components/master-data/SettingsTab';
 import './AdminMasterDataPage.css';
 
 export const AdminMasterDataPage = () => {
-  // Tab aktif: 'divisions' | 'locations' | 'shifts' | 'holidays' | 'settings'
-  const [activeTab, setActiveTab] = useState('divisions');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tabParam = searchParams.get('tab') || 'divisions';
+  const [activeTab, setActiveTab] = useState(tabParam);
+
+  // Sinkronkan tab aktif saat URL search params berubah
+  useEffect(() => {
+    const tab = searchParams.get('tab');
+    if (tab && tab !== activeTab) {
+      setActiveTab(tab);
+    }
+  }, [searchParams, activeTab]);
+
+
+  const getPageTitle = () => {
+    switch (activeTab) {
+      case 'divisions':
+        return 'Master Data Divisi';
+      case 'locations':
+        return 'Master Data Kantor';
+      case 'shifts':
+        return 'Master Data Shift';
+      case 'holidays':
+        return 'Master Data Hari Libur';
+      case 'settings':
+        return 'Setting Presensi';
+      default:
+        return 'Master Data Divisi';
+    }
+  };
 
   return (
-    <AppLayout title="Master Data (Administrator)">
+    <AppLayout title={getPageTitle()}>
       <div className="admin-master-container">
-        {/* Navigasi Tab */}
-        <div className="master-tabs">
-          <button
-            type="button"
-            className={`master-tab-btn ${activeTab === 'divisions' ? 'active' : ''}`}
-            onClick={() => setActiveTab('divisions')}
-          >
-            🏢 Divisi
-          </button>
-          <button
-            type="button"
-            className={`master-tab-btn ${activeTab === 'locations' ? 'active' : ''}`}
-            onClick={() => setActiveTab('locations')}
-          >
-            📍 Lokasi Kantor
-          </button>
-          <button
-            type="button"
-            className={`master-tab-btn ${activeTab === 'shifts' ? 'active' : ''}`}
-            onClick={() => setActiveTab('shifts')}
-          >
-            ⏰ Shift Kerja
-          </button>
-          <button
-            type="button"
-            className={`master-tab-btn ${activeTab === 'holidays' ? 'active' : ''}`}
-            onClick={() => setActiveTab('holidays')}
-          >
-            📅 Hari Libur
-          </button>
-          <button
-            type="button"
-            className={`master-tab-btn ${activeTab === 'settings' ? 'active' : ''}`}
-            onClick={() => setActiveTab('settings')}
-          >
-            ⚙️ Pengaturan Sistem
-          </button>
-        </div>
 
         {/* Konten Tab Mandiri */}
         {activeTab === 'divisions' && <DivisionTab />}

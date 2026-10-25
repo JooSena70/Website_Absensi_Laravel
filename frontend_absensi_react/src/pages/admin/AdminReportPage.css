@@ -1,142 +1,655 @@
-/* Container Halaman Laporan */
+/* AdminReportPage.css - Mobile First Responsive Styles */
+
 .report-page-container {
   display: flex;
   flex-direction: column;
   gap: 16px;
+  width: 100%;
 }
 
-/* Toolbar Filter & Tombol Ekspor */
-.report-toolbar {
+/* Kartu Utama Halaman Laporan */
+.report-main-card {
+  background-color: #ffffff;
+  border-radius: 20px;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+  padding: 16px 14px 24px 14px;
   display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  padding: 12px;
-  border: 1px solid #000;
-  background-color: #fff;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  box-sizing: border-box;
 }
 
-.report-filter-group {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
+.report-header-title {
+  font-size: 19px;
+  font-weight: 700;
+  color: #0f172a;
+  margin: 0;
+  letter-spacing: -0.01em;
 }
 
-.report-input-month,
-.report-select-division {
-  padding: 6px 8px;
-  border: 1px solid #000;
-  background: #fff;
-  font-size: 13px;
+/* Alert Box */
+.alert-box-success {
+  padding: 10px 14px;
+  background-color: #dcfce7;
+  border: 1px solid #22c55e;
+  border-radius: 10px;
+  color: #166534;
+  font-size: 12.5px;
+  font-weight: 500;
 }
 
-.btn-report-action {
-  padding: 6px 12px;
-  border: 1px solid #000;
-  background-color: #000;
-  color: #fff;
-  cursor: pointer;
-  font-size: 13px;
-  font-weight: bold;
+.alert-box-error {
+  padding: 10px 14px;
+  background-color: #fee2e2;
+  border: 1px solid #ef4444;
+  border-radius: 10px;
+  color: #991b1b;
+  font-size: 12.5px;
+  font-weight: 500;
 }
 
-.btn-report-action:hover {
-  background-color: #333;
+/* Filter Box Toolbar dengan 3 Tombol Simetris */
+.report-filter-box {
+  background-color: #edf2fa;
+  border: 1.5px solid #c7d7f0;
+  border-radius: 16px;
+  padding: 14px 12px;
+  box-sizing: border-box;
+  width: 100%;
 }
 
-.btn-report-secondary {
-  padding: 6px 12px;
-  border: 1px solid #000;
-  background-color: #fff;
-  color: #000;
-  cursor: pointer;
-  font-size: 13px;
-}
-
-.btn-report-secondary:hover {
-  background-color: #f0f0f0;
-}
-
-/* Kartu Ringkasan Akumulasi */
-.report-summary-cards {
+.report-filter-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
-  gap: 10px;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 12px;
+  width: 100%;
+  align-items: center;
 }
 
-.report-card-item {
-  border: 1px solid #000;
-  background: #fff;
-  padding: 10px;
+.report-cell-month {
+  grid-column: 1 / 2;
+  grid-row: 1 / 2;
+}
+
+.report-cell-division {
+  grid-column: 2 / 3;
+  grid-row: 1 / 2;
+}
+
+.report-cell-unduh {
+  grid-column: 2 / 3;
+  grid-row: 2 / 3;
+}
+
+/* Format Tombol Pill Symmetrical */
+.report-pill-btn-wrap {
+  position: relative;
+  width: 100%;
+  height: 36px;
+  box-sizing: border-box;
+}
+
+/* Display Tombol Bulan */
+.report-pill-display {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  background-color: #ffffff;
+  border: 1px solid #1e293b;
+  border-radius: 9999px;
+  padding: 0 12px;
+  box-sizing: border-box;
+  gap: 8px;
+  transition: all 0.15s ease;
+}
+
+.report-pill-text {
+  font-size: 12px;
+  font-weight: 600;
+  color: #0f172a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.report-pill-icon {
+  flex-shrink: 0;
+  color: #1e293b;
+}
+
+.report-native-month-input {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  z-index: 2;
+}
+
+.report-native-month-input::-webkit-calendar-picker-indicator {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+/* Tombol Dropdown Divisi */
+.report-pill-select {
+  width: 100%;
+  height: 100%;
+  background-color: #ffffff;
+  border: 1px solid #1e293b;
+  border-radius: 9999px;
+  padding: 0 28px 0 14px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #0f172a;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+  box-sizing: border-box;
+  outline: none;
   text-align: center;
 }
 
-.report-card-title {
-  font-size: 11px;
-  text-transform: uppercase;
-  color: #555;
-  margin-bottom: 4px;
+.report-cell-division .report-pill-icon {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
 }
 
-.report-card-number {
-  font-size: 20px;
-  font-weight: bold;
-  color: #000;
+/* Tombol Unduh CSV (Pill Hijau Emerald Sesuai Mockup) */
+.report-btn-unduh-csv {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  height: 100%;
+  background-color: #00a86b;
+  color: #ffffff;
+  border: none;
+  border-radius: 9999px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 0 12px;
+  box-sizing: border-box;
+  transition: background-color 0.15s ease, opacity 0.15s ease;
+  box-shadow: 0 2px 6px rgba(0, 168, 107, 0.2);
 }
 
-/* Tabel Rekapitulasi */
-.report-table-box {
+.report-btn-unduh-csv:hover:not(:disabled) {
+  background-color: #008f5b;
+}
+
+.report-btn-unduh-csv:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.report-unduh-icon {
+  flex-shrink: 0;
+  color: #ffffff;
+}
+
+.report-unduh-text {
+  white-space: nowrap;
+}
+
+/* 6 Kartu Ringkasan Metrik (Mirip Monitoring) */
+.report-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  width: 100%;
+}
+
+.report-metric-card {
+  background-color: #ffffff;
+  border: 1.5px solid #1e293b;
+  border-radius: 14px;
+  padding: 8px 8px 10px 8px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  box-sizing: border-box;
+  min-height: 72px;
+}
+
+.report-metric-header {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.report-icon-badge {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.badge-blue {
+  background-color: #284b9f;
+}
+
+.badge-green {
+  background-color: #22c55e;
+}
+
+.badge-amber {
+  background-color: #eab308;
+}
+
+.badge-red {
+  background-color: #ef4444;
+}
+
+.badge-olive {
+  background-color: #ca8a04;
+}
+
+.report-metric-title {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #0f172a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.report-metric-value {
+  font-size: 19px;
+  font-weight: 800;
+  color: #0f172a;
+  text-align: center;
+  margin-top: 4px;
+  line-height: 1.1;
+}
+
+.report-metric-value.value-minutes {
+  font-size: 14.5px;
+  white-space: nowrap;
+}
+
+/* Tabel Rekapitulasi Presensi 4 Kolom */
+.report-table-scroll-wrapper {
   width: 100%;
   overflow-x: auto;
-  border: 1px solid #000;
-  background: #fff;
+  border-radius: 10px;
+  background-color: #ffffff;
+  -webkit-overflow-scrolling: touch;
 }
 
-.report-table {
+.remake-report-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 13px;
-  text-align: center;
+  min-width: 320px;
 }
 
-.report-table th,
-.report-table td {
+.remake-report-table thead tr {
+  background-color: #284b9f;
+}
+
+.remake-report-table th {
   padding: 10px 8px;
-  border-bottom: 1px solid #ddd;
-  border-right: 1px solid #eee;
-}
-
-.report-table th {
-  background: #f2f2f2;
-  font-weight: bold;
-  border-bottom: 2px solid #000;
-}
-
-.report-table td:nth-child(2),
-.report-table td:nth-child(3),
-.report-table td:nth-child(4) {
   text-align: left;
+  font-size: 12px;
+  font-weight: 700;
+  color: #ffffff;
 }
 
-.report-table tr:hover {
-  background-color: #fafafa;
+.remake-report-table th:first-child {
+  border-top-left-radius: 8px;
+  padding-left: 12px;
 }
 
-.report-alert-success {
-  padding: 10px 14px;
-  background: #dcfce7;
-  border: 1px solid #22c55e;
-  color: #166534;
+.remake-report-table th:last-child {
+  border-top-right-radius: 8px;
+  text-align: right;
+  padding-right: 12px;
+}
+
+.th-report-nik {
+  width: 29%;
+}
+
+.th-report-nama {
+  width: 27%;
+}
+
+.th-report-divisi {
+  width: 26%;
+}
+
+.th-report-terlambat {
+  width: 18%;
+  text-align: right;
+}
+
+.report-row-group {
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.report-row-wrapper-td {
+  padding: 0;
+}
+
+.report-main-row {
+  display: grid;
+  grid-template-columns: 29% 27% 26% 18%;
+  align-items: center;
+  padding: 8px 0;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.report-main-row:hover {
+  background-color: #f8fafc;
+}
+
+.report-main-row.row-expanded {
+  background-color: #f8fafc;
+}
+
+/* Kolom 1: NIK */
+.cell-report-nik {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-left: 8px;
+  overflow: hidden;
+}
+
+.btn-report-toggle {
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.report-nik-text {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #1e293b;
+  white-space: nowrap;
+}
+
+/* Kolom 2: Nama Karyawan (~10 Karakter, Scrollable ke Samping) */
+.cell-report-nama {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding-right: 4px;
+}
+
+.employee-name-scroll {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #0f172a;
+  white-space: nowrap;
+  max-width: 80px; /* ~10 karakter */
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+}
+
+.employee-name-scroll::-webkit-scrollbar {
+  height: 2px;
+}
+
+.employee-name-scroll::-webkit-scrollbar-thumb {
+  background-color: #cbd5e1;
+  border-radius: 2px;
+}
+
+/* Kolom 3: Divisi */
+.cell-report-divisi {
+  font-size: 11px;
+  color: #334155;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding-right: 4px;
+}
+
+.report-divisi-text {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Kolom 4: Terlambat */
+.cell-report-terlambat {
+  font-size: 11px;
+  color: #334155;
+  text-align: right;
+  padding-right: 12px;
+  white-space: nowrap;
+}
+
+.report-terlambat-text.text-late {
+  color: #0f172a;
+  font-weight: 600;
+}
+
+/* Accordion Panel Rincian Kehadiran saat Baris di-klik */
+.report-accordion-panel {
+  background-color: #ffffff;
+  padding: 6px 12px 10px 12px;
+  border-top: 1px dashed #e2e8f0;
+}
+
+.report-accordion-content {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 250px; /* Lebar kompak seperti di mockup */
+}
+
+.report-accordion-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  padding-bottom: 3px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.report-accordion-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11.5px;
+}
+
+.accordion-label {
+  color: #475569;
+  font-weight: 500;
+}
+
+.accordion-val {
+  font-weight: 700;
+  color: #0f172a;
+  min-width: 16px;
+  text-align: right;
+}
+
+.accordion-val.text-val-red {
+  color: #dc2626;
+}
+
+/* Paginasi Pill di Bagian Bawah */
+.pagination-pill-container {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: center;
+  background-color: #f1f5f9;
+  border-radius: 9999px;
+  padding: 4px 10px;
+  gap: 4px;
+  margin-top: 8px;
+}
+
+.btn-pagination-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: none;
+  border: none;
+  padding: 4px;
+  color: #94a3b8;
+  cursor: pointer;
+  border-radius: 50%;
+  transition: all 0.15s ease;
+}
+
+.btn-pagination-nav:hover:not(:disabled) {
+  color: #284b9f;
+  background-color: #e2e8f0;
+}
+
+.btn-pagination-nav:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.pagination-numbers-list {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.btn-pagination-page {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  font-size: 11px;
+  font-weight: 600;
+  border: none;
+  background: none;
+  color: #94a3b8;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  padding: 0 4px;
+}
+
+.btn-pagination-page:hover:not(.active) {
+  background-color: #e2e8f0;
+  color: #334155;
+}
+
+.btn-pagination-page.active {
+  background-color: #284b9f;
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.table-empty-cell {
+  text-align: center;
+  padding: 32px 16px;
+  color: #64748b;
   font-size: 13px;
 }
 
-.report-alert-error {
-  padding: 10px 14px;
-  background: #fee2e2;
-  border: 1px solid #ef4444;
-  color: #991b1b;
-  font-size: 13px;
+.pointer-events-none {
+  pointer-events: none;
+}
+
+/* Responsif Desktop (Media Query >= 768px) */
+@media (min-width: 768px) {
+  .report-main-card {
+    padding: 24px;
+  }
+
+  .report-filter-grid {
+    grid-template-columns: repeat(3, 200px);
+    justify-content: flex-start;
+  }
+
+  .report-cell-month {
+    grid-column: 1 / 2;
+    grid-row: 1 / 2;
+  }
+
+  .report-cell-division {
+    grid-column: 2 / 3;
+    grid-row: 1 / 2;
+  }
+
+  .report-cell-unduh {
+    grid-column: 3 / 4;
+    grid-row: 1 / 2;
+  }
+
+  .report-metrics-grid {
+    grid-template-columns: repeat(6, 1fr);
+    gap: 12px;
+  }
+
+  .report-metric-card {
+    min-height: 84px;
+    padding: 10px 10px 12px 10px;
+  }
+
+  .report-metric-value {
+    font-size: 22px;
+  }
+
+  .report-metric-value.value-minutes {
+    font-size: 17px;
+  }
+
+  .employee-name-scroll {
+    max-width: none;
+    overflow-x: visible;
+  }
+
+  .th-report-nik {
+    width: 25%;
+  }
+
+  .th-report-nama {
+    width: 32%;
+  }
+
+  .th-report-divisi {
+    width: 25%;
+  }
+
+  .th-report-terlambat {
+    width: 18%;
+  }
+
+  .report-main-row {
+    grid-template-columns: 25% 32% 25% 18%;
+    padding: 11px 0;
+  }
+
+  .report-accordion-content {
+    max-width: 340px;
+  }
 }

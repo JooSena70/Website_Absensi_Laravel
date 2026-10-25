@@ -2,9 +2,10 @@ import { useEffect } from 'react';
 import { MapContainer, TileLayer, Marker, Circle, Popup, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import { IconOfficeRadius, IconGoogleMapsPin } from './Icons';
 import './LocationMap.css';
 
-// Fix ikon marker kustom menggunakan divIcon (mencegah error gambar leaflet di bundler)
+// Fix ikon marker kustom menggunakan divIcon
 const officeIcon = L.divIcon({
   className: 'custom-map-pin',
   html: '<span>🏢</span>',
@@ -73,7 +74,7 @@ export const LocationMap = ({
           center={mapCenter}
           zoom={16}
           scrollWheelZoom={false}
-          className="location-map-wrapper"
+          className="leaflet-map-element"
         >
           <TileLayer
             attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
@@ -97,7 +98,7 @@ export const LocationMap = ({
               <Circle
                 center={[Number(officeLat), Number(officeLng)]}
                 radius={Number(officeRadius)}
-                pathOptions={{ color: '#000', fillColor: '#888', fillOpacity: 0.2 }}
+                pathOptions={{ color: '#2563eb', fillColor: '#3b82f6', fillOpacity: 0.15 }}
               />
             </>
           )}
@@ -119,17 +120,20 @@ export const LocationMap = ({
         </MapContainer>
       </div>
 
-      {/* Keterangan & Fallback Google Maps */}
+      {/* Keterangan & Link Google Maps Sesuai Mockup */}
       <div className="map-legend-bar">
-        <span className="map-legend-item">🏢 Kantor & Lingkaran Radius ({officeRadius}m)</span>
-        <span className="map-legend-item">📍 Titik Absen Karyawan</span>
+        <div className="map-legend-item">
+          <IconOfficeRadius size={16} />
+          <span>Kantor radius ({officeRadius}m)</span>
+        </div>
         <a
           href={googleMapsUrl}
           target="_blank"
           rel="noopener noreferrer"
           className="map-external-link"
         >
-          Buka di Google Maps &rarr;
+          <IconGoogleMapsPin size={16} />
+          <span>Buka Google Maps</span>
         </a>
       </div>
     </div>

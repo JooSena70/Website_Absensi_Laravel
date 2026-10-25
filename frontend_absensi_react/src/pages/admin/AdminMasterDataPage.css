@@ -1,63 +1,36 @@
+/* ============================================================
+   AdminMasterDataPage.css - Mobile First Responsive Styles
+   ============================================================ */
+
 .admin-master-container {
   display: flex;
   flex-direction: column;
-  gap: 20px;
-}
-
-/* Navigasi Tab */
-.master-tabs {
-  display: flex;
-  gap: 8px;
-  background-color: #ffffff;
-  padding: 8px;
-  border-radius: 8px;
-  border: 1px solid #e2e8f0;
-  overflow-x: auto;
-}
-
-.master-tab-btn {
-  padding: 10px 18px;
-  border: none;
-  background: transparent;
-  color: #64748b;
-  font-weight: 600;
-  font-size: 14px;
-  border-radius: 6px;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: all 0.2s ease;
-}
-
-.master-tab-btn:hover {
-  background-color: #f1f5f9;
-  color: #0f172a;
-}
-
-.master-tab-btn.active {
-  background-color: #2563eb;
-  color: #ffffff;
+  gap: 16px;
+  width: 100%;
 }
 
 /* Alert Notifikasi */
 .alert-feedback {
-  padding: 12px 16px;
-  border-radius: 6px;
-  font-size: 14px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 500;
   display: flex;
   justify-content: space-between;
   align-items: center;
+  margin-bottom: 12px;
 }
 
 .alert-feedback.success {
-  background-color: #ecfdf5;
-  color: #065f46;
-  border: 1px solid #a7f3d0;
+  background-color: #dcfce7;
+  color: #166534;
+  border: 1px solid #22c55e;
 }
 
 .alert-feedback.error {
-  background-color: #fef2f2;
-  color: #b91c1c;
-  border: 1px solid #fecaca;
+  background-color: #fee2e2;
+  color: #991b1b;
+  border: 1px solid #ef4444;
 }
 
 .btn-close-alert {
@@ -66,277 +39,1481 @@
   font-size: 18px;
   cursor: pointer;
   color: inherit;
+  line-height: 1;
 }
 
-/* Panel Konten */
-.master-panel {
-  background: #ffffff;
-  border-radius: 8px;
+/* ============================================================
+   Panel Utama Divisi Sesuai master_data_divisi_remake.png
+   ============================================================ */
+
+.divisi-main-panel {
+  background-color: #ffffff;
+  border-radius: 20px;
   border: 1px solid #e2e8f0;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
-  overflow: hidden;
-}
-
-.panel-header {
-  padding: 16px 20px;
-  border-bottom: 1px solid #e2e8f0;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+  padding: 14px;
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-
-.panel-title {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 700;
-  color: #0f172a;
-}
-
-.btn-primary-action {
-  padding: 8px 16px;
-  background-color: #2563eb;
-  color: #ffffff;
-  border: none;
-  border-radius: 6px;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background-color 0.2s;
-}
-
-.btn-primary-action:hover {
-  background-color: #1d4ed8;
-}
-
-/* Tabel Data */
-.table-responsive {
-  overflow-x: auto;
-}
-
-.master-table {
+  flex-direction: column;
+  gap: 0;
   width: 100%;
-  border-collapse: collapse;
-  text-align: left;
-  font-size: 14px;
-}
-
-.master-table th {
-  background-color: #f8fafc;
-  color: #475569;
-  font-weight: 600;
-  padding: 12px 18px;
-  border-bottom: 1px solid #e2e8f0;
-  white-space: nowrap;
-}
-
-.master-table td {
-  padding: 14px 18px;
-  border-bottom: 1px solid #f1f5f9;
-  color: #1e293b;
-}
-
-.master-table tr:hover {
-  background-color: #f8fafc;
-}
-
-/* Tombol Aksi Tabel */
-.table-actions {
-  display: flex;
-  gap: 8px;
-}
-
-.btn-table-edit {
-  padding: 5px 10px;
-  background-color: #f1f5f9;
-  border: 1px solid #cbd5e1;
-  color: #1e293b;
-  border-radius: 4px;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.btn-table-edit:hover {
-  background-color: #e2e8f0;
-}
-
-.btn-table-delete {
-  padding: 5px 10px;
-  background-color: #fee2e2;
-  border: 1px solid #fecaca;
-  color: #b91c1c;
-  border-radius: 4px;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.btn-table-delete:hover {
-  background-color: #fca5a5;
-}
-
-/* Badges */
-.badge-active {
-  padding: 3px 8px;
-  background-color: #dcfce7;
-  color: #166534;
-  border-radius: 12px;
-  font-size: 11px;
-  font-weight: 600;
-}
-
-.badge-inactive {
-  padding: 3px 8px;
-  background-color: #f1f5f9;
-  color: #64748b;
-  border-radius: 12px;
-  font-size: 11px;
-  font-weight: 600;
-}
-
-.badge-night-shift {
-  display: inline-block;
-  margin-left: 6px;
-  padding: 2px 6px;
-  background-color: #e0e7ff;
-  color: #3730a3;
-  border-radius: 4px;
-  font-size: 11px;
-  font-weight: 600;
-}
-
-/* Form Pengaturan Sistem */
-.settings-form-wrapper {
-  padding: 24px 20px;
-  max-width: 520px;
-}
-
-.form-group-field {
-  margin-bottom: 20px;
-}
-
-.field-label {
-  display: block;
-  font-weight: 600;
-  font-size: 14px;
-  color: #334155;
-  margin-bottom: 6px;
-}
-
-.field-desc {
-  font-size: 12px;
-  color: #64748b;
-  margin-bottom: 8px;
-}
-
-.field-input {
-  width: 100%;
-  padding: 9px 12px;
-  border: 1px solid #cbd5e1;
-  border-radius: 6px;
-  font-size: 14px;
-  color: #1e293b;
   box-sizing: border-box;
 }
 
-.field-input:focus {
-  outline: none;
-  border-color: #2563eb;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+/* Banner Abu-Abu di Bagian Atas Panel */
+.divisi-panel-banner {
+  background-color: #d8dee8;
+  border-radius: 8px 8px 0 0;
+  padding: 8px 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
 }
 
-.field-checkbox-label {
+.divisi-banner-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: #1e293b;
+}
+
+/* Tombol Tambah Divisi (Pill Biru) */
+.btn-tambah-divisi-pill {
+  background-color: #284b9f;
+  color: #ffffff;
+  border: none;
+  border-radius: 6px;
+  padding: 4px 12px;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.btn-tambah-divisi-pill:hover {
+  background-color: #1e3a8a;
+}
+
+/* Wrapper Tabel */
+.divisi-table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+  background-color: #ffffff;
+  -webkit-overflow-scrolling: touch;
+}
+
+.remake-divisi-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 320px;
+}
+
+/* Header Tabel (Biru Dongker) */
+.remake-divisi-table thead tr {
+  background-color: #284b9f;
+}
+
+.remake-divisi-table th {
+  padding: 9px 8px;
+  text-align: left;
+  font-size: 12px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.th-divisi-kode {
+  width: 20%;
+  padding-left: 10px;
+}
+
+.th-divisi-nama {
+  width: 38%;
+}
+
+.th-divisi-karyawan {
+  width: 24%;
+}
+
+.th-divisi-status {
+  width: 18%;
+  text-align: center;
+  padding-right: 8px;
+}
+
+/* Baris Data Tabel */
+.divisi-row-group {
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.divisi-row-td {
+  padding: 0;
+}
+
+.divisi-main-row {
+  display: grid;
+  grid-template-columns: 20% 38% 24% 18%;
+  align-items: center;
+  padding: 8px 0;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.divisi-main-row:hover {
+  background-color: #f8fafc;
+}
+
+.divisi-main-row.row-expanded {
+  background-color: #f8fafc;
+}
+
+/* Kolom 1: Kode dengan Indikator Circle */
+.cell-divisi-kode {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-left: 8px;
+  overflow: hidden;
+}
+
+.btn-row-toggle {
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.divisi-kode-text {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #1e293b;
+  white-space: nowrap;
+}
+
+/* Kolom 2: Divisi */
+.cell-divisi-nama {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: #0f172a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding-right: 4px;
+}
+
+.divisi-nama-text {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Kolom 3: Karyawan */
+.cell-divisi-karyawan {
+  font-size: 11.5px;
+  color: #334155;
+  white-space: nowrap;
+  padding-right: 4px;
+}
+
+.divisi-karyawan-text {
+  display: block;
+}
+
+/* Kolom 4: Status (Pill Hijau / Merah) */
+.cell-divisi-status {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-right: 6px;
+}
+
+.badge-status-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2.5px 12px;
+  border-radius: 9999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #ffffff;
+  min-width: 48px;
+}
+
+.badge-status-pill.status-aktif {
+  background-color: #059669; /* Hijau emerald aktif */
+}
+
+.badge-status-pill.status-nonaktif {
+  background-color: #dc2626; /* Merah nonaktif */
+}
+
+/* Accordion Aksi saat Baris Dibuka */
+.divisi-accordion-panel {
+  background-color: #ffffff;
+  padding: 6px 10px 8px 10px;
+  border-top: 1px dashed #e2e8f0;
+}
+
+.divisi-accordion-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding-left: 4px;
+}
+
+.divisi-accordion-label {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #0f172a;
+  min-width: 32px;
+}
+
+.divisi-accordion-buttons {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 14px;
+}
+
+/* Tombol Edit (Kuning Cerah dengan Border Sesuai Mockup) */
+.btn-divisi-action-edit {
+  background-color: #e6ef28;
+  color: #000000;
+  border: 1px solid #9ca3af;
+  border-radius: 6px;
+  padding: 3px 18px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.btn-divisi-action-edit:hover {
+  background-color: #d7e01b;
+}
+
+/* Tombol Hapus (Merah Sesuai Mockup) */
+.btn-divisi-action-delete {
+  background-color: #dc2626;
+  color: #ffffff;
+  border: none;
+  border-radius: 6px;
+  padding: 3px 18px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.btn-divisi-action-delete:hover {
+  background-color: #b91c1c;
+}
+
+/* ============================================================
+   Panel Utama Lokasi Kantor Sesuai master_data_kantor_remake_1.png
+   ============================================================ */
+
+.kantor-main-panel {
+  background-color: #ffffff;
+  border-radius: 20px;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.kantor-panel-banner {
+  background-color: #d8dee8;
+  border-radius: 8px 8px 0 0;
+  padding: 8px 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.kantor-banner-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: #1e293b;
+}
+
+.btn-tambah-kantor-pill {
+  background-color: #284b9f;
+  color: #ffffff;
+  border: none;
+  border-radius: 6px;
+  padding: 4px 12px;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.btn-tambah-kantor-pill:hover {
+  background-color: #1e3a8a;
+}
+
+.kantor-table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+  background-color: #ffffff;
+  -webkit-overflow-scrolling: touch;
+}
+
+.remake-kantor-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 320px;
+}
+
+.remake-kantor-table thead tr {
+  background-color: #284b9f;
+}
+
+.remake-kantor-table th {
+  padding: 9px 8px;
+  text-align: left;
+  font-size: 12px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.th-kantor-nama {
+  width: 48%;
+  padding-left: 10px;
+}
+
+.th-kantor-radius {
+  width: 32%;
+}
+
+.th-kantor-status {
+  width: 20%;
+  text-align: center;
+  padding-right: 8px;
+}
+
+.kantor-row-group {
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.kantor-row-td {
+  padding: 0;
+}
+
+.kantor-main-row {
+  display: grid;
+  grid-template-columns: 48% 32% 20%;
+  align-items: center;
+  padding: 8px 0;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.kantor-main-row:hover {
+  background-color: #f8fafc;
+}
+
+.kantor-main-row.row-expanded {
+  background-color: #f8fafc;
+}
+
+/* Kolom 1: Kantor dengan Indikator Circle */
+.cell-kantor-nama {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-left: 8px;
+  overflow: hidden;
+}
+
+.kantor-nama-text {
+  font-size: 11.5px;
   font-weight: 500;
+  color: #0f172a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Kolom 2: Radius Valid */
+.cell-kantor-radius {
+  font-size: 11.5px;
   color: #334155;
+  white-space: nowrap;
+  padding-right: 4px;
+}
+
+.kantor-radius-text {
+  display: block;
+}
+
+/* Kolom 3: Status */
+.cell-kantor-status {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-right: 6px;
+}
+
+/* Accordion Detail Kantor (Aksi, Latitude, Longitude) */
+.kantor-accordion-panel {
+  background-color: #ffffff;
+  padding: 6px 10px 8px 10px;
+  border-top: 1px dashed #e2e8f0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.kantor-accordion-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 3px 4px 4px 4px;
+  border-bottom: 1px solid #e2e8f0;
+  max-width: 280px;
+}
+
+.kantor-accordion-label {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #0f172a;
+  min-width: 68px;
+}
+
+.kantor-accordion-buttons {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.kantor-accordion-val {
+  font-size: 11.5px;
+  color: #334155;
+  font-weight: 500;
+}
+
+/* ============================================================
+   Panel Utama Shift Kerja Sesuai master_data_shift_remake.png
+   ============================================================ */
+
+.shift-main-panel {
+  background-color: #ffffff;
+  border-radius: 20px;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.shift-panel-banner {
+  background-color: #d8dee8;
+  border-radius: 8px 8px 0 0;
+  padding: 8px 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.shift-banner-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: #1e293b;
+}
+
+.btn-tambah-shift-pill {
+  background-color: #284b9f;
+  color: #ffffff;
+  border: none;
+  border-radius: 6px;
+  padding: 4px 12px;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.btn-tambah-shift-pill:hover {
+  background-color: #1e3a8a;
+}
+
+.shift-table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+  background-color: #ffffff;
+  -webkit-overflow-scrolling: touch;
+}
+
+.remake-shift-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 320px;
+}
+
+.remake-shift-table thead tr {
+  background-color: #284b9f;
+}
+
+.remake-shift-table th {
+  padding: 9px 6px;
+  text-align: left;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.th-shift-nama {
+  width: 22%;
+  padding-left: 8px;
+}
+
+.th-shift-mulai {
+  width: 23%;
+}
+
+.th-shift-selesai {
+  width: 23%;
+}
+
+.th-shift-toleransi {
+  width: 18%;
+}
+
+.th-shift-status {
+  width: 14%;
+  text-align: center;
+  padding-right: 6px;
+}
+
+.shift-row-group {
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.shift-row-td {
+  padding: 0;
+}
+
+.shift-main-row {
+  display: grid;
+  grid-template-columns: 22% 23% 23% 18% 14%;
+  align-items: center;
+  padding: 8px 0;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.shift-main-row:hover {
+  background-color: #f8fafc;
+}
+
+.shift-main-row.row-expanded {
+  background-color: #f8fafc;
+}
+
+/* Kolom 1: Shift dengan Indikator Circle */
+.cell-shift-nama {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding-left: 6px;
+  overflow: hidden;
+}
+
+.shift-nama-text {
+  font-size: 11px;
+  font-weight: 600;
+  color: #0f172a;
+  white-space: nowrap;
+}
+
+/* Kolom 2 & 3: Jam Mulai & Selesai */
+.cell-shift-mulai,
+.cell-shift-selesai {
+  font-size: 11px;
+  color: #334155;
+  white-space: nowrap;
+  padding-right: 2px;
+}
+
+.shift-time-text {
+  display: block;
+}
+
+/* Kolom 4: Toleransi */
+.cell-shift-toleransi {
+  font-size: 11px;
+  color: #334155;
+  white-space: nowrap;
+  padding-right: 2px;
+}
+
+.shift-toleransi-text {
+  display: block;
+}
+
+/* Kolom 5: Status */
+.cell-shift-status {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-right: 4px;
+}
+
+/* Accordion Detail Shift (Aksi: Edit, Hapus) */
+.shift-accordion-panel {
+  background-color: #ffffff;
+  padding: 6px 10px 8px 10px;
+  border-top: 1px dashed #e2e8f0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.shift-accordion-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 3px 4px 4px 4px;
+  border-bottom: 1px solid #e2e8f0;
+  max-width: 280px;
+}
+
+.shift-accordion-label {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #0f172a;
+  min-width: 40px;
+}
+
+.shift-accordion-buttons {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Wrapper Dropdown Select dan Input Jam Sesuai Mockup */
+.field-select-wrap {
+  position: relative;
+  width: 100%;
+}
+
+.field-select-dropdown {
+  width: 100%;
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 32px;
   cursor: pointer;
 }
 
-/* Modal Form */
+.field-select-icon {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+  color: #1e293b;
+}
+
+.field-time-input-wrap {
+  position: relative;
+  width: 100%;
+}
+
+.field-time-input {
+  width: 100%;
+  padding-right: 32px;
+  box-sizing: border-box;
+}
+
+.field-time-clock-icon {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+  color: #64748b;
+}
+
+.field-time-input::-webkit-calendar-picker-indicator {
+  position: absolute;
+  right: 0;
+  width: 36px;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+/* ============================================================
+   Modal Form Divisi Sesuai create_edit_divisi_remake.png
+   ============================================================ */
+
 .modal-backdrop {
   position: fixed;
   top: 0;
   left: 0;
   right: 0;
   bottom: 0;
-  background: rgba(15, 23, 42, 0.6);
+  background: rgba(15, 23, 42, 0.45);
+  backdrop-filter: blur(2px);
   display: flex;
   justify-content: center;
   align-items: center;
   z-index: 1000;
-  padding: 20px;
+  padding: 16px;
+  box-sizing: border-box;
 }
 
-.modal-dialog {
-  background: #ffffff;
-  border-radius: 10px;
+.modal-dialog-divisi {
+  background-color: #ffffff;
+  border-radius: 16px;
   width: 100%;
-  max-width: 480px;
+  max-width: 380px;
   overflow: hidden;
-  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.15);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.18);
+  box-sizing: border-box;
 }
 
-.modal-header-bar {
-  padding: 16px 20px;
-  border-bottom: 1px solid #e2e8f0;
+/* Banner Biru Header Modal */
+.modal-divisi-header {
+  background-color: #3b82f6; /* Biru cerah sesuai create_edit_divisi_remake.png */
+  padding: 12px 18px;
   display: flex;
   justify-content: space-between;
   align-items: center;
 }
 
-.modal-header-title {
+.modal-divisi-title {
   margin: 0;
-  font-size: 16px;
+  font-size: 15px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.btn-modal-close {
+  background: transparent;
+  border: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 2px;
+  color: #ffffff;
+}
+
+/* Isi Body Form Modal */
+.modal-divisi-body {
+  padding: 18px 20px 14px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.form-group-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.field-label-divisi {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #1e293b;
+}
+
+/* Input Rounded dengan Border Gelap Tipis */
+.field-input-rounded {
+  width: 100%;
+  padding: 8px 14px;
+  border: 1.5px solid #1e293b;
+  border-radius: 8px;
+  font-size: 13px;
+  color: #0f172a;
+  box-sizing: border-box;
+  outline: none;
+  transition: border-color 0.15s ease;
+}
+
+.field-input-rounded:focus {
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.15);
+}
+
+.field-input-rounded:disabled {
+  background-color: #f1f5f9;
+  color: #94a3b8;
+  border-color: #cbd5e1;
+}
+
+/* Checkbox Row Sesuai Gambar */
+.field-checkbox-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  margin-top: 2px;
+}
+
+.custom-divisi-checkbox {
+  width: 18px;
+  height: 18px;
+  accent-color: #2563eb;
+  cursor: pointer;
+}
+
+.checkbox-label-text {
+  font-size: 13px;
   font-weight: 700;
   color: #0f172a;
 }
 
-.modal-close-icon {
-  background: transparent;
-  border: none;
-  font-size: 20px;
-  color: #64748b;
-  cursor: pointer;
-}
-
-.modal-content-body {
-  padding: 20px;
-  max-height: 75vh;
-  overflow-y: auto;
-}
-
-.modal-footer-bar {
-  padding: 14px 20px;
-  border-top: 1px solid #e2e8f0;
-  background-color: #f8fafc;
+/* Footer Modal (Abu-Abu dengan Tombol Batal & Simpan di Tengah) */
+.modal-divisi-footer {
+  background-color: #e2e8f0;
+  border-radius: 0 0 16px 16px;
+  padding: 12px 20px;
   display: flex;
-  justify-content: flex-end;
-  gap: 10px;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
 }
 
-.btn-secondary-cancel {
-  padding: 8px 16px;
-  background: #ffffff;
-  border: 1px solid #cbd5e1;
-  color: #334155;
-  border-radius: 6px;
-  font-size: 13px;
-  font-weight: 600;
+/* Tombol Batal (Pill Putih Border Hitam) */
+.btn-modal-batal {
+  padding: 6px 24px;
+  background-color: #ffffff;
+  border: 1.5px solid #000000;
+  color: #000000;
+  border-radius: 9999px;
+  font-size: 12.5px;
+  font-weight: 700;
   cursor: pointer;
+  min-width: 85px;
+  transition: background-color 0.15s ease;
 }
 
-.btn-secondary-cancel:hover {
+.btn-modal-batal:hover {
   background-color: #f1f5f9;
 }
 
-.loading-placeholder {
-  padding: 40px;
+/* Tombol Simpan (Pill Biru) */
+.btn-modal-simpan {
+  padding: 6px 24px;
+  background-color: #3b82f6;
+  border: none;
+  color: #ffffff;
+  border-radius: 9999px;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  min-width: 85px;
+  transition: background-color 0.15s ease;
+}
+
+.btn-modal-simpan:hover {
+  background-color: #2563eb;
+}
+
+/* Paginasi Pill di Bagian Bawah */
+.pagination-pill-container {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: center;
+  background-color: #f1f5f9;
+  border-radius: 9999px;
+  padding: 4px 10px;
+  gap: 4px;
+  margin-top: 14px;
+}
+
+.btn-pagination-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: none;
+  border: none;
+  padding: 4px;
+  color: #94a3b8;
+  cursor: pointer;
+  border-radius: 50%;
+  transition: all 0.15s ease;
+}
+
+.btn-pagination-nav:hover:not(:disabled) {
+  color: #284b9f;
+  background-color: #e2e8f0;
+}
+
+.btn-pagination-nav:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.pagination-numbers-list {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.btn-pagination-page {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  font-size: 11px;
+  font-weight: 600;
+  border: none;
+  background: none;
+  color: #94a3b8;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  padding: 0 4px;
+}
+
+.btn-pagination-page:hover:not(.active) {
+  background-color: #e2e8f0;
+  color: #334155;
+}
+
+.btn-pagination-page.active {
+  background-color: #284b9f;
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.table-empty-cell {
   text-align: center;
+  padding: 28px 16px;
   color: #64748b;
-  font-size: 14px;
+  font-size: 13px;
+}
+
+/* ============================================================
+   Panel Utama Hari Libur Sesuai master_data_libur_remake.png
+   ============================================================ */
+
+.libur-main-panel {
+  background-color: #ffffff;
+  border-radius: 20px;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.libur-panel-banner {
+  background-color: #d8dee8;
+  border-radius: 8px 8px 0 0;
+  padding: 8px 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.libur-banner-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: #1e293b;
+}
+
+.btn-tambah-libur-pill {
+  background-color: #284b9f;
+  color: #ffffff;
+  border: none;
+  border-radius: 6px;
+  padding: 4px 12px;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.btn-tambah-libur-pill:hover {
+  background-color: #1e3a8a;
+}
+
+/* Wrapper Tabel Libur */
+.libur-table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+  background-color: #ffffff;
+  -webkit-overflow-scrolling: touch;
+}
+
+.remake-libur-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 320px;
+}
+
+.remake-libur-table thead tr {
+  background-color: #284b9f;
+}
+
+.remake-libur-table th {
+  padding: 9px 8px;
+  text-align: left;
+  font-size: 12px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.th-libur-tanggal {
+  width: 35%;
+  padding-left: 10px;
+}
+
+.th-libur-keterangan {
+  width: 33%;
+}
+
+.th-libur-aksi {
+  width: 32%;
+  padding-left: 6px;
+}
+
+.libur-row-group {
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.libur-row-group td {
+  padding: 9px 8px;
+  vertical-align: middle;
+}
+
+/* Kolom 1: Tanggal dengan Indikator Circle */
+.cell-libur-tanggal {
+  padding-left: 10px;
+}
+
+.libur-tanggal-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.libur-indicator-dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.libur-tanggal-text {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #0f172a;
+  white-space: nowrap;
+}
+
+/* Kolom 2: Keterangan (Maksimal 10 Karakter, scrollable ke samping agar tetap dapat membaca karakter yang panjang) */
+.cell-libur-keterangan {
+  padding: 9px 4px;
+}
+
+.libur-keterangan-scroll {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: #0f172a;
+  white-space: nowrap;
+  max-width: 10ch;
+  width: 10ch;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 transparent;
+  padding-bottom: 2px;
+}
+
+.libur-keterangan-scroll::-webkit-scrollbar {
+  height: 3px;
+}
+
+.libur-keterangan-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.libur-keterangan-scroll::-webkit-scrollbar-thumb {
+  background-color: #cbd5e1;
+  border-radius: 4px;
+}
+
+/* Kolom 3: Aksi Buttons (Edit & Hapus) */
+.cell-libur-aksi {
+  padding-right: 8px;
+}
+
+.libur-aksi-buttons {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn-libur-action-edit {
+  background-color: #e6ef28;
+  color: #ffffff;
+  border: 1px solid #71717a;
+  border-radius: 6px;
+  padding: 3px 14px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+  line-height: 1.2;
+}
+
+.btn-libur-action-edit:hover {
+  background-color: #d7e01b;
+}
+
+.btn-libur-action-delete {
+  background-color: #dc2626;
+  color: #ffffff;
+  border: none;
+  border-radius: 6px;
+  padding: 3px 14px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+  line-height: 1.2;
+}
+
+.btn-libur-action-delete:hover {
+  background-color: #b91c1c;
+}
+
+/* Date Field Input dengan Calendar Icon di Modal */
+.field-date-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.field-date-input {
+  width: 100%;
+  padding-right: 36px;
+}
+
+.field-date-input::-webkit-calendar-picker-indicator {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.field-date-calendar-icon {
+  position: absolute;
+  right: 12px;
+  color: #64748b;
+  pointer-events: none;
+}
+
+/* ============================================================
+   Panel Setting Presensi Sesuai setting_presensi_remake.png
+   ============================================================ */
+
+.settings-main-panel {
+  background-color: #ffffff;
+  border-radius: 20px;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+  padding: 16px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* Kotak Pengaturan Berborder dengan Sudut Melengkung */
+.settings-box-panel {
+  border: 1.5px solid #1e293b;
+  border-radius: 12px;
+  overflow: hidden;
+  background-color: #e2ebfc;
+  box-sizing: border-box;
+}
+
+/* Header Banner Abu-Abu Sesuai Mockup */
+.settings-panel-banner {
+  background-color: #d8dee8;
+  border-bottom: 1.5px solid #1e293b;
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+}
+
+.settings-banner-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #1e293b;
+}
+
+/* Body Form Berwarna Biru Pastel */
+.settings-panel-body {
+  padding: 16px 14px 20px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.settings-field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.settings-field-label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #1e293b;
+}
+
+.settings-field-input {
+  width: 100%;
+  background-color: #ffffff;
+  border: 1.5px solid #1e293b;
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #0f172a;
+  box-sizing: border-box;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.settings-field-input:focus {
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2);
+}
+
+/* Tombol Simpan Pengaturan (Biru dengan border gelap tipis di kiri) */
+.btn-simpan-settings {
+  align-self: flex-start;
+  background-color: #3b82f6;
+  border: 1.5px solid #1e293b;
+  border-radius: 6px;
+  padding: 6px 16px;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  margin-top: 4px;
+  transition: background-color 0.15s ease;
+}
+
+.btn-simpan-settings:hover {
+  background-color: #2563eb;
+}
+
+/* Responsif Desktop (min-width: 768px) */
+@media (min-width: 768px) {
+  .divisi-main-panel {
+    padding: 20px;
+  }
+
+  .divisi-panel-banner {
+    padding: 10px 16px;
+  }
+
+  .divisi-banner-title {
+    font-size: 15px;
+  }
+
+  .btn-tambah-divisi-pill {
+    padding: 6px 16px;
+    font-size: 12.5px;
+  }
+
+  .th-divisi-kode {
+    width: 18%;
+  }
+
+  .th-divisi-nama {
+    width: 42%;
+  }
+
+  .th-divisi-karyawan {
+    width: 25%;
+  }
+
+  .th-divisi-status {
+    width: 15%;
+  }
+
+  .divisi-main-row {
+    grid-template-columns: 18% 42% 25% 15%;
+    padding: 10px 0;
+  }
+
+  .kantor-main-panel {
+    padding: 20px;
+  }
+
+  .kantor-panel-banner {
+    padding: 10px 16px;
+  }
+
+  .kantor-banner-title {
+    font-size: 15px;
+  }
+
+  .btn-tambah-kantor-pill {
+    padding: 6px 16px;
+    font-size: 12.5px;
+  }
+
+  .th-kantor-nama {
+    width: 48%;
+  }
+
+  .th-kantor-radius {
+    width: 32%;
+  }
+
+  .th-kantor-status {
+    width: 20%;
+  }
+
+  .kantor-main-row {
+    grid-template-columns: 48% 32% 20%;
+    padding: 10px 0;
+  }
+
+  .kantor-accordion-row {
+    max-width: 420px;
+  }
+
+  .shift-main-panel {
+    padding: 20px;
+  }
+
+  .shift-panel-banner {
+    padding: 10px 16px;
+  }
+
+  .shift-banner-title {
+    font-size: 15px;
+  }
+
+  .btn-tambah-shift-pill {
+    padding: 6px 16px;
+    font-size: 12.5px;
+  }
+
+  .th-shift-nama {
+    width: 20%;
+  }
+
+  .th-shift-mulai {
+    width: 25%;
+  }
+
+  .th-shift-selesai {
+    width: 25%;
+  }
+
+  .th-shift-toleransi {
+    width: 18%;
+  }
+
+  .th-shift-status {
+    width: 12%;
+  }
+
+  .shift-main-row {
+    grid-template-columns: 20% 25% 25% 18% 12%;
+    padding: 10px 0;
+  }
+
+  .libur-main-panel {
+    padding: 20px;
+  }
+
+  .libur-panel-banner {
+    padding: 10px 16px;
+  }
+
+  .libur-banner-title {
+    font-size: 15px;
+  }
+
+  .btn-tambah-libur-pill {
+    padding: 6px 16px;
+    font-size: 12.5px;
+  }
+
+  .th-libur-tanggal {
+    width: 32%;
+  }
+
+  .th-libur-keterangan {
+    width: 40%;
+  }
+
+  .th-libur-aksi {
+    width: 28%;
+  }
+
+  .btn-libur-action-edit,
+  .btn-libur-action-delete {
+    padding: 4px 18px;
+    font-size: 11.5px;
+  }
+
+  .settings-main-panel {
+    padding: 24px;
+  }
+
+  .settings-box-panel {
+    max-width: 580px;
+  }
+
+  .settings-panel-banner {
+    padding: 12px 18px;
+  }
+
+  .settings-banner-title {
+    font-size: 15px;
+  }
+
+  .settings-panel-body {
+    padding: 20px 18px 24px 18px;
+    gap: 16px;
+  }
+
+  .settings-field-label {
+    font-size: 13px;
+  }
+
+  .settings-field-input {
+    font-size: 13.5px;
+    padding: 9px 14px;
+  }
+
+  .btn-simpan-settings {
+    padding: 8px 20px;
+    font-size: 12.5px;
+  }
 }

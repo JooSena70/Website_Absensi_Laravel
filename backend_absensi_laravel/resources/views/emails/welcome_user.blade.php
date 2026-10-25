@@ -1,11 +1,15 @@
 @extends('emails.layout')
 
-@section('title', 'Akun Sistem Absensi Karyawan')
+@section('title', $isReset ? 'Reset Password Akun' : 'Akun Sistem Absensi Karyawan')
 @section('header_title', 'Sistem Presensi Karyawan')
 
 @section('content')
     <p>Halo <strong>{{ $user->name }}</strong>,</p>
-    <p>Akun Anda telah berhasil dibuat oleh Administrator. Anda sekarang dapat menggunakan sistem presensi online berbasis lokasi dan foto selfie.</p>
+    @if ($isReset)
+        <p>Password akun presensi Anda telah di-reset oleh Administrator. Berikut adalah kredensial login baru Anda:</p>
+    @else
+        <p>Akun Anda telah berhasil didaftarkan oleh Administrator. Anda sekarang dapat menggunakan sistem presensi online berbasis lokasi dan foto selfie.</p>
+    @endif
 
     <div class="credential-box">
         <div class="credential-item">
@@ -13,7 +17,7 @@
             <span class="credential-value">{{ $user->employee_id }}</span>
         </div>
         <div class="credential-item">
-            <span class="credential-label">Password Awal:</span>
+            <span class="credential-label">{{ $isReset ? 'Password Baru:' : 'Password Awal:' }}</span>
             <span class="credential-value">{{ $plainPassword }}</span>
         </div>
     </div>

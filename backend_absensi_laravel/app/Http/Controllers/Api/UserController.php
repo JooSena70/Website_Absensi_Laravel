@@ -90,17 +90,18 @@ class UserController extends Controller
             ];
         });
         
-            // Kirim email sambutan jika user didaftarkan beserta email
-            if ($result['user']->email) {
-                try {
-                    $loginUrl = rtrim(config('app.frontend_url', env('FRONTEND_URL', 'http://localhost:5173')), '/') . '/login';
-                    Mail::to($result['user']->email)->send(
-                        new NewUserWelcomeMail($result['user'], $result['initial_password'], $loginUrl)
-                    );
-                } catch (\Throwable $e) {
-                    Log::error('Gagal mengirimkan email sambutan user baru: ' . $e->getMessage());
-                }
+        // Kirim email sambutan jika user didaftarkan beserta email
+        if ($result['user']->email) {
+            try {
+                $loginUrl = rtrim(config('app.frontend_url', env('FRONTEND_URL', 'http://localhost:5173')), '/') . '/login';
+                Mail::to($result['user']->email)->send(
+                    new NewUserWelcomeMail($result['user'], $result['initial_password'], $loginUrl, false)
+                );
+                Log::info("Email kredensial user baru berhasil dikirim ke: {$result['user']->email}");
+            } catch (\Throwable $e) {
+                Log::error('Gagal mengirimkan email sambutan user baru: ' . $e->getMessage());
             }
+        }
 
         return response()->json([
             'message' => 'User berhasil dibuat.',
@@ -186,8 +187,9 @@ class UserController extends Controller
             try {
                 $loginUrl = rtrim(config('app.frontend_url', env('FRONTEND_URL', 'http://localhost:5173')), '/') . '/login';
                 Mail::to($user->email)->send(
-                    new NewUserWelcomeMail($user, $newPassword, $loginUrl)
+                    new NewUserWelcomeMail($user, $newPassword, $loginUrl, true)
                 );
+                Log::info("Email reset password oleh admin berhasil dikirim ke: {$user->email}");
             } catch (\Throwable $e) {
                 Log::error('Gagal mengirimkan email reset password admin: ' . $e->getMessage());
             }
