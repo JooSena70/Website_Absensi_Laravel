@@ -81,7 +81,7 @@ class ScheduleWindowService
                 'window_start' => $windowStart,
                 'window_end' => $windowEnd,
                 'status' => 'not_yet_open',
-                'message' => "Absen belum dibuka. Dibuka pukul {$windowStart->format('H:i')} WIB.",
+                'message' => "Dibuka {$windowStart->format('H:i')} WIB.",
             ];
         }
 

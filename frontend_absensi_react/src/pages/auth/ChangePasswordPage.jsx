@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
-import authApi from '../api/auth';
+import { useAuth } from '../../context/AuthContext';
+import authApi from '../../api/auth';
 import { AppLayout } from './Placeholders';
 import './LoginPage.css';
 import './ChangePasswordPage.css';
@@ -57,7 +57,7 @@ export const ChangePasswordPage = () => {
       setSuccess(response.data?.message || 'Password berhasil diubah!');
 
       setTimeout(() => {
-        const defaultPath = user?.role === 'admin' ? '/admin/dashboard' : '/attendance';
+        const defaultPath = user?.role === 'admin' ? '/admin/monitoring' : '/attendance';
         navigate(defaultPath, { replace: true });
       }, 1000);
     } catch (err) {

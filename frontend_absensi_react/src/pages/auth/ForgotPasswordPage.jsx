@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import authApi from '../api/auth';
+import authApi from '../../api/auth';
 import './ForgotPasswordPage.css';
 
 export const ForgotPasswordPage = () => {

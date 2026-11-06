@@ -16,13 +16,16 @@ class NewUserWelcomeMail extends Mailable
     public function __construct(
         public User $user,
         public string $plainPassword,
-        public string $loginUrl
+        public string $loginUrl,
+        public bool $isReset = false
     ) {}
 
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: 'Selamat Datang di Sistem Absensi - Akun Anda Telah Aktif',
+            subject: $this->isReset
+                ? 'Pemberitahuan Reset Password Akun Presensi'
+                : 'Selamat Datang di Sistem Absensi - Kredensial Akun Anda',
         );
     }
 

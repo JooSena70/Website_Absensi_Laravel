@@ -12,6 +12,15 @@ class HolidayRequest extends FormRequest
         return true;
     }
 
+    protected function prepareForValidation(): void
+    {
+        if ($this->has('description') && !$this->has('name')) {
+            $this->merge([
+                'name' => $this->input('description'),
+            ]);
+        }
+    }
+
     public function rules(): array
     {
         $holidayId = $this->route('holiday');

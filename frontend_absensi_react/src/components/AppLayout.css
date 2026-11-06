@@ -1,99 +1,360 @@
-.app-header {
-  background-color: #ffffff;
-  border-bottom: 1px solid #e2e8f0;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+/* ============================================================
+   App Layout - Mobile First Responsive Styles
+   ============================================================ */
+
+/* Dasar Layout Berbasis Mobile-First */
+.app-layout-root {
+  min-height: 100vh;
+  width: 100%;
+  background-color: #eef1f6;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Header Topbar */
+.app-topbar {
   position: sticky;
   top: 0;
   z-index: 100;
+  width: 100%;
+  padding: 12px 14px 6px;
+  box-sizing: border-box;
 }
 
-.app-header-container {
-  max-width: 1100px;
-  margin: 0 auto;
-  padding: 12px 20px;
+.app-topbar-card {
+  width: 100%;
+  background-color: #ffffff;
+  border-radius: 16px;
+  padding: 8px 16px;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  flex-wrap: wrap;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+  border: 1px solid #e2e8f0;
+  box-sizing: border-box;
+}
+
+.btn-hamburger {
+  background: none;
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #1e293b;
+  padding: 4px;
+  border-radius: 6px;
+  transition: background-color 0.15s ease;
+}
+
+.btn-hamburger:hover {
+  background-color: #f1f5f9;
+}
+
+.app-topbar-user {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.app-topbar-user-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.app-topbar-user-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: #1e293b;
+  line-height: 1.25;
+}
+
+.app-topbar-user-role {
+  font-size: 11px;
+  font-weight: 500;
+  color: #64748b;
+  line-height: 1.25;
+}
+
+.app-topbar-avatar-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Backdrop Gelap Sidebar */
+.sidebar-backdrop {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(2px);
+  z-index: 1000;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.25s ease, visibility 0.25s ease;
+}
+
+.sidebar-backdrop.open {
+  opacity: 1;
+  visibility: visible;
+}
+
+/* Sidebar Drawer Slide-In */
+.app-sidebar-drawer {
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: 275px;
+  max-width: 82vw;
+  background-color: #ffffff;
+  z-index: 1001;
+  transform: translateX(-100%);
+  transition: transform 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: 4px 0 24px rgba(0, 0, 0, 0.14);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 24px 18px 20px;
+}
+
+.app-sidebar-drawer.open {
+  transform: translateX(0);
+}
+
+.sidebar-top-section {
+  display: flex;
+  flex-direction: column;
+}
+
+.sidebar-brand-row {
+  display: flex;
+  align-items: center;
   gap: 12px;
 }
 
-.app-brand-section {
-  display: flex;
-  align-items: center;
-  gap: 20px;
+.sidebar-logo-circle {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background-color: #000000;
+  flex-shrink: 0;
 }
 
-.app-brand-title {
-  font-size: 18px;
+.sidebar-brand-name {
+  font-size: 16px;
   font-weight: 700;
-  color: #0f172a;
+  color: #1e293b;
 }
 
-.app-nav-links {
-  display: flex;
-  gap: 8px;
-}
-
-.app-nav-item {
-  padding: 6px 12px;
-  border-radius: 6px;
-  text-decoration: none;
-  font-size: 13px;
-  font-weight: 600;
+.sidebar-brand-sub {
+  font-size: 10px;
+  font-weight: 700;
   color: #64748b;
-  transition: all 0.15s ease;
+  letter-spacing: 0.6px;
+  margin-top: 14px;
+  margin-bottom: 16px;
+  text-transform: uppercase;
 }
 
-.app-nav-item:hover {
-  background-color: #f1f5f9;
-  color: #0f172a;
+/* Daftar Navigasi */
+.sidebar-nav-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 
-.app-nav-item.active {
-  background-color: #eff6ff;
-  color: #2563eb;
-}
-
-.app-user-section {
+.sidebar-nav-item {
   display: flex;
   align-items: center;
   gap: 14px;
-  font-size: 13px;
-}
-
-.app-user-info {
-  color: #334155;
-}
-
-.app-user-role-badge {
-  background-color: #f1f5f9;
-  padding: 2px 8px;
-  border-radius: 12px;
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
+  padding: 10px 14px;
+  border-radius: 8px;
   color: #475569;
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: background-color 0.15s ease, color 0.15s ease;
 }
 
-.btn-header-logout {
-  background-color: #fee2e2;
-  color: #b91c1c;
-  border: 1px solid #fecaca;
-  padding: 6px 12px;
+.sidebar-nav-icon {
+  flex-shrink: 0;
+  color: inherit;
+  stroke: currentColor;
+}
+
+.sidebar-nav-item:hover {
+  background-color: #f1f5f9;
+  color: #0f172a;
+}
+
+.sidebar-nav-item.active {
+  background-color: #284b9f;
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.sidebar-nav-item.active .sidebar-nav-icon {
+  color: #ffffff;
+  stroke: #ffffff;
+}
+
+/* Sidebar Dropdown Master Data Sesuai sidebar_revisi_3.png */
+.sidebar-dropdown-group {
+  display: flex;
+  flex-direction: column;
+  border-radius: 8px;
+  transition: background-color 0.2s ease;
+}
+
+.sidebar-dropdown-group.open {
+  background-color: #3b6bd6; /* Biru cerah solid sesuai gambar sidebar_revisi_3.png */
+  padding-bottom: 6px;
+}
+
+.dropdown-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  text-align: left;
+}
+
+.dropdown-toggle-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.sidebar-dropdown-group.open .dropdown-toggle {
+  color: #ffffff;
+}
+
+.sidebar-dropdown-group.open .dropdown-toggle .sidebar-nav-icon {
+  color: #ffffff;
+  stroke: #ffffff;
+}
+
+.dropdown-chevron {
+  transition: transform 0.2s ease;
+  color: #64748b;
+  flex-shrink: 0;
+}
+
+.sidebar-dropdown-group.open .dropdown-chevron {
+  color: #ffffff;
+}
+
+.chevron-rotated {
+  transform: rotate(0deg);
+}
+
+/* Submenu List di dalam Master Data */
+.sidebar-submenu-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0 8px;
+}
+
+.sidebar-submenu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px 7px 18px;
   border-radius: 6px;
-  font-size: 12px;
+  color: #ffffff;
+  font-size: 13.5px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: background-color 0.15s ease;
+}
+
+.sidebar-submenu-arrow {
+  color: #ffffff;
+  flex-shrink: 0;
+  opacity: 0.95;
+}
+
+.sidebar-submenu-item:hover {
+  background-color: rgba(255, 255, 255, 0.15);
+}
+
+.sidebar-submenu-item.sub-active {
+  background-color: rgba(255, 255, 255, 0.24);
+  font-weight: 700;
+}
+
+/* Tombol Logout */
+.sidebar-bottom-section {
+  margin-top: 24px;
+}
+
+.btn-sidebar-logout {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background-color: #dc2626;
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  padding: 11px 16px;
+  font-size: 14px;
   font-weight: 600;
   cursor: pointer;
   transition: background-color 0.15s ease;
 }
 
-.btn-header-logout:hover {
-  background-color: #fca5a5;
+.btn-sidebar-logout:hover {
+  background-color: #b91c1c;
 }
 
+/* Konten Utama */
 .app-main-content {
-  max-width: 1100px;
-  margin: 24px auto;
-  padding: 0 20px 40px;
+  width: 100%;
+  padding: 8px 14px 40px;
+  margin: 0 auto;
+  box-sizing: border-box;
+}
+
+.app-page-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: #0f172a;
+  margin-bottom: 16px;
+}
+
+/* Responsif Desktop (Media Query min-width: 768px) */
+@media (min-width: 768px) {
+  .app-topbar {
+    width: 100%;
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 16px 20px 8px;
+  }
+
+  .app-topbar-card {
+    width: 100%;
+    padding: 10px 24px;
+  }
+
+  .app-topbar-user-name {
+    font-size: 14px;
+  }
+
+  .app-main-content {
+    width: 100%;
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 12px 20px 48px;
+  }
+
+  .app-sidebar-drawer {
+    width: 290px;
+  }
 }

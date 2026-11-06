@@ -1,0 +1,871 @@
+/* ============================================================
+   AdminUserManagementPage.css - Mobile First Responsive Styles
+   Sesuai manajemen_user_remake_1.png, popup_tambah_karyawan_remake.png,
+   dan popup_edit_karyawan_remake.png
+   ============================================================ */
+
+.users-main-card {
+  background-color: #ffffff;
+  border-radius: 20px;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+  padding: 16px;
+  width: 100%;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.users-header-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: #0f172a;
+  margin: 0;
+}
+
+/* Alert Feedback */
+.alert-feedback {
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 500;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.alert-feedback.success {
+  background-color: #dcfce7;
+  color: #166534;
+  border: 1px solid #22c55e;
+}
+
+.alert-feedback.error {
+  background-color: #fee2e2;
+  color: #991b1b;
+  border: 1px solid #ef4444;
+}
+
+.btn-close-alert {
+  background: transparent;
+  border: none;
+  font-size: 18px;
+  cursor: pointer;
+  color: inherit;
+  line-height: 1;
+}
+
+/* 1. Filter Box 4 Button Berukuran Sama Simetris */
+.users-filter-box {
+  background-color: #e2ebfc;
+  border: 1.5px solid #1e293b;
+  border-radius: 12px;
+  padding: 12px 14px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.users-filter-pill-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background-color: #ffffff;
+  border: 1.5px solid #1e293b;
+  border-radius: 9999px;
+  padding: 6px 14px;
+  width: 100%;
+  box-sizing: border-box;
+  height: 36px;
+}
+
+.users-filter-pill-input {
+  width: 100%;
+  background: transparent;
+  border: none;
+  outline: none;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #0f172a;
+  padding-right: 22px;
+}
+
+.users-filter-pill-select {
+  width: 100%;
+  background: transparent;
+  border: none;
+  outline: none;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #0f172a;
+  padding-right: 22px;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+}
+
+.users-filter-pill-icon {
+  position: absolute;
+  right: 12px;
+  color: #64748b;
+  flex-shrink: 0;
+}
+
+/* 2. Panel Tabel Manajemen Pengguna */
+.users-table-card {
+  background-color: #ffffff;
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* Banner Abu-Abu */
+.users-panel-banner {
+  background-color: #d8dee8;
+  padding: 8px 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.users-banner-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: #1e293b;
+}
+
+.btn-tambah-user-pill {
+  background-color: #284b9f;
+  color: #ffffff;
+  border: 1px solid #1e293b;
+  border-radius: 6px;
+  padding: 4px 12px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.btn-tambah-user-pill:hover {
+  background-color: #1e3a8a;
+}
+
+/* Wrapper Tabel */
+.users-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  background-color: #ffffff;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 transparent;
+}
+
+.users-table-wrap::-webkit-scrollbar {
+  height: 5px;
+}
+
+.users-table-wrap::-webkit-scrollbar-track {
+  background: #f1f5f9;
+}
+
+.users-table-wrap::-webkit-scrollbar-thumb {
+  background-color: #cbd5e1;
+  border-radius: 9999px;
+}
+
+.remake-users-table {
+  width: 100%;
+  min-width: 520px;
+  border-collapse: collapse;
+}
+
+.remake-users-table thead tr {
+  background-color: #284b9f;
+}
+
+.remake-users-table th {
+  padding: 10px 8px;
+  text-align: left;
+  font-size: 12px;
+  font-weight: 700;
+  color: #ffffff;
+  white-space: nowrap;
+}
+
+.th-user-nik,
+.cell-user-nik {
+  width: 25%;
+  min-width: 130px;
+  padding-left: 12px;
+}
+
+.th-user-nama,
+.cell-user-nama {
+  width: 34%;
+  min-width: 160px;
+}
+
+.th-user-divisi,
+.cell-user-divisi {
+  width: 23%;
+  min-width: 130px;
+}
+
+.th-user-role,
+.cell-user-role {
+  width: 18%;
+  min-width: 100px;
+  padding-right: 12px;
+}
+
+.user-main-tr {
+  cursor: pointer;
+  border-bottom: 1px solid #e2e8f0;
+  transition: background-color 0.15s ease;
+}
+
+.user-main-tr:hover {
+  background-color: #f8fafc;
+}
+
+.user-main-tr.row-expanded {
+  background-color: #f8fafc;
+  border-bottom: none;
+}
+
+.user-main-tr td {
+  padding: 10px 8px;
+  vertical-align: middle;
+}
+
+/* Kolom 1: NIK */
+.user-nik-content {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+}
+
+.btn-row-toggle {
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.user-nik-text {
+  font-size: 11px;
+  font-weight: 600;
+  color: #0f172a;
+  white-space: nowrap;
+}
+
+/* Kolom 2: Nama & Email (Max 10 Char, Scrollable Horizontal Tanpa Ellipsis) */
+.user-nama-content {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow: hidden;
+}
+
+.user-nama-scroll {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #0f172a;
+  white-space: nowrap;
+  max-width: 10ch;
+  width: 10ch;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 transparent;
+  padding-bottom: 2px;
+}
+
+.user-nama-scroll::-webkit-scrollbar {
+  height: 3px;
+}
+
+.user-nama-scroll::-webkit-scrollbar-thumb {
+  background-color: #cbd5e1;
+  border-radius: 4px;
+}
+
+.user-email-subtext {
+  font-size: 9.5px;
+  color: #64748b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Kolom 3: Divisi */
+.cell-user-divisi {
+  font-size: 11px;
+  color: #334155;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.user-divisi-text {
+  display: block;
+  white-space: nowrap;
+}
+
+/* Kolom 4: Role (Karyawan Biru, Admin Ungu, Atasan Oranye) */
+.cell-user-role {
+  white-space: nowrap;
+}
+
+.role-badge-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 10px;
+  border-radius: 9999px;
+  font-size: 10.5px;
+  font-weight: 600;
+  text-align: center;
+  white-space: nowrap;
+  min-width: 58px;
+  box-sizing: border-box;
+}
+
+.role-badge-pill.role-karyawan {
+  background-color: #dbeafe;
+  border: 1px solid #3b82f6;
+  color: #1d4ed8;
+}
+
+.role-badge-pill.role-admin {
+  background-color: #f3e8ff;
+  border: 1px solid #c084fc;
+  color: #9333ea;
+}
+
+.role-badge-pill.role-atasan {
+  background-color: #ffedd5;
+  border: 1px solid #fb923c;
+  color: #c2410c;
+}
+
+/* Accordion Row Wrapper */
+.user-accordion-tr {
+  background-color: #ffffff;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.user-accordion-td {
+  padding: 0 12px 14px 12px;
+}
+
+/* Accordion Detail Panel saat Baris Diklik */
+.user-accordion-panel {
+  background-color: #ffffff;
+  padding: 8px 14px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.user-accordion-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.user-accordion-label {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #1e293b;
+  min-width: 50px;
+  padding-top: 2px;
+}
+
+.user-status-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 20px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #ffffff;
+  border: 1.5px solid #1e293b;
+}
+
+.user-status-pill.status-aktif {
+  background-color: #059669;
+}
+
+.user-status-pill.status-nonaktif {
+  background-color: #dc2626;
+}
+
+.user-supervisor-info {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  border-bottom: 1.5px solid #cbd5e1;
+  padding-bottom: 4px;
+  width: 140px;
+}
+
+.user-supervisor-name {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.user-supervisor-nik {
+  font-size: 10px;
+  color: #64748b;
+  font-weight: 500;
+}
+
+.user-supervisor-none {
+  font-size: 11.5px;
+  color: #94a3b8;
+}
+
+.user-accordion-actions-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: flex-start;
+}
+
+/* Tombol Aksi Accordion: Edit, Reset Password, Nonaktifkan */
+.btn-user-action-edit {
+  background-color: #c8d423;
+  color: #0f172a;
+  border: 1.5px solid #1e293b;
+  border-radius: 9999px;
+  padding: 3px 22px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.btn-user-action-edit:hover {
+  background-color: #b9c41d;
+}
+
+.btn-user-action-reset {
+  background-color: #f3ab26;
+  color: #0f172a;
+  border: 1.5px solid #1e293b;
+  border-radius: 9999px;
+  padding: 3px 14px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.btn-user-action-reset:hover {
+  background-color: #e29b19;
+}
+
+.btn-user-action-toggle {
+  color: #ffffff;
+  border: 1.5px solid #1e293b;
+  border-radius: 9999px;
+  padding: 3px 18px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.btn-user-action-toggle.off {
+  background-color: #e11d48;
+}
+
+.btn-user-action-toggle.off:hover {
+  background-color: #be123c;
+}
+
+.btn-user-action-toggle.on {
+  background-color: #059669;
+}
+
+.btn-user-action-toggle.on:hover {
+  background-color: #047857;
+}
+
+/* Paginasi Pill */
+.pagination-pill-container {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: center;
+  background-color: #d8dee8;
+  border-radius: 9999px;
+  padding: 4px 10px;
+  gap: 4px;
+  margin: 14px 0 10px;
+}
+
+.btn-pagination-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: none;
+  border: none;
+  padding: 4px;
+  color: #64748b;
+  cursor: pointer;
+  border-radius: 50%;
+  transition: all 0.15s ease;
+}
+
+.btn-pagination-nav:hover:not(:disabled) {
+  color: #284b9f;
+  background-color: #cbd5e1;
+}
+
+.btn-pagination-nav:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.pagination-numbers-list {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.btn-pagination-page {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  font-size: 11px;
+  font-weight: 600;
+  border: none;
+  background: none;
+  color: #ffffff;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  padding: 0 4px;
+}
+
+.btn-pagination-page:hover:not(.active) {
+  background-color: rgba(255, 255, 255, 0.4);
+  color: #1e293b;
+}
+
+.btn-pagination-page.active {
+  background-color: #284b9f;
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.table-empty-cell {
+  text-align: center;
+  padding: 28px 16px;
+  color: #64748b;
+  font-size: 13px;
+}
+
+/* ============================================================
+   Popup Modal (Tambah Karyawan & Edit Karyawan)
+   ============================================================ */
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.45);
+  backdrop-filter: blur(2px);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 1000;
+  padding: 16px;
+  box-sizing: border-box;
+}
+
+.modal-dialog-user {
+  background-color: #ffffff;
+  border-radius: 16px;
+  width: 100%;
+  max-width: 380px;
+  overflow: hidden;
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.18);
+  box-sizing: border-box;
+}
+
+.modal-user-header {
+  background-color: #3b82f6;
+  padding: 12px 18px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.modal-user-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.btn-modal-close {
+  background: transparent;
+  border: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 2px;
+  color: #ffffff;
+}
+
+.modal-user-body {
+  padding: 18px 20px 14px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-height: 75vh;
+  overflow-y: auto;
+}
+
+.form-group-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.field-label-user {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #1e293b;
+}
+
+/* Input Rounded dengan Border Gelap Tipis */
+.field-input-rounded {
+  width: 100%;
+  padding: 8px 14px;
+  border: 1.5px solid #1e293b;
+  border-radius: 8px;
+  font-size: 13px;
+  color: #0f172a;
+  box-sizing: border-box;
+  outline: none;
+  transition: border-color 0.15s ease;
+  background-color: #ffffff;
+}
+
+.field-input-rounded:focus {
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.15);
+}
+
+.field-input-rounded.pr-icon {
+  padding-right: 36px;
+}
+
+.user-input-select-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.user-input-select-wrap select {
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+}
+
+.user-field-icon {
+  position: absolute;
+  right: 12px;
+  color: #64748b;
+  pointer-events: none;
+}
+
+/* Footer Modal */
+.modal-user-footer {
+  background-color: #e2e8f0;
+  border-radius: 0 0 16px 16px;
+  padding: 12px 20px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+}
+
+.btn-modal-batal {
+  padding: 6px 24px;
+  background-color: #ffffff;
+  border: 1.5px solid #000000;
+  color: #000000;
+  border-radius: 9999px;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  min-width: 85px;
+  transition: background-color 0.15s ease;
+}
+
+.btn-modal-batal:hover {
+  background-color: #f1f5f9;
+}
+
+.btn-modal-simpan {
+  padding: 6px 24px;
+  background-color: #3b82f6;
+  border: 1.5px solid #1e293b;
+  color: #ffffff;
+  border-radius: 9999px;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  min-width: 85px;
+  transition: background-color 0.15s ease;
+}
+
+.btn-modal-simpan:hover {
+  background-color: #2563eb;
+}
+
+/* Kredensial Baru Card */
+.cred-instruction-text {
+  margin: 0 0 12px 0;
+  font-size: 13px;
+  color: #334155;
+  line-height: 1.4;
+}
+
+.credential-display-card {
+  background-color: #f1f5f9;
+  border: 1.5px solid #1e293b;
+  border-radius: 8px;
+  padding: 12px 14px;
+  margin-bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.credential-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12.5px;
+  color: #1e293b;
+}
+
+.cred-val {
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 13.5px;
+  font-weight: 700;
+  background-color: #e2e8f0;
+  padding: 2px 8px;
+  border-radius: 4px;
+  color: #0f172a;
+}
+
+.credential-warning-box {
+  background-color: #fef3c7;
+  border: 1px solid #fde68a;
+  color: #92400e;
+  padding: 10px 12px;
+  border-radius: 6px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+/* ============================================================
+   Responsif Desktop (Media Query min-width: 768px)
+   ============================================================ */
+@media (min-width: 768px) {
+  .users-main-card {
+    padding: 24px;
+  }
+
+  .users-header-title {
+    font-size: 20px;
+  }
+
+  .users-filter-box {
+    grid-template-columns: repeat(4, 1fr);
+    max-width: 820px;
+  }
+
+  .users-panel-banner {
+    padding: 10px 16px;
+  }
+
+  .users-banner-title {
+    font-size: 15px;
+  }
+
+  .btn-tambah-user-pill {
+    padding: 6px 16px;
+    font-size: 12px;
+  }
+
+  .remake-users-table {
+    min-width: 100%;
+  }
+
+  .th-user-nik,
+  .cell-user-nik {
+    width: 22%;
+    min-width: auto;
+  }
+
+  .th-user-nama,
+  .cell-user-nama {
+    width: 38%;
+    min-width: auto;
+  }
+
+  .th-user-divisi,
+  .cell-user-divisi {
+    width: 24%;
+    min-width: auto;
+  }
+
+  .th-user-role,
+  .cell-user-role {
+    width: 16%;
+    min-width: auto;
+  }
+
+  .user-nik-text,
+  .user-divisi-text {
+    font-size: 12.5px;
+  }
+
+  .user-nama-scroll {
+    font-size: 12.5px;
+    width: 10ch;
+    max-width: 10ch;
+  }
+
+  .user-email-subtext {
+    font-size: 11px;
+  }
+
+  .modal-dialog-user {
+    max-width: 440px;
+  }
+}

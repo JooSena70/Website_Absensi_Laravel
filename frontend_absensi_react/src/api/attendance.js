@@ -8,7 +8,8 @@ export const attendanceApi = {
   checkIn: (formData) => client.post('/attendance/check-in', formData),
 
   // Riwayat absensi bulanan karyawan sendiri (filter bulan: YYYY-MM)
-  getHistory: (month) => client.get('/attendance/history', { params: { month } }),
+  getHistory: (month, params = {}) =>
+    client.get('/attendance/history', { params: { month, per_page: 50, ...params } }),
 
   // Data kalender pribadi bulanan (seluruh tanggal, shift, libur, & status absensi)
   getMyCalendar: (month) => client.get('/calendar/me', { params: { month } }),
@@ -25,6 +26,12 @@ export const attendanceApi = {
   // Mengambil gambar foto selfie (blob)
   getPhotoBlob: (attendanceId) =>
     client.get(`/attendances/${attendanceId}/photo`, { responseType: 'blob' }),
+
+  // Ringkasan kalender tim/perusahaan per bulan (GET /api/calendar/summary?month=YYYY-MM)
+  getCalendarSummary: (month) => client.get('/calendar/summary', { params: { month } }),
+
+  // Kalender spesifik satu karyawan (GET /api/calendar/users/{userId}?month=YYYY-MM)
+  getUserCalendar: (userId, month) => client.get(`/calendar/users/${userId}`, { params: { month } }),
 };
 
 export default attendanceApi;

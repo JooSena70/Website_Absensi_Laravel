@@ -1,0 +1,872 @@
+/* ============================================================
+   Personal History Page - Riwayat Saya (Mobile & Desktop)
+   ============================================================ */
+
+/* Kartu Kontainer Utama Halaman */
+.personal-history-main-card {
+  background-color: #ffffff;
+  border-radius: 20px;
+  padding: 16px 14px 24px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
+  border: 1px solid #e2e8f0;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* Judul Halaman: Riwayat Saya */
+.history-header-title {
+  font-size: 20px;
+  font-weight: 800;
+  color: #0f172a;
+  margin-bottom: 14px;
+  letter-spacing: -0.3px;
+}
+
+/* ============================================================
+   Banner Pemilih Bulan (Latar C6D5FC Opacity 50%)
+   ============================================================ */
+.history-month-banner {
+  background-color: rgba(198, 213, 252, 0.5); /* C6D5FC 50% opacity */
+  border: 1.5px solid #1e293b;
+  border-radius: 14px;
+  padding: 12px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 16px;
+  box-sizing: border-box;
+}
+
+.month-picker-pill {
+  position: relative;
+  background-color: #ffffff;
+  border: 1.5px solid #1e293b;
+  border-radius: 9999px;
+  padding: 6px 24px;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+}
+
+.month-picker-pill:hover {
+  border-color: #102a83;
+}
+
+.month-picker-text {
+  font-size: 13px;
+  font-weight: 700;
+  color: #1e293b;
+  user-select: none;
+}
+
+.month-picker-icon {
+  color: #1e293b;
+  pointer-events: none;
+}
+
+.month-hidden-input {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  z-index: 3;
+}
+
+/* ============================================================
+   Kontainer Konten Card (Riwayat & Kalender)
+   ============================================================ */
+.history-content-card {
+  width: 100%;
+  background-color: #ffffff;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Toolbar Sub-Header: "Riwayat Kehadiran" + Switcher Button */
+.history-card-header {
+  background-color: #e5e5e5;
+  border-radius: 12px 12px 0 0;
+  padding: 8px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  box-sizing: border-box;
+}
+
+.history-card-subheading {
+  font-size: 14px;
+  font-weight: 700;
+  color: #2C365A;
+}
+
+/* Switcher Tab Button ("Kalender" & "Riwayat" warna 97ACCA) */
+.history-tab-switcher {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn-tab-switch {
+  background-color: #ffffff;
+  border: 1px solid #97ACCA;
+  color: #97ACCA;
+  border-radius: 9999px;
+  padding: 4px 16px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  outline: none;
+}
+
+.btn-tab-switch:hover {
+  background-color: #f8fafc;
+}
+
+.btn-tab-switch.active {
+  background-color: #ffffff;
+  border: 1.5px solid #97ACCA;
+  color: #284b9f;
+  font-weight: 700;
+  box-shadow: 0 1px 3px rgba(151, 172, 202, 0.35);
+}
+
+.history-empty-box {
+  padding: 30px 14px;
+  text-align: center;
+  color: #64748b;
+  font-size: 13px;
+}
+
+/* ============================================================
+   1. TABEL RIWAYAT PRESENSI
+   ============================================================ */
+.history-table-section {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.history-table-scroll {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.remake-history-table {
+  width: 100%;
+  min-width: 320px;
+  border-collapse: collapse;
+  font-size: 12px;
+  text-align: left;
+}
+
+.remake-history-table thead tr {
+  background-color: #284b9f;
+  color: #ffffff;
+}
+
+.remake-history-table th {
+  padding: 9px 8px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.th-tanggal {
+  width: 32%;
+  padding-left: 12px !important;
+}
+
+.th-shift {
+  width: 24%;
+}
+
+.th-checkin {
+  width: 25%;
+}
+
+.th-terlambat {
+  width: 19%;
+  text-align: right;
+  padding-right: 12px !important;
+}
+
+.history-row-group {
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.history-row-wrapper-td {
+  padding: 0;
+}
+
+.history-main-row {
+  display: grid;
+  grid-template-columns: 32% 24% 25% 19%;
+  align-items: center;
+  padding: 8px 0;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.history-main-row:hover {
+  background-color: #f8fafc;
+}
+
+.history-main-row.row-expanded {
+  background-color: #f8fafc;
+}
+
+/* Kolom Tanggal dengan Titik Toggle */
+.cell-tanggal {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-left: 8px;
+  overflow: hidden;
+}
+
+.btn-dot-toggle {
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.tanggal-text {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #0f172a;
+  white-space: nowrap;
+}
+
+.cell-shift {
+  overflow: hidden;
+  padding-right: 4px;
+}
+
+.shift-text {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: #334155;
+  white-space: nowrap;
+}
+
+.cell-checkin {
+  overflow: hidden;
+  padding-right: 4px;
+}
+
+.checkin-text {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: #334155;
+  white-space: nowrap;
+}
+
+.cell-terlambat {
+  text-align: right;
+  padding-right: 12px;
+  overflow: hidden;
+}
+
+.terlambat-text-red {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #dc2626;
+  white-space: nowrap;
+}
+
+.terlambat-text-normal {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: #64748b;
+}
+
+.history-empty-cell {
+  text-align: center;
+  padding: 24px 12px;
+  color: #64748b;
+  font-size: 12.5px;
+}
+
+/* ============================================================
+   Dropdown Accordion Panel (Jam Shift, Status, Lokasi, Aksi Foto)
+   ============================================================ */
+.history-accordion-panel {
+  padding: 8px 12px 10px 30px;
+  background-color: #ffffff;
+  border-top: 1px dashed #e2e8f0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.accordion-row {
+  display: flex;
+  align-items: center;
+  font-size: 11.5px;
+  gap: 16px;
+}
+
+.accordion-label {
+  font-weight: 700;
+  color: #0f172a;
+  width: 68px;
+  flex-shrink: 0;
+}
+
+.accordion-val {
+  font-weight: 500;
+  color: #334155;
+}
+
+.accordion-action-row {
+  margin-top: 2px;
+}
+
+.btn-pill-foto {
+  background-color: #ffffff;
+  border: 1px solid #3b82f6;
+  color: #2563eb;
+  border-radius: 9999px;
+  padding: 2px 14px;
+  font-size: 11px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.btn-pill-foto:hover {
+  background-color: #eff6ff;
+  border-color: #1d4ed8;
+}
+
+/* ============================================================
+   Paginasi Pill
+   ============================================================ */
+.pagination-pill-container {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #e2e8f0;
+  border-radius: 20px;
+  padding: 4px 10px;
+  margin: 14px auto 6px;
+  gap: 6px;
+  width: fit-content;
+}
+
+.btn-pagination-nav {
+  background: none;
+  border: none;
+  color: #64748b;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 4px;
+  transition: color 0.15s ease;
+}
+
+.btn-pagination-nav:hover:not(:disabled) {
+  color: #0f172a;
+}
+
+.btn-pagination-nav:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.pagination-numbers-list {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.btn-pagination-page {
+  background: none;
+  border: none;
+  min-width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  font-size: 12px;
+  font-weight: 600;
+  color: #64748b;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 4px;
+  transition: all 0.15s ease;
+}
+
+.btn-pagination-page:hover:not(.active) {
+  background-color: #cbd5e1;
+  color: #0f172a;
+}
+
+.btn-pagination-page.active {
+  background-color: #284b9f;
+  color: #ffffff;
+}
+
+/* ============================================================
+   2. TAMPILAN KALENDER GRID (Sesuai admin/calendar & kalender_kehadiran_remake_1.png)
+   ============================================================ */
+.history-calendar-section {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.cal-scroll-wrapper {
+  width: 100%;
+  overflow-x: auto;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  border-radius: 16px;
+  margin-bottom: 14px;
+}
+
+.cal-grid-table {
+  min-width: 520px;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* Banner Header Hari (Biru Tua Membulat) */
+.cal-days-header-banner {
+  background-color: #102a83;
+  border-radius: 16px;
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  padding: 8px 0;
+  text-align: center;
+}
+
+.cal-head-day-cell {
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+/* Grid Kotak Kalender 7 Kolom */
+.cal-cells-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+}
+
+/* Kotak Kosong Placeholder Awal Bulan */
+.cal-cell-placeholder {
+  background-color: #d1d5db;
+  border-radius: 14px;
+  min-height: 82px;
+}
+
+/* Kotak Kalender Tiap Hari (Sesuai kalender_kehadiran_remake_1.png) */
+.cal-cell-employee {
+  background-color: #ffffff;
+  border: 1.5px solid #1e293b;
+  border-radius: 14px;
+  min-height: 85px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.cal-cell-employee.interactive {
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.cal-cell-employee.interactive:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
+}
+
+.cal-cell-emp-top {
+  padding: 5px 6px 2px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.cal-day-num {
+  font-size: 11px;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.cal-emp-shift-name {
+  font-size: 9px;
+  font-weight: 600;
+  color: #475569;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.15;
+}
+
+/* Badge Status di Bagian Bawah Kotak */
+.cal-emp-badge {
+  height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 9.5px;
+  font-weight: 700;
+  text-align: center;
+  border-radius: 0 0 12px 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 0 4px;
+}
+
+.badge-status-hadir {
+  background-color: #22c55e;
+  color: #0f172a;
+}
+
+.badge-status-telat {
+  background-color: #ef4444;
+  color: #ffffff;
+}
+
+.badge-status-alpa {
+  background-color: #fee2e2;
+  color: #991b1b;
+  border-top: 1px dashed #ef4444;
+}
+
+.badge-status-libur {
+  background-color: #e2e8f0;
+  color: #334155;
+}
+
+.badge-status-neutral {
+  background-color: #ffffff;
+  border-top: 1px solid #1e293b;
+  color: #1e293b;
+  font-size: 8.5px;
+}
+
+/* ============================================================
+   Legenda Keterangan Warna
+   ============================================================ */
+.cal-legend-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.cal-legend-items-wrap {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.cal-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #1e293b;
+}
+
+.legend-indicator {
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  display: inline-block;
+  flex-shrink: 0;
+  border: 1px solid #1e293b;
+}
+
+.legend-hadir {
+  background-color: #22c55e;
+  border-color: #16a34a;
+}
+
+.legend-telat {
+  background-color: #ef4444;
+  border-color: #dc2626;
+}
+
+.legend-alpa {
+  background-color: #fee2e2;
+  border: 1px dashed #ef4444;
+}
+
+.legend-libur {
+  background-color: #cbd5e1;
+  border-color: #94a3b8;
+}
+
+.cal-legend-note {
+  font-size: 11px;
+  color: #64748b;
+  font-style: italic;
+}
+
+/* ============================================================
+   Modal Pop-up Foto Kehadiran
+   ============================================================ */
+.photo-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(15, 23, 42, 0.6);
+  backdrop-filter: blur(2px);
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.photo-modal-card {
+  background-color: #ffffff;
+  border-radius: 14px;
+  width: 100%;
+  max-width: 400px;
+  overflow: hidden;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+  display: flex;
+  flex-direction: column;
+  animation: modalScaleUp 0.18s ease-out;
+}
+
+@keyframes modalScaleUp {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.photo-modal-header {
+  padding: 12px 16px;
+  border-bottom: 1px solid #e2e8f0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.photo-modal-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.photo-modal-close-btn {
+  background: none;
+  border: none;
+  color: #64748b;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  border-radius: 6px;
+  transition: color 0.15s ease;
+}
+
+.photo-modal-close-btn:hover {
+  color: #0f172a;
+}
+
+.photo-modal-body {
+  padding: 14px 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.photo-display-container {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  background-color: #0f172a;
+  border-radius: 10px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.selfie-full-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.photo-loading-text,
+.photo-empty-text {
+  color: #94a3b8;
+  font-size: 13px;
+}
+
+.photo-info-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 8px 12px;
+}
+
+.photo-info-item {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+}
+
+.photo-item-label {
+  color: #64748b;
+  font-weight: 600;
+}
+
+.photo-item-val {
+  color: #0f172a;
+  font-weight: 700;
+}
+
+/* ============================================================
+   Tampilan Layar Desktop (min-width: 768px)
+   ============================================================ */
+@media (min-width: 768px) {
+  .personal-history-main-card {
+    padding: 24px 28px 32px;
+  }
+
+  .history-header-title {
+    font-size: 24px;
+    margin-bottom: 18px;
+  }
+
+  .history-month-banner {
+    padding: 14px 24px;
+    margin-bottom: 20px;
+  }
+
+  .month-picker-pill {
+    padding: 7px 28px;
+  }
+
+  .month-picker-text {
+    font-size: 14px;
+  }
+
+  .history-card-header {
+    padding: 10px 18px;
+  }
+
+  .history-card-subheading {
+    font-size: 15px;
+  }
+
+  .btn-tab-switch {
+    padding: 5px 20px;
+    font-size: 13px;
+  }
+
+  .remake-history-table {
+    font-size: 13px;
+  }
+
+  .remake-history-table th {
+    padding: 11px 12px;
+    font-size: 13px;
+  }
+
+  .history-main-row {
+    padding: 10px 4px;
+  }
+
+  .tanggal-text,
+  .shift-text,
+  .checkin-text,
+  .terlambat-text-red,
+  .terlambat-text-normal {
+    font-size: 13px;
+  }
+
+  .history-accordion-panel {
+    padding: 10px 18px 12px 38px;
+  }
+
+  .accordion-row {
+    font-size: 12.5px;
+    gap: 22px;
+  }
+
+  .accordion-label {
+    width: 80px;
+  }
+
+  .btn-pill-foto {
+    padding: 4px 18px;
+    font-size: 12px;
+  }
+
+  /* Kalender Desktop */
+  .cal-cell-employee,
+  .cal-cell-placeholder {
+    min-height: 96px;
+  }
+
+  .cal-day-num {
+    font-size: 13px;
+    padding: 2px 4px;
+  }
+
+  .cal-emp-shift-name {
+    font-size: 11px;
+  }
+
+  .cal-emp-badge {
+    height: 26px;
+    font-size: 11px;
+  }
+
+  .cal-head-day-cell {
+    font-size: 13px;
+    padding: 10px 0;
+  }
+
+  .cal-legend-bar {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+  }
+}
