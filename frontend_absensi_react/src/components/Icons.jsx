@@ -95,13 +95,13 @@ export const IconSidebarChart = ({ size = 20, className = '' }) => (
   </svg>
 );
 
-export const IconCalendar = ({ size = 20, className = '' }) => (
+export const IconCalendar = ({ size = 20, color = 'currentColor', className = '' }) => (
   <svg
     width={size}
     height={size}
     viewBox="0 0 24 24"
     fill="none"
-    stroke="currentColor"
+    stroke={color}
     strokeWidth="2"
     strokeLinecap="round"
     strokeLinejoin="round"
@@ -396,4 +396,69 @@ export const IconGoogleMapsPin = ({ size = 16 }) => (
     <circle cx="12" cy="9" r="1.5" fill="#4285F4" />
   </svg>
 );
+
+// Attendance Remake Icons
+export const IconClockBig = ({ size = 46, color = '#1e293b', className = '' }) => (
+  <svg width={size} height={size} viewBox="0 0 44 44" fill="none" className={className}>
+    <circle cx="22" cy="22" r="19.5" stroke={color} strokeWidth="3" />
+    <path d="M22 11V22L14 26" stroke={color} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
+
+export const IconClock = ({ size = 18, color = '#6C95FE', className = '' }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+    <circle cx="12" cy="12" r="10" />
+    <polyline points="12 6 12 12 16 14" />
+  </svg>
+);
+
+export const IconBullseye = ({ size = 22, color = '#6C95FE', className = '' }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+    <circle cx="12" cy="12" r="9" />
+    <circle cx="12" cy="12" r="5" />
+    <circle cx="12" cy="12" r="1.5" fill={color} />
+    <line x1="12" y1="1" x2="12" y2="4" />
+    <line x1="12" y1="20" x2="12" y2="23" />
+    <line x1="1" y1="12" x2="4" y2="12" />
+    <line x1="20" y1="12" x2="23" y2="12" />
+  </svg>
+);
+
+export const IconCamera = ({ size = 20, color = '#6C95FE', className = '' }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+    <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+    <circle cx="12" cy="13" r="4" />
+  </svg>
+);
+
+export const IconNote = ({ size = 18, color = '#6C95FE', className = '' }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+    <rect x="3" y="4" width="18" height="16" rx="2" />
+    <line x1="7" y1="8" x2="17" y2="8" />
+    <line x1="7" y1="12" x2="17" y2="12" />
+    <line x1="7" y1="16" x2="13" y2="16" />
+  </svg>
+);
+
+export const IconCheckCircle = ({ size = 18, color = '#ffffff', className = '' }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" className={className}>
+    <circle cx="12" cy="12" r="10" fill={color} />
+    <polyline points="8 12 11 15 16 9" stroke="#3b82f6" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
+
+export const IconDotRedDown = ({ size = 18, className = '' }) => (
+  <svg width={size} height={size} viewBox="0 0 18 18" fill="none" className={className}>
+    <circle cx="9" cy="9" r="8" fill="#e11d48" />
+    <path d="M5.5 7.5L9 11L12.5 7.5" stroke="#ffffff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
+
+export const IconDotBlue = ({ size = 18, className = '' }) => (
+  <svg width={size} height={size} viewBox="0 0 18 18" fill="none" className={className}>
+    <circle cx="9" cy="9" r="8" fill="#2563eb" />
+    <circle cx="9" cy="9" r="3.2" fill="#ffffff" />
+  </svg>
+);
+
 

@@ -8,7 +8,8 @@ export const attendanceApi = {
   checkIn: (formData) => client.post('/attendance/check-in', formData),
 
   // Riwayat absensi bulanan karyawan sendiri (filter bulan: YYYY-MM)
-  getHistory: (month) => client.get('/attendance/history', { params: { month } }),
+  getHistory: (month, params = {}) =>
+    client.get('/attendance/history', { params: { month, per_page: 50, ...params } }),
 
   // Data kalender pribadi bulanan (seluruh tanggal, shift, libur, & status absensi)
   getMyCalendar: (month) => client.get('/calendar/me', { params: { month } }),

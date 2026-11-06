@@ -1,142 +1,161 @@
-.camera-container {
+/* ============================================================
+   CameraCapture Styles - Modern Remake
+   ============================================================ */
+
+.camera-section-inner {
+  width: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
+}
+
+.camera-hidden-canvas {
+  display: none;
+}
+
+.camera-error-badge {
   width: 100%;
-  max-width: 420px;
-  margin: 0 auto;
-}
-
-.camera-viewfinder {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 4 / 3;
-  background-color: #0f172a;
-  border-radius: 10px;
-  overflow: hidden;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  border: 2px solid #cbd5e1;
-}
-
-.camera-video {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transform: scaleX(-1); /* Efek cermin (mirror) agar nyaman saat selfie */
-}
-
-.camera-preview-img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.camera-placeholder {
-  text-align: center;
-  color: #94a3b8;
-  padding: 20px;
-}
-
-.camera-placeholder-icon {
-  font-size: 40px;
-  margin-bottom: 8px;
-}
-
-.camera-badge-ready {
-  position: absolute;
-  top: 10px;
-  right: 10px;
-  background-color: #16a34a;
-  color: #ffffff;
-  padding: 4px 10px;
-  border-radius: 12px;
-  font-size: 12px;
-  font-weight: 600;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
-}
-
-.camera-badge-live {
-  position: absolute;
-  top: 10px;
-  left: 10px;
-  background-color: #dc2626;
-  color: #ffffff;
-  padding: 4px 8px;
-  border-radius: 4px;
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-}
-
-.camera-controls {
-  display: flex;
-  gap: 10px;
-  margin-top: 14px;
-  width: 100%;
-  justify-content: center;
-}
-
-.btn-camera {
-  padding: 10px 18px;
-  border-radius: 6px;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-  border: none;
-  transition: all 0.15s ease;
-}
-
-.btn-camera-start {
-  background-color: #2563eb;
-  color: #ffffff;
-  width: 100%;
-}
-
-.btn-camera-start:hover {
-  background-color: #1d4ed8;
-}
-
-.btn-camera-capture {
-  background-color: #16a34a;
-  color: #ffffff;
-  flex: 1;
-}
-
-.btn-camera-capture:hover {
-  background-color: #15803d;
-}
-
-.btn-camera-retake {
-  background-color: #e2e8f0;
-  color: #1e293b;
-  flex: 1;
-}
-
-.btn-camera-retake:hover {
-  background-color: #cbd5e1;
-}
-
-.btn-camera-cancel {
-  background-color: #f1f5f9;
-  color: #64748b;
-  border: 1px solid #cbd5e1;
-}
-
-.btn-camera-cancel:hover {
-  background-color: #e2e8f0;
-}
-
-.camera-error-box {
   background-color: #fee2e2;
   color: #b91c1c;
   border: 1px solid #fecaca;
-  padding: 10px;
-  border-radius: 6px;
-  margin-top: 10px;
-  font-size: 13px;
-  width: 100%;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 12px;
   text-align: center;
+  margin-bottom: 10px;
+}
+
+/* State 1: Kamera Ditutup (Tombol Buka Kamera) */
+.camera-closed-container {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  padding: 8px 0 4px;
+}
+
+.btn-open-camera-pill {
+  background-color: #2563eb;
+  color: #ffffff;
+  border: none;
+  border-radius: 9999px;
+  padding: 9px 28px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, transform 0.1s ease;
+  box-shadow: 0 2px 4px rgba(37, 99, 235, 0.2);
+}
+
+.btn-open-camera-pill:hover {
+  background-color: #1d4ed8;
+}
+
+.btn-open-camera-pill:active {
+  transform: scale(0.98);
+}
+
+/* State 2: Kamera Aktif / Preview Foto */
+.camera-active-container {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.camera-viewfinder-box {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  background-color: #243348;
+  border-radius: 12px;
+  overflow: hidden;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.camera-video-feed {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1); /* Efek cermin */
+}
+
+.camera-preview-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.camera-action-buttons-row {
+  display: flex;
+  gap: 12px;
+  margin-top: 14px;
+  width: 100%;
+}
+
+.btn-camera-capture-pill {
+  flex: 1;
+  background-color: #10b981;
+  color: #ffffff;
+  border: none;
+  border-radius: 9999px;
+  padding: 10px 16px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, transform 0.1s ease;
+  box-shadow: 0 2px 4px rgba(16, 185, 129, 0.2);
+}
+
+.btn-camera-capture-pill:hover {
+  background-color: #059669;
+}
+
+.btn-camera-capture-pill:active {
+  transform: scale(0.98);
+}
+
+.btn-camera-cancel-pill {
+  flex: 1;
+  background-color: #cbd5e1;
+  color: #334155;
+  border: none;
+  border-radius: 9999px;
+  padding: 10px 16px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, transform 0.1s ease;
+}
+
+.btn-camera-cancel-pill:hover {
+  background-color: #94a3b8;
+  color: #0f172a;
+}
+
+.btn-camera-cancel-pill:active {
+  transform: scale(0.98);
+}
+
+.btn-camera-retake-pill {
+  flex: 1;
+  background-color: #10b981;
+  color: #ffffff;
+  border: none;
+  border-radius: 9999px;
+  padding: 10px 16px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, transform 0.1s ease;
+  box-shadow: 0 2px 4px rgba(16, 185, 129, 0.2);
+}
+
+.btn-camera-retake-pill:hover {
+  background-color: #059669;
+}
+
+.btn-camera-retake-pill:active {
+  transform: scale(0.98);
 }

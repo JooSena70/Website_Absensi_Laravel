@@ -2,10 +2,10 @@ import { useState, useRef, useEffect, useCallback } from 'react';
 import './CameraCapture.css';
 
 /**
- * Komponen Kamera Selfie:
+ * Komponen Kamera Swafoto (Selfie) Kehadiran
  * Props:
  * - onPhotoCaptured: function(blob) -> callback mengirim file foto yang diambil
- * - onPhotoReset: function() -> callback saat foto di-reset/diulang
+ * - onPhotoReset: function() -> callback saat foto di-reset/dibatalkan
  */
 export const CameraCapture = ({ onPhotoCaptured, onPhotoReset }) => {
   const [stream, setStream] = useState(null);
@@ -25,7 +25,7 @@ export const CameraCapture = ({ onPhotoCaptured, onPhotoReset }) => {
     setIsCameraActive(false);
   }, [stream]);
 
-  // Bersihkan stream dan object URL saat komponen unmount
+  // Bersihkan stream dan object URL saat unmount
   useEffect(() => {
     return () => {
       if (stream) {
@@ -53,17 +53,19 @@ export const CameraCapture = ({ onPhotoCaptured, onPhotoReset }) => {
       setStream(mediaStream);
       setIsCameraActive(true);
 
-      if (videoRef.current) {
-        videoRef.current.srcObject = mediaStream;
-        videoRef.current.play();
-      }
+      setTimeout(() => {
+        if (videoRef.current) {
+          videoRef.current.srcObject = mediaStream;
+          videoRef.current.play().catch((err) => console.warn('Video play error:', err));
+        }
+      }, 50);
     } catch (err) {
       console.error('Kamera error:', err);
       let msg = 'Gagal mengakses kamera.';
       if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
         msg = 'Izin kamera ditolak. Harap izinkan akses kamera di browser Anda.';
       } else if (err.name === 'NotFoundError' || err.name === 'DevicesNotFoundError') {
-        msg = 'Tidak ada perangkat kamera yang ditemukan.';
+        msg = 'Perangkat kamera tidak ditemukan.';
       }
       setCameraError(msg);
       setIsCameraActive(false);
@@ -84,11 +86,8 @@ export const CameraCapture = ({ onPhotoCaptured, onPhotoReset }) => {
     canvas.height = height;
 
     const ctx = canvas.getContext('2d');
-
-    // Gambar frame saat ini ke canvas
     ctx.drawImage(video, 0, 0, width, height);
 
-    // Kompres ke format JPEG kualitas 85% (ringan dan tajam)
     canvas.toBlob(
       (blob) => {
         if (!blob) {
@@ -99,10 +98,8 @@ export const CameraCapture = ({ onPhotoCaptured, onPhotoReset }) => {
         const url = URL.createObjectURL(blob);
         setPreviewUrl(url);
 
-        // Hentikan kamera setelah foto didapat
         stopCameraStream();
 
-        // Teruskan blob foto ke komponen induk
         if (onPhotoCaptured) {
           onPhotoCaptured(blob);
         }
@@ -129,63 +126,66 @@ export const CameraCapture = ({ onPhotoCaptured, onPhotoReset }) => {
   // Batal / tutup kamera
   const handleCancel = () => {
     stopCameraStream();
+    if (previewUrl) {
+      URL.revokeObjectURL(previewUrl);
+      setPreviewUrl(null);
+    }
     setCameraError(null);
+    if (onPhotoReset) {
+      onPhotoReset();
+    }
   };
 
   return (
-    <div className="camera-container">
-      {/* Hidden canvas untuk capture snapshot */}
-      <canvas ref={canvasRef} style={{ display: 'none' }} />
+    <div className="camera-section-inner">
+      <canvas ref={canvasRef} className="camera-hidden-canvas" />
 
-      <div className="camera-viewfinder">
-        {/* State 1: Ada hasil foto (Preview) */}
-        {previewUrl ? (
-          <>
-            <img src={previewUrl} alt="Preview Selfie" className="camera-preview-img" />
-            <span className="camera-badge-ready">✓ Foto Siap</span>
-          </>
-        ) : isCameraActive ? (
-          /* State 2: Kamera sedang aktif (Live Feed) */
-          <>
-            <video ref={videoRef} autoPlay playsInline muted className="camera-video" />
-            <span className="camera-badge-live">● LIVE</span>
-          </>
-        ) : (
-          /* State 3: Kamera belum dibuka */
-          <div className="camera-placeholder">
-            <div className="camera-placeholder-icon">📷</div>
-            <p>Kamera belum aktif. Klik tombol di bawah untuk membuka kamera selfie.</p>
+      {cameraError && <div className="camera-error-badge">{cameraError}</div>}
+
+      {/* Jika kamera aktif atau foto sudah diambil, tampilkan viewfinder */}
+      {(isCameraActive || previewUrl) ? (
+        <div className="camera-active-container">
+          <div className="camera-viewfinder-box">
+            {previewUrl ? (
+              <img src={previewUrl} alt="Preview Selfie" className="camera-preview-image" />
+            ) : (
+              <video ref={videoRef} autoPlay playsInline muted className="camera-video-feed" />
+            )}
           </div>
-        )}
-      </div>
 
-      {cameraError && <div className="camera-error-box">{cameraError}</div>}
-
-      <div className="camera-controls">
-        {previewUrl ? (
-          /* Tombol jika foto sudah diambil */
-          <button type="button" onClick={handleRetake} className="btn-camera btn-camera-retake">
-            🔄 Foto Ulang
+          <div className="camera-action-buttons-row">
+            {previewUrl ? (
+              <>
+                <button type="button" onClick={handleRetake} className="btn-camera-retake-pill">
+                  Foto Ulang
+                </button>
+                <button type="button" onClick={handleCancel} className="btn-camera-cancel-pill">
+                  Batal
+                </button>
+              </>
+            ) : (
+              <>
+                <button type="button" onClick={capturePhoto} className="btn-camera-capture-pill">
+                  Ambil Foto
+                </button>
+                <button type="button" onClick={handleCancel} className="btn-camera-cancel-pill">
+                  Batal
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+      ) : (
+        /* Default: hanya tampil tombol Buka Kamera */
+        <div className="camera-closed-container">
+          <button type="button" onClick={startCamera} className="btn-open-camera-pill">
+            Buka Kamera
           </button>
-        ) : isCameraActive ? (
-          /* Tombol saat kamera live */
-          <>
-            <button type="button" onClick={capturePhoto} className="btn-camera btn-camera-capture">
-              📸 Ambil Foto Selfie
-            </button>
-            <button type="button" onClick={handleCancel} className="btn-camera btn-camera-cancel">
-              Batal
-            </button>
-          </>
-        ) : (
-          /* Tombol sebelum kamera aktif */
-          <button type="button" onClick={startCamera} className="btn-camera btn-camera-start">
-            Buka Kamera Selfie
-          </button>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
 };
 
 export default CameraCapture;
+

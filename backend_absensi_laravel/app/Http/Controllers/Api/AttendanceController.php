@@ -184,7 +184,7 @@ class AttendanceController extends Controller
                   ->whereMonth('date', $month->month);
         }
 
-        $attendances = $query->paginate(20);
+        $attendances = $query->paginate($request->input('per_page', 50));
 
         return response()->json($attendances);
     }
