@@ -1,15 +1,14 @@
 /* ============================================================
    AdminUserManagementPage.css - Mobile First Responsive Styles
-   Sesuai manajemen_user_remake_1.png, popup_tambah_karyawan_remake.png,
-   dan popup_edit_karyawan_remake.png
+   Sesuai Manajemen user baru.png
    ============================================================ */
 
 .users-main-card {
   background-color: #ffffff;
   border-radius: 20px;
   border: 1px solid #e2e8f0;
-  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
-  padding: 16px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.02);
+  padding: 18px 16px 24px;
   width: 100%;
   box-sizing: border-box;
   display: flex;
@@ -18,10 +17,11 @@
 }
 
 .users-header-title {
-  font-size: 18px;
-  font-weight: 700;
+  font-size: 20px;
+  font-weight: 800;
   color: #0f172a;
   margin: 0;
+  letter-spacing: -0.2px;
 }
 
 /* Alert Feedback */
@@ -56,254 +56,251 @@
   line-height: 1;
 }
 
-/* 1. Filter Box 4 Button Berukuran Sama Simetris */
-.users-filter-box {
-  background-color: #e2ebfc;
-  border: 1.5px solid #1e293b;
-  border-radius: 12px;
-  padding: 12px 14px;
+/* 1. Filter Section: 4 Kotak 2x2 Grid Sesuai Desain Baru */
+.user-filters-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 10px;
+  gap: 12px;
+  margin-bottom: 2px;
 }
 
-.users-filter-pill-wrap {
+.user-filter-item {
   position: relative;
   display: flex;
   align-items: center;
-  justify-content: space-between;
   background-color: #ffffff;
-  border: 1.5px solid #1e293b;
-  border-radius: 9999px;
-  padding: 6px 14px;
-  width: 100%;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 0 14px;
+  height: 44px;
   box-sizing: border-box;
-  height: 36px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
-.users-filter-pill-input {
-  width: 100%;
-  background: transparent;
-  border: none;
-  outline: none;
-  font-size: 11.5px;
-  font-weight: 600;
-  color: #0f172a;
-  padding-right: 22px;
+.user-filter-item:hover {
+  border-color: #cbd5e1;
 }
 
-.users-filter-pill-select {
-  width: 100%;
-  background: transparent;
-  border: none;
-  outline: none;
-  font-size: 11.5px;
-  font-weight: 600;
-  color: #0f172a;
-  padding-right: 22px;
-  appearance: none;
-  -webkit-appearance: none;
-  cursor: pointer;
+.user-filter-item:focus-within {
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
 }
 
-.users-filter-pill-icon {
-  position: absolute;
-  right: 12px;
+.user-filter-icon-left {
   color: #64748b;
+  margin-right: 8px;
   flex-shrink: 0;
 }
 
-/* 2. Panel Tabel Manajemen Pengguna */
-.users-table-card {
-  background-color: #ffffff;
-  border-radius: 12px;
-  border: 1px solid #e2e8f0;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  box-sizing: border-box;
+.user-filter-icon-right {
+  position: absolute;
+  right: 14px;
+  color: #64748b;
+  pointer-events: none;
+  flex-shrink: 0;
 }
 
-/* Banner Abu-Abu */
-.users-panel-banner {
-  background-color: #d8dee8;
-  padding: 8px 12px;
+.user-filter-input {
+  width: 100%;
+  background: transparent;
+  border: none;
+  outline: none;
+  font-size: 13px;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.user-filter-input::placeholder {
+  color: #64748b;
+  font-weight: 500;
+}
+
+.user-filter-select {
+  width: 100%;
+  background: transparent;
+  border: none;
+  outline: none;
+  font-size: 13px;
+  font-weight: 600;
+  color: #0f172a;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+  padding-right: 20px;
+}
+
+/* 2. Section Header: Judul & Tombol Tambah Karyawan */
+.user-section-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  margin-top: 6px;
+  margin-bottom: 2px;
 }
 
-.users-banner-title {
+.user-section-title {
+  font-size: 18px;
+  font-weight: 800;
+  color: #0f172a;
+  margin: 0;
+  letter-spacing: -0.2px;
+}
+
+.btn-tambah-user {
+  background-color: #2563eb;
+  color: #ffffff;
+  border: none;
+  border-radius: 10px;
+  padding: 9px 18px;
   font-size: 13px;
   font-weight: 700;
-  color: #1e293b;
-}
-
-.btn-tambah-user-pill {
-  background-color: #284b9f;
-  color: #ffffff;
-  border: 1px solid #1e293b;
-  border-radius: 6px;
-  padding: 4px 12px;
-  font-size: 11px;
-  font-weight: 600;
   cursor: pointer;
-  transition: background-color 0.15s ease;
+  transition: background-color 0.15s ease, transform 0.1s ease;
+  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.25);
 }
 
-.btn-tambah-user-pill:hover {
-  background-color: #1e3a8a;
+.btn-tambah-user:hover {
+  background-color: #1d4ed8;
+  transform: translateY(-1px);
 }
 
-/* Wrapper Tabel */
-.users-table-wrap {
+/* 3. Panel Tabel Manajemen Pengguna */
+.user-table-scroll-wrapper {
   width: 100%;
   overflow-x: auto;
-  background-color: #ffffff;
   -webkit-overflow-scrolling: touch;
+  padding-bottom: 6px;
   scrollbar-width: thin;
-  scrollbar-color: #cbd5e1 transparent;
 }
 
-.users-table-wrap::-webkit-scrollbar {
+.user-table-scroll-wrapper::-webkit-scrollbar {
   height: 5px;
 }
 
-.users-table-wrap::-webkit-scrollbar-track {
-  background: #f1f5f9;
-}
-
-.users-table-wrap::-webkit-scrollbar-thumb {
+.user-table-scroll-wrapper::-webkit-scrollbar-thumb {
   background-color: #cbd5e1;
-  border-radius: 9999px;
+  border-radius: 4px;
 }
 
-.remake-users-table {
+.user-table-scroll-content {
+  min-width: 480px;
   width: 100%;
-  min-width: 520px;
-  border-collapse: collapse;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 
-.remake-users-table thead tr {
-  background-color: #284b9f;
-}
-
-.remake-users-table th {
-  padding: 10px 8px;
-  text-align: left;
+/* Header Kolom Tabel: Baris Abu-Abu Membulat Sesuai Desain */
+.user-table-header-row {
+  background-color: #f1f5f9;
+  border-radius: 9999px;
+  display: grid;
+  grid-template-columns: 24% 36% 24% 16%;
+  align-items: center;
+  padding: 8px 16px;
   font-size: 12px;
   font-weight: 700;
-  color: #ffffff;
-  white-space: nowrap;
+  color: #475569;
+  margin-bottom: 4px;
 }
 
-.th-user-nik,
-.cell-user-nik {
-  width: 25%;
-  min-width: 130px;
-  padding-left: 12px;
+.col-user-nik {
+  padding-left: 6px;
 }
 
-.th-user-nama,
-.cell-user-nama {
-  width: 34%;
-  min-width: 160px;
+.col-user-role {
+  text-align: center;
 }
 
-.th-user-divisi,
-.cell-user-divisi {
-  width: 23%;
-  min-width: 130px;
+/* Daftar Baris Pengguna */
+.user-table-rows-container {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
 }
 
-.th-user-role,
-.cell-user-role {
-  width: 18%;
-  min-width: 100px;
-  padding-right: 12px;
+.user-row-item-wrapper {
+  background-color: #ffffff;
+  border-radius: 12px;
+  border-bottom: 1px solid #f1f5f9;
+  transition: all 0.15s ease;
+  box-sizing: border-box;
 }
 
-.user-main-tr {
+.user-row-item-wrapper:hover {
+  background-color: #fafbfc;
+}
+
+/* Baris saat Terbuka / Expanded Card */
+.user-row-item-wrapper.is-expanded-card {
+  background-color: #f0f7ff;
+  border: 1.5px solid #bfdbfe;
+  border-radius: 16px;
+  padding: 12px 14px;
+  margin: 6px 0;
+}
+
+.user-row-main-line {
+  display: grid;
+  grid-template-columns: 24% 36% 24% 16%;
+  align-items: center;
+  padding: 12px 14px;
   cursor: pointer;
-  border-bottom: 1px solid #e2e8f0;
-  transition: background-color 0.15s ease;
 }
 
-.user-main-tr:hover {
-  background-color: #f8fafc;
-}
-
-.user-main-tr.row-expanded {
-  background-color: #f8fafc;
-  border-bottom: none;
-}
-
-.user-main-tr td {
-  padding: 10px 8px;
-  vertical-align: middle;
+.is-expanded-card .user-row-main-line {
+  padding: 2px 4px 10px;
 }
 
 /* Kolom 1: NIK */
-.user-nik-content {
+.cell-user-nik {
   display: flex;
   align-items: center;
-  gap: 7px;
-  white-space: nowrap;
+  gap: 8px;
+  overflow: hidden;
 }
 
-.btn-row-toggle {
+.btn-user-dot-toggle {
   background: none;
   border: none;
   padding: 0;
+  margin: 0;
   cursor: pointer;
-  display: inline-flex;
+  display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
 }
 
 .user-nik-text {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   color: #0f172a;
   white-space: nowrap;
 }
 
-/* Kolom 2: Nama & Email (Max 10 Char, Scrollable Horizontal Tanpa Ellipsis) */
-.user-nama-content {
+/* Kolom 2: Nama & Email */
+.cell-user-nama {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
   overflow: hidden;
+  padding-right: 6px;
 }
 
-.user-nama-scroll {
-  font-size: 11.5px;
-  font-weight: 600;
+.user-nama-text {
+  font-size: 13.5px;
+  font-weight: 700;
   color: #0f172a;
   white-space: nowrap;
-  max-width: 10ch;
-  width: 10ch;
-  overflow-x: auto;
-  overflow-y: hidden;
-  -webkit-overflow-scrolling: touch;
-  scrollbar-width: thin;
-  scrollbar-color: #cbd5e1 transparent;
-  padding-bottom: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.user-nama-scroll::-webkit-scrollbar {
-  height: 3px;
-}
-
-.user-nama-scroll::-webkit-scrollbar-thumb {
-  background-color: #cbd5e1;
-  border-radius: 4px;
-}
-
-.user-email-subtext {
-  font-size: 9.5px;
+.user-email-text {
+  font-size: 11px;
+  font-weight: 500;
   color: #64748b;
   white-space: nowrap;
   overflow: hidden;
@@ -312,275 +309,250 @@
 
 /* Kolom 3: Divisi */
 .cell-user-divisi {
-  font-size: 11px;
-  color: #334155;
+  font-size: 12px;
   font-weight: 500;
+  color: #475569;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding-right: 6px;
 }
 
 .user-divisi-text {
   display: block;
-  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-/* Kolom 4: Role (Karyawan Biru, Admin Ungu, Atasan Oranye) */
+/* Kolom 4: Role */
 .cell-user-role {
+  display: flex;
+  justify-content: center;
+  align-items: center;
   white-space: nowrap;
 }
 
-.role-badge-pill {
+.user-role-badge {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 2px 10px;
+  padding: 4px 12px;
   border-radius: 9999px;
-  font-size: 10.5px;
-  font-weight: 600;
-  text-align: center;
+  font-size: 11px;
+  font-weight: 700;
   white-space: nowrap;
-  min-width: 58px;
-  box-sizing: border-box;
+  min-width: 65px;
 }
 
-.role-badge-pill.role-karyawan {
+.user-role-badge.role-karyawan {
   background-color: #dbeafe;
-  border: 1px solid #3b82f6;
-  color: #1d4ed8;
+  color: #2563eb;
 }
 
-.role-badge-pill.role-admin {
+.user-role-badge.role-admin {
   background-color: #f3e8ff;
-  border: 1px solid #c084fc;
-  color: #9333ea;
+  color: #c026d3;
 }
 
-.role-badge-pill.role-atasan {
+.user-role-badge.role-atasan {
   background-color: #ffedd5;
-  border: 1px solid #fb923c;
-  color: #c2410c;
+  color: #ea580c;
 }
 
-/* Accordion Row Wrapper */
-.user-accordion-tr {
-  background-color: #ffffff;
-  border-bottom: 1px solid #e2e8f0;
+/* Accordion Detail saat Terbuka */
+.user-expanded-detail {
+  padding: 10px 4px 4px;
+  border-top: 1px dashed #bfdbfe;
+  margin-top: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
-.user-accordion-td {
-  padding: 0 12px 14px 12px;
+.user-expanded-info-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
 }
 
-/* Accordion Detail Panel saat Baris Diklik */
-.user-accordion-panel {
-  background-color: #ffffff;
-  padding: 8px 14px 14px;
+.user-expanded-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: #64748b;
+}
+
+.user-expanded-status-val {
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.user-expanded-status-val.active {
+  color: #16a34a;
+}
+
+.user-expanded-status-val.inactive {
+  color: #dc2626;
+}
+
+.user-expanded-supervisor-val {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+/* Aksi Baris & 3 Tombol Pill */
+.user-expanded-actions-container {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  margin-top: 2px;
 }
 
-.user-accordion-row {
-  display: flex;
-  align-items: flex-start;
-  gap: 16px;
-}
-
-.user-accordion-label {
-  font-size: 11.5px;
-  font-weight: 600;
-  color: #1e293b;
-  min-width: 50px;
-  padding-top: 2px;
-}
-
-.user-status-pill {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 2px 20px;
-  border-radius: 9999px;
-  font-size: 11px;
-  font-weight: 700;
-  color: #ffffff;
-  border: 1.5px solid #1e293b;
-}
-
-.user-status-pill.status-aktif {
-  background-color: #059669;
-}
-
-.user-status-pill.status-nonaktif {
-  background-color: #dc2626;
-}
-
-.user-supervisor-info {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  border-bottom: 1.5px solid #cbd5e1;
-  padding-bottom: 4px;
-  width: 140px;
-}
-
-.user-supervisor-name {
-  font-size: 11.5px;
-  font-weight: 600;
-  color: #0f172a;
-}
-
-.user-supervisor-nik {
-  font-size: 10px;
-  color: #64748b;
-  font-weight: 500;
-}
-
-.user-supervisor-none {
-  font-size: 11.5px;
-  color: #94a3b8;
-}
-
-.user-accordion-actions-list {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  align-items: flex-start;
-}
-
-/* Tombol Aksi Accordion: Edit, Reset Password, Nonaktifkan */
-.btn-user-action-edit {
-  background-color: #c8d423;
-  color: #0f172a;
-  border: 1.5px solid #1e293b;
-  border-radius: 9999px;
-  padding: 3px 22px;
-  font-size: 11px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: background-color 0.15s ease;
-}
-
-.btn-user-action-edit:hover {
-  background-color: #b9c41d;
-}
-
-.btn-user-action-reset {
-  background-color: #f3ab26;
-  color: #0f172a;
-  border: 1.5px solid #1e293b;
-  border-radius: 9999px;
-  padding: 3px 14px;
-  font-size: 11px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: background-color 0.15s ease;
-}
-
-.btn-user-action-reset:hover {
-  background-color: #e29b19;
-}
-
-.btn-user-action-toggle {
-  color: #ffffff;
-  border: 1.5px solid #1e293b;
-  border-radius: 9999px;
-  padding: 3px 18px;
-  font-size: 11px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: background-color 0.15s ease;
-}
-
-.btn-user-action-toggle.off {
-  background-color: #e11d48;
-}
-
-.btn-user-action-toggle.off:hover {
-  background-color: #be123c;
-}
-
-.btn-user-action-toggle.on {
-  background-color: #059669;
-}
-
-.btn-user-action-toggle.on:hover {
-  background-color: #047857;
-}
-
-/* Paginasi Pill */
-.pagination-pill-container {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  align-self: center;
-  background-color: #d8dee8;
-  border-radius: 9999px;
-  padding: 4px 10px;
-  gap: 4px;
-  margin: 14px 0 10px;
-}
-
-.btn-pagination-nav {
+.user-expanded-buttons-row {
   display: flex;
   align-items: center;
-  justify-content: center;
-  background: none;
-  border: none;
-  padding: 4px;
-  color: #64748b;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.btn-user-pill-edit {
+  background-color: #eff6ff;
+  color: #2563eb;
+  border: 1px solid #bfdbfe;
+  border-radius: 8px;
+  padding: 6px 18px;
+  font-size: 12px;
+  font-weight: 700;
   cursor: pointer;
-  border-radius: 50%;
   transition: all 0.15s ease;
 }
 
-.btn-pagination-nav:hover:not(:disabled) {
-  color: #284b9f;
-  background-color: #cbd5e1;
+.btn-user-pill-edit:hover {
+  background-color: #dbeafe;
 }
 
-.btn-pagination-nav:disabled {
-  opacity: 0.35;
-  cursor: not-allowed;
-}
-
-.pagination-numbers-list {
-  display: flex;
-  align-items: center;
-  gap: 3px;
-}
-
-.btn-pagination-page {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 22px;
-  height: 22px;
-  font-size: 11px;
-  font-weight: 600;
-  border: none;
-  background: none;
-  color: #ffffff;
-  border-radius: 50%;
+.btn-user-pill-reset {
+  background-color: #ffffff;
+  color: #334155;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 6px 18px;
+  font-size: 12px;
+  font-weight: 700;
   cursor: pointer;
   transition: all 0.15s ease;
-  padding: 0 4px;
 }
 
-.btn-pagination-page:hover:not(.active) {
-  background-color: rgba(255, 255, 255, 0.4);
-  color: #1e293b;
+.btn-user-pill-reset:hover {
+  background-color: #f8fafc;
+  border-color: #94a3b8;
 }
 
-.btn-pagination-page.active {
-  background-color: #284b9f;
-  color: #ffffff;
+.btn-user-pill-toggle {
+  border: none;
+  border-radius: 8px;
+  padding: 6px 18px;
+  font-size: 12px;
   font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
 }
 
-.table-empty-cell {
+.btn-user-pill-toggle.deactivate {
+  background-color: #fee2e2;
+  color: #dc2626;
+  border: 1px solid #fecaca;
+}
+
+.btn-user-pill-toggle.deactivate:hover {
+  background-color: #fecaca;
+}
+
+.btn-user-pill-toggle.activate {
+  background-color: #dcfce7;
+  color: #16a34a;
+  border: 1px solid #bbf7d0;
+}
+
+.btn-user-pill-toggle.activate:hover {
+  background-color: #bbf7d0;
+}
+
+.user-empty-box {
   text-align: center;
   padding: 28px 16px;
   color: #64748b;
   font-size: 13px;
+}
+
+/* 4. Circular Pagination */
+.circular-pagination-container {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 16px 0 6px;
+  width: 100%;
+}
+
+.btn-circular-nav {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid #e2e8f0;
+  background-color: #ffffff;
+  color: #64748b;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.btn-circular-nav:hover:not(:disabled) {
+  border-color: #cbd5e1;
+  background-color: #f8fafc;
+  color: #0f172a;
+}
+
+.btn-circular-nav:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.pagination-numbers-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.btn-circular-page {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid #e2e8f0;
+  background-color: #ffffff;
+  color: #334155;
+  font-size: 12.5px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.btn-circular-page:hover:not(.active) {
+  border-color: #cbd5e1;
+  background-color: #f8fafc;
+}
+
+.btn-circular-page.active {
+  background-color: #2563eb;
+  border-color: #2563eb;
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.3);
 }
 
 /* ============================================================
@@ -604,15 +576,15 @@
   background-color: #ffffff;
   border-radius: 16px;
   width: 100%;
-  max-width: 380px;
+  max-width: 400px;
   overflow: hidden;
   box-shadow: 0 16px 36px rgba(0, 0, 0, 0.18);
   box-sizing: border-box;
 }
 
 .modal-user-header {
-  background-color: #3b82f6;
-  padding: 12px 18px;
+  background-color: #2563eb;
+  padding: 14px 20px;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -620,7 +592,7 @@
 
 .modal-user-title {
   margin: 0;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 700;
   color: #ffffff;
 }
@@ -657,23 +629,22 @@
   color: #1e293b;
 }
 
-/* Input Rounded dengan Border Gelap Tipis */
 .field-input-rounded {
   width: 100%;
-  padding: 8px 14px;
-  border: 1.5px solid #1e293b;
-  border-radius: 8px;
+  padding: 9px 14px;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 10px;
   font-size: 13px;
   color: #0f172a;
   box-sizing: border-box;
   outline: none;
-  transition: border-color 0.15s ease;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
   background-color: #ffffff;
 }
 
 .field-input-rounded:focus {
-  border-color: #3b82f6;
-  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.15);
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
 }
 
 .field-input-rounded.pr-icon {
@@ -702,38 +673,40 @@
 
 /* Footer Modal */
 .modal-user-footer {
-  background-color: #e2e8f0;
+  background-color: #f8fafc;
+  border-top: 1px solid #e2e8f0;
   border-radius: 0 0 16px 16px;
   padding: 12px 20px;
   display: flex;
-  justify-content: center;
+  justify-content: flex-end;
   align-items: center;
   gap: 12px;
 }
 
 .btn-modal-batal {
-  padding: 6px 24px;
+  padding: 8px 22px;
   background-color: #ffffff;
-  border: 1.5px solid #000000;
-  color: #000000;
-  border-radius: 9999px;
+  border: 1.5px solid #cbd5e1;
+  color: #334155;
+  border-radius: 10px;
   font-size: 12.5px;
   font-weight: 700;
   cursor: pointer;
   min-width: 85px;
-  transition: background-color 0.15s ease;
+  transition: all 0.15s ease;
 }
 
 .btn-modal-batal:hover {
   background-color: #f1f5f9;
+  border-color: #94a3b8;
 }
 
 .btn-modal-simpan {
-  padding: 6px 24px;
-  background-color: #3b82f6;
-  border: 1.5px solid #1e293b;
+  padding: 8px 22px;
+  background-color: #2563eb;
+  border: none;
   color: #ffffff;
-  border-radius: 9999px;
+  border-radius: 10px;
   font-size: 12.5px;
   font-weight: 700;
   cursor: pointer;
@@ -742,7 +715,7 @@
 }
 
 .btn-modal-simpan:hover {
-  background-color: #2563eb;
+  background-color: #1d4ed8;
 }
 
 /* Kredensial Baru Card */
@@ -754,9 +727,9 @@
 }
 
 .credential-display-card {
-  background-color: #f1f5f9;
-  border: 1.5px solid #1e293b;
-  border-radius: 8px;
+  background-color: #f8fafc;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 10px;
   padding: 12px 14px;
   margin-bottom: 12px;
   display: flex;
@@ -787,7 +760,7 @@
   border: 1px solid #fde68a;
   color: #92400e;
   padding: 10px 12px;
-  border-radius: 6px;
+  border-radius: 8px;
   font-size: 12px;
   line-height: 1.4;
 }
@@ -801,71 +774,55 @@
   }
 
   .users-header-title {
+    font-size: 22px;
+  }
+
+  .user-filters-grid {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+  }
+
+  .user-section-title {
     font-size: 20px;
   }
 
-  .users-filter-box {
-    grid-template-columns: repeat(4, 1fr);
-    max-width: 820px;
+  .btn-tambah-user {
+    padding: 10px 22px;
+    font-size: 13.5px;
   }
 
-  .users-panel-banner {
-    padding: 10px 16px;
-  }
-
-  .users-banner-title {
-    font-size: 15px;
-  }
-
-  .btn-tambah-user-pill {
-    padding: 6px 16px;
-    font-size: 12px;
-  }
-
-  .remake-users-table {
+  .user-table-scroll-content {
     min-width: 100%;
   }
 
-  .th-user-nik,
-  .cell-user-nik {
-    width: 22%;
-    min-width: auto;
+  .user-table-header-row,
+  .user-row-main-line {
+    grid-template-columns: 22% 38% 24% 16%;
+    padding-left: 18px;
+    padding-right: 18px;
   }
 
-  .th-user-nama,
-  .cell-user-nama {
-    width: 38%;
-    min-width: auto;
+  .user-nik-text {
+    font-size: 13px;
   }
 
-  .th-user-divisi,
-  .cell-user-divisi {
-    width: 24%;
-    min-width: auto;
+  .user-nama-text {
+    font-size: 14px;
   }
 
-  .th-user-role,
-  .cell-user-role {
-    width: 16%;
-    min-width: auto;
+  .user-email-text {
+    font-size: 11.5px;
   }
 
-  .user-nik-text,
   .user-divisi-text {
-    font-size: 12.5px;
+    font-size: 13px;
   }
 
-  .user-nama-scroll {
-    font-size: 12.5px;
-    width: 10ch;
-    max-width: 10ch;
-  }
-
-  .user-email-subtext {
-    font-size: 11px;
+  .user-expanded-detail {
+    padding: 12px 18px 6px;
   }
 
   .modal-dialog-user {
-    max-width: 440px;
+    max-width: 460px;
   }
 }

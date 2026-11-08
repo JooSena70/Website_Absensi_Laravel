@@ -1,14 +1,14 @@
 /* ============================================================
    AdminSchedulePage.css - Mobile First Responsive Styles
-   Sesuai penjadwalan_shift_remake_1.png
+   Sesuai Penjadwalan shift baru.png
    ============================================================ */
 
 .schedule-main-card {
   background-color: #ffffff;
   border-radius: 20px;
   border: 1px solid #e2e8f0;
-  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
-  padding: 16px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.02);
+  padding: 18px 16px 24px;
   width: 100%;
   box-sizing: border-box;
   display: flex;
@@ -17,10 +17,11 @@
 }
 
 .schedule-header-title {
-  font-size: 18px;
-  font-weight: 700;
+  font-size: 20px;
+  font-weight: 800;
   color: #0f172a;
   margin: 0;
+  letter-spacing: -0.2px;
 }
 
 /* Alert Feedback */
@@ -55,51 +56,49 @@
   line-height: 1;
 }
 
-/* 1. Filter Box Sesuai Gambar (Bulan & Divisi saja) */
-.schedule-filter-box {
-  background-color: #e2ebfc;
-  border: 1.5px solid #1e293b;
-  border-radius: 12px;
-  padding: 12px 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+/* 1. Filter Grid: 2 Kotak Bersebelahan (Bulan & Divisi) Sesuai Desain Baru */
+.schedule-filters-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 2px;
 }
 
-.schedule-filter-pill-wrap {
+.schedule-filter-input-box {
   position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
   background-color: #ffffff;
-  border: 1.5px solid #1e293b;
-  border-radius: 9999px;
-  padding: 6px 14px;
-  width: 100%;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 10px 14px;
   box-sizing: border-box;
-}
-
-.schedule-filter-pill-text {
-  font-size: 12.5px;
-  font-weight: 600;
-  color: #0f172a;
-}
-
-.schedule-filter-pill-select {
-  width: 100%;
-  background: transparent;
-  border: none;
-  outline: none;
-  font-size: 12.5px;
-  font-weight: 600;
-  color: #0f172a;
-  padding-right: 20px;
-  appearance: none;
-  -webkit-appearance: none;
+  transition: border-color 0.15s ease;
   cursor: pointer;
 }
 
-.schedule-filter-native-input {
+.schedule-filter-input-box:hover {
+  border-color: #cbd5e1;
+}
+
+.schedule-filter-icon {
+  color: #64748b;
+  margin-right: 8px;
+  flex-shrink: 0;
+}
+
+.schedule-filter-val-text {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #0f172a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  width: 100%;
+}
+
+.schedule-filter-hidden-input {
   position: absolute;
   inset: 0;
   opacity: 0;
@@ -108,172 +107,215 @@
   cursor: pointer;
 }
 
-.schedule-filter-pill-icon {
+.schedule-filter-select-field {
+  width: 100%;
+  background: transparent;
+  border: none;
+  outline: none;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #0f172a;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+  padding-right: 20px;
+}
+
+.schedule-filter-chevron {
   color: #64748b;
+  position: absolute;
+  right: 14px;
+  pointer-events: none;
   flex-shrink: 0;
 }
 
-/* 2. Setting Shift Table Card */
-.schedule-table-card {
-  background-color: #ffffff;
-  border-radius: 12px;
-  border: 1px solid #e2e8f0;
-  overflow: hidden;
+/* 2. Setting Shift Section */
+.schedule-setting-section {
+  margin-top: 2px;
+  margin-bottom: 6px;
   display: flex;
   flex-direction: column;
+  gap: 10px;
+}
+
+.schedule-setting-title {
+  font-size: 17px;
+  font-weight: 800;
+  color: #0f172a;
+  margin: 0;
+  letter-spacing: -0.2px;
+}
+
+.schedule-action-buttons-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.btn-sched-action-tunggal {
+  background-color: #2563eb;
+  color: #ffffff;
+  border: none;
+  border-radius: 10px;
+  padding: 11px 16px;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: center;
+  transition: background-color 0.15s ease, transform 0.1s ease;
+  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.25);
+}
+
+.btn-sched-action-tunggal:hover {
+  background-color: #1d4ed8;
+  transform: translateY(-1px);
+}
+
+.btn-sched-action-massal {
+  background-color: #eff6ff;
+  color: #2563eb;
+  border: none;
+  border-radius: 10px;
+  padding: 11px 16px;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: center;
+  transition: background-color 0.15s ease;
+}
+
+.btn-sched-action-massal:hover {
+  background-color: #dbeafe;
+}
+
+/* 3. Table Scroll Wrapper & Content */
+.schedule-table-scroll-wrapper {
   width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 6px;
+  scrollbar-width: thin;
+}
+
+.schedule-table-scroll-wrapper::-webkit-scrollbar {
+  height: 5px;
+}
+
+.schedule-table-scroll-wrapper::-webkit-scrollbar-thumb {
+  background-color: #cbd5e1;
+  border-radius: 4px;
+}
+
+.schedule-table-scroll-content {
+  min-width: 480px;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* Header Kolom Tabel: Baris Abu-Abu Membulat Sesuai Gambar */
+.schedule-table-header-row {
+  background-color: #f1f5f9;
+  border-radius: 9999px;
+  padding: 8px 16px;
+  display: grid;
+  grid-template-columns: 22% 38% 24% 16%;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: #475569;
+  margin-bottom: 4px;
+}
+
+.col-sched-tanggal {
+  padding-left: 6px;
+}
+
+.col-sched-status {
+  text-align: center;
+}
+
+/* Daftar Baris Jadwal */
+.schedule-table-rows-container {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+}
+
+.schedule-row-item-wrapper {
+  background-color: #ffffff;
+  border-radius: 12px;
+  border-bottom: 1px solid #f1f5f9;
+  transition: all 0.15s ease;
   box-sizing: border-box;
 }
 
-/* Banner Abu-Abu di Bagian Atas */
-.schedule-panel-banner {
-  background-color: #d8dee8;
-  padding: 8px 12px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
+.schedule-row-item-wrapper:hover {
+  background-color: #fafbfc;
 }
 
-.schedule-banner-title {
-  font-size: 13px;
-  font-weight: 700;
-  color: #1e293b;
+/* Kartu Biru saat Baris Dibuka Sesuai Desain Baru */
+.schedule-row-item-wrapper.is-expanded-card {
+  background-color: #f0f7ff;
+  border: 1.5px solid #bfdbfe;
+  border-radius: 16px;
+  padding: 12px 14px;
+  margin: 6px 0;
 }
 
-.schedule-banner-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-/* Tombol Jadwal Tunggal & Jadwal Massal Simetris */
-.btn-schedule-banner-pill {
-  background-color: #284b9f;
-  color: #ffffff;
-  border: 1px solid #1e293b;
-  border-radius: 6px;
-  padding: 4px 12px;
-  font-size: 11px;
-  font-weight: 600;
-  cursor: pointer;
-  text-align: center;
-  white-space: nowrap;
-  min-width: 92px;
-  transition: background-color 0.15s ease;
-}
-
-.btn-schedule-banner-pill:hover {
-  background-color: #1e3a8a;
-}
-
-/* Wrapper Tabel */
-.schedule-table-wrap {
-  width: 100%;
-  overflow-x: auto;
-  background-color: #ffffff;
-  -webkit-overflow-scrolling: touch;
-}
-
-.remake-schedule-table {
-  width: 100%;
-  border-collapse: collapse;
-  min-width: 320px;
-}
-
-.remake-schedule-table thead tr {
-  background-color: #284b9f;
-}
-
-.remake-schedule-table th {
-  padding: 9px 8px;
-  text-align: left;
-  font-size: 12px;
-  font-weight: 700;
-  color: #ffffff;
-}
-
-.th-sched-tanggal {
-  width: 28%;
-  padding-left: 10px;
-}
-
-.th-sched-nama {
-  width: 34%;
-}
-
-.th-sched-divisi {
-  width: 24%;
-}
-
-.th-sched-status {
-  width: 14%;
-  padding-right: 8px;
-}
-
-.schedule-row-group {
-  border-bottom: 1px solid #e2e8f0;
-}
-
-.schedule-row-td {
-  padding: 0;
-}
-
-.schedule-main-row {
+.schedule-row-main-line {
   display: grid;
-  grid-template-columns: 28% 34% 24% 14%;
+  grid-template-columns: 22% 38% 24% 16%;
   align-items: center;
-  padding: 9px 0;
+  padding: 12px 14px;
   cursor: pointer;
-  transition: background-color 0.15s ease;
 }
 
-.schedule-main-row:hover {
-  background-color: #f8fafc;
+.is-expanded-card .schedule-row-main-line {
+  padding: 2px 8px 10px;
 }
 
-.schedule-main-row.row-expanded {
-  background-color: #f8fafc;
-}
-
-/* Kolom 1: Tanggal dengan Indikator Circle */
+/* Kolom 1: Tanggal dengan Dot Indikator */
 .cell-sched-tanggal {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding-left: 10px;
+  gap: 8px;
+  overflow: hidden;
 }
 
-.btn-row-toggle {
+.btn-sched-dot-toggle {
   background: none;
   border: none;
   padding: 0;
+  margin: 0;
   cursor: pointer;
-  display: inline-flex;
+  display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
 }
 
 .sched-tanggal-text {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   color: #0f172a;
   white-space: nowrap;
 }
 
-/* Kolom 2: Nama Karyawan & NIK di Bawahnya */
+/* Kolom 2: Nama & NIK di Bawahnya */
 .cell-sched-nama {
   display: flex;
   flex-direction: column;
   gap: 1px;
   overflow: hidden;
-  padding-right: 4px;
+  padding-right: 6px;
 }
 
 .sched-nama-text {
-  font-size: 11.5px;
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 700;
   color: #0f172a;
   white-space: nowrap;
   overflow: hidden;
@@ -281,7 +323,7 @@
 }
 
 .sched-nik-text {
-  font-size: 9.5px;
+  font-size: 11px;
   font-weight: 500;
   color: #64748b;
   white-space: nowrap;
@@ -289,13 +331,13 @@
 
 /* Kolom 3: Divisi */
 .cell-sched-divisi {
-  font-size: 11px;
-  color: #334155;
+  font-size: 12px;
   font-weight: 500;
+  color: #334155;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  padding-right: 4px;
+  padding-right: 6px;
 }
 
 .sched-divisi-text {
@@ -304,145 +346,116 @@
   text-overflow: ellipsis;
 }
 
-/* Kolom 4: Status */
+/* Kolom 4: Status (Badge Pastel) */
 .cell-sched-status {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.sched-status-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px 12px;
+  border-radius: 9999px;
   font-size: 11px;
-  font-weight: 600;
-  color: #0f172a;
-  padding-right: 8px;
+  font-weight: 700;
+  min-width: 50px;
+  text-transform: capitalize;
 }
 
-.sched-status-text {
-  display: block;
+.badge-status-alpa {
+  background-color: #fee2e2;
+  color: #dc2626;
 }
 
-/* Accordion Detail Panel saat Baris Terbuka Sesuai Mockup */
-.schedule-accordion-panel {
-  background-color: #f8fafc;
-  padding: 8px 12px 10px 14px;
-  border-top: 1px dashed #cbd5e1;
+.badge-status-cuti {
+  background-color: #eff6ff;
+  color: #2563eb;
+}
+
+.badge-status-hadir {
+  background-color: #dcfce7;
+  color: #16a34a;
+}
+
+.badge-status-izin {
+  background-color: #fef9c3;
+  color: #ca8a04;
+}
+
+.badge-status-sakit {
+  background-color: #fef3c7;
+  color: #d97706;
+}
+
+.badge-status-telat {
+  background-color: #fef3c7;
+  color: #d97706;
+}
+
+.badge-status-belum {
+  background-color: #f1f5f9;
+  color: #64748b;
+}
+
+/* Detail Accordion saat Baris Dibuka Sesuai Desain Baru */
+.schedule-row-accordion-detail {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
+  padding: 4px 4px 4px 26px;
 }
 
-.schedule-accordion-row {
+.schedule-accordion-detail-row {
   display: flex;
   align-items: center;
   gap: 16px;
 }
 
 .schedule-accordion-label {
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
-  color: #1e293b;
+  color: #64748b;
   min-width: 45px;
 }
 
-.schedule-accordion-value {
-  font-size: 11.5px;
-  color: #334155;
-  font-weight: 500;
+.schedule-shift-val {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #0f172a;
 }
 
-.schedule-accordion-actions {
+.schedule-action-btn-wrap {
   display: flex;
   align-items: center;
 }
 
-.btn-schedule-action-delete {
-  background-color: #dc2626;
-  color: #ffffff;
+.btn-sched-delete-red {
+  background-color: #fee2e2;
+  color: #dc2626;
   border: none;
-  border-radius: 6px;
-  padding: 3px 18px;
-  font-size: 11px;
+  border-radius: 8px;
+  padding: 5px 18px;
+  font-size: 11.5px;
   font-weight: 700;
   cursor: pointer;
   transition: background-color 0.15s ease;
 }
 
-.btn-schedule-action-delete:hover {
-  background-color: #b91c1c;
+.btn-sched-delete-red:hover {
+  background-color: #fecaca;
 }
 
 .schedule-locked-text {
-  font-size: 11px;
+  font-size: 11.5px;
   color: #94a3b8;
   font-style: italic;
 }
 
-/* Paginasi Pill */
-.pagination-pill-container {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  align-self: center;
-  background-color: #d8dee8;
-  border-radius: 9999px;
-  padding: 4px 10px;
-  gap: 4px;
-  margin: 14px 0 10px;
-}
-
-.btn-pagination-nav {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: none;
-  border: none;
-  padding: 4px;
-  color: #64748b;
-  cursor: pointer;
-  border-radius: 50%;
-  transition: all 0.15s ease;
-}
-
-.btn-pagination-nav:hover:not(:disabled) {
-  color: #284b9f;
-  background-color: #cbd5e1;
-}
-
-.btn-pagination-nav:disabled {
-  opacity: 0.35;
-  cursor: not-allowed;
-}
-
-.pagination-numbers-list {
-  display: flex;
-  align-items: center;
-  gap: 3px;
-}
-
-.btn-pagination-page {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 22px;
-  height: 22px;
-  font-size: 11px;
-  font-weight: 600;
-  border: none;
-  background: none;
-  color: #ffffff;
-  border-radius: 50%;
-  cursor: pointer;
-  transition: all 0.15s ease;
-  padding: 0 4px;
-}
-
-.btn-pagination-page:hover:not(.active) {
-  background-color: rgba(255, 255, 255, 0.4);
-  color: #1e293b;
-}
-
-.btn-pagination-page.active {
-  background-color: #284b9f;
-  color: #ffffff;
-  font-weight: 700;
-}
-
-.table-empty-cell {
+.schedule-empty-box {
   text-align: center;
   padding: 28px 16px;
   color: #64748b;
@@ -450,20 +463,91 @@
 }
 
 /* ============================================================
-   Popup Modal (Jadwal Tunggal & Jadwal Massal)
+   Paginasi Melingkar (Circular Pagination)
+   ============================================================ */
+
+.circular-pagination-container {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 18px 0 6px;
+  width: 100%;
+}
+
+.btn-circular-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1px solid #e2e8f0;
+  background-color: #ffffff;
+  color: #475569;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.btn-circular-nav:hover:not(:disabled) {
+  border-color: #cbd5e1;
+  background-color: #f8fafc;
+  color: #0f172a;
+}
+
+.btn-circular-nav:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.pagination-numbers-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.btn-circular-page {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid #e2e8f0;
+  background-color: #ffffff;
+  color: #334155;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.btn-circular-page:hover:not(.active) {
+  border-color: #cbd5e1;
+  background-color: #f8fafc;
+  color: #0f172a;
+}
+
+.btn-circular-page.active {
+  background-color: #2563eb;
+  border-color: #2563eb;
+  color: #ffffff;
+}
+
+/* ============================================================
+   Modal Form (Jadwal Tunggal & Jadwal Massal)
    ============================================================ */
 
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(15, 23, 42, 0.45);
+  background-color: rgba(15, 23, 42, 0.4);
   backdrop-filter: blur(2px);
   display: flex;
-  justify-content: center;
   align-items: center;
-  z-index: 1000;
+  justify-content: center;
+  z-index: 999;
   padding: 16px;
-  box-sizing: border-box;
 }
 
 .modal-dialog-schedule {
@@ -477,8 +561,9 @@
 }
 
 .modal-schedule-header {
-  background-color: #3b82f6;
-  padding: 12px 18px;
+  background-color: #2563eb;
+  border-radius: 16px 16px 0 0;
+  padding: 14px 20px;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -486,7 +571,7 @@
 
 .modal-schedule-title {
   margin: 0;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 700;
   color: #ffffff;
 }
@@ -503,10 +588,12 @@
 }
 
 .modal-schedule-body {
-  padding: 18px 20px 14px 20px;
+  padding: 20px 22px 16px;
   display: flex;
   flex-direction: column;
   gap: 14px;
+  max-height: 75vh;
+  overflow-y: auto;
 }
 
 .form-group-field {
@@ -516,97 +603,78 @@
 }
 
 .field-label-schedule {
-  font-size: 12.5px;
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 700;
   color: #1e293b;
 }
 
-/* Input Rounded dengan Border Gelap Tipis */
 .field-input-rounded {
   width: 100%;
-  padding: 8px 14px;
-  border: 1.5px solid #1e293b;
+  padding: 9px 14px;
+  border: 1.5px solid #475569;
   border-radius: 8px;
   font-size: 13px;
   color: #0f172a;
   box-sizing: border-box;
   outline: none;
   transition: border-color 0.15s ease;
-  background-color: #ffffff;
 }
 
 .field-input-rounded:focus {
-  border-color: #3b82f6;
-  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.15);
+  border-color: #2563eb;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
 }
 
 .field-input-rounded.pr-icon {
   padding-right: 36px;
 }
 
-/* Wrappers untuk Input dengan Ikon di Sebelah Kanan */
 .schedule-input-search-wrap,
 .schedule-input-date-wrap,
 .schedule-input-select-wrap {
   position: relative;
+  width: 100%;
   display: flex;
   align-items: center;
-  width: 100%;
 }
 
 .schedule-field-icon {
   position: absolute;
   right: 12px;
   color: #64748b;
-  pointer-events: none;
 }
 
-.schedule-input-select-wrap select {
-  appearance: none;
-  -webkit-appearance: none;
-  cursor: pointer;
-}
-
-.schedule-input-date-wrap input::-webkit-calendar-picker-indicator {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-  cursor: pointer;
-}
-
-/* Autocomplete Suggestion List untuk Jadwal Tunggal */
 .schedule-autocomplete-list {
   position: absolute;
   top: 100%;
   left: 0;
   right: 0;
   background-color: #ffffff;
-  border: 1.5px solid #1e293b;
-  border-top: none;
-  border-radius: 0 0 8px 8px;
-  max-height: 160px;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 8px;
+  margin-top: 4px;
+  max-height: 180px;
   overflow-y: auto;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
   z-index: 50;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
 }
 
 .schedule-autocomplete-item {
   width: 100%;
-  text-align: left;
-  background: none;
-  border: none;
-  border-bottom: 1px solid #f1f5f9;
   padding: 8px 12px;
   display: flex;
   flex-direction: column;
+  gap: 2px;
+  border: none;
+  background: transparent;
   cursor: pointer;
-  transition: background-color 0.12s ease;
+  text-align: left;
+  border-bottom: 1px solid #f1f5f9;
+  transition: background-color 0.1s ease;
 }
 
 .schedule-autocomplete-item:hover {
-  background-color: #f1f5f9;
+  background-color: #eff6ff;
 }
 
 .autocomplete-name {
@@ -620,15 +688,12 @@
   color: #64748b;
 }
 
-/* Rentang Tanggal: Atas dan Bawah di Mobile (Simetris) */
 .schedule-date-range-col {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  width: 100%;
 }
 
-/* Checkbox Hanya Hari Kerja */
 .schedule-checkbox-label {
   display: flex;
   align-items: center;
@@ -638,40 +703,28 @@
 }
 
 .schedule-custom-checkbox {
-  width: 18px;
-  height: 18px;
+  width: 17px;
+  height: 17px;
   accent-color: #2563eb;
   cursor: pointer;
-  flex-shrink: 0;
 }
 
 .schedule-checkbox-text {
   font-size: 12.5px;
   font-weight: 600;
-  color: #0f172a;
+  color: #334155;
 }
 
-/* Daftar Karyawan Ber-Checkbox Akumulatif pada Jadwal Massal */
 .schedule-bulk-user-list {
-  max-height: 140px;
-  overflow-y: auto;
-  border: 1.5px solid #1e293b;
+  border: 1.5px solid #cbd5e1;
   border-radius: 8px;
-  background-color: #ffffff;
-  margin-top: 6px;
+  max-height: 180px;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
-  scrollbar-width: thin;
-  scrollbar-color: #cbd5e1 transparent;
-}
-
-.schedule-bulk-user-list::-webkit-scrollbar {
-  width: 4px;
-}
-
-.schedule-bulk-user-list::-webkit-scrollbar-thumb {
-  background-color: #cbd5e1;
-  border-radius: 4px;
+  padding: 4px;
+  gap: 2px;
+  background-color: #fafbfc;
 }
 
 .schedule-user-check-item {
@@ -679,13 +732,13 @@
   align-items: center;
   gap: 10px;
   padding: 7px 10px;
-  border-bottom: 1px solid #f1f5f9;
+  border-radius: 6px;
   cursor: pointer;
-  transition: background-color 0.12s ease;
+  transition: background-color 0.1s ease;
 }
 
 .schedule-user-check-item:hover {
-  background-color: #f8fafc;
+  background-color: #f1f5f9;
 }
 
 .schedule-user-check-item.selected {
@@ -695,74 +748,69 @@
 .schedule-user-info {
   display: flex;
   flex-direction: column;
-  overflow: hidden;
+  gap: 1px;
 }
 
 .schedule-user-name {
   font-size: 12px;
   font-weight: 600;
   color: #0f172a;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .schedule-user-sub {
-  font-size: 10px;
+  font-size: 10.5px;
   color: #64748b;
-  white-space: nowrap;
 }
 
 .schedule-user-empty {
   padding: 16px;
-  text-align: center;
   font-size: 12px;
   color: #94a3b8;
+  text-align: center;
 }
 
-/* Footer Modal */
 .modal-schedule-footer {
   background-color: #e2e8f0;
   border-radius: 0 0 16px 16px;
-  padding: 12px 20px;
+  padding: 14px 22px;
   display: flex;
   justify-content: center;
   align-items: center;
-  gap: 12px;
+  gap: 16px;
 }
 
 .btn-modal-batal {
-  padding: 6px 24px;
+  padding: 8px 26px;
   background-color: #ffffff;
-  border: 1.5px solid #000000;
-  color: #000000;
+  border: 1.5px solid #0f172a;
+  color: #0f172a;
   border-radius: 9999px;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 700;
   cursor: pointer;
-  min-width: 85px;
+  min-width: 90px;
   transition: background-color 0.15s ease;
 }
 
 .btn-modal-batal:hover {
-  background-color: #f1f5f9;
+  background-color: #f8fafc;
 }
 
 .btn-modal-simpan {
-  padding: 6px 24px;
-  background-color: #3b82f6;
+  padding: 8px 26px;
+  background-color: #2563eb;
   border: none;
   color: #ffffff;
   border-radius: 9999px;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 700;
   cursor: pointer;
-  min-width: 85px;
+  min-width: 90px;
   transition: background-color 0.15s ease;
 }
 
 .btn-modal-simpan:hover {
-  background-color: #2563eb;
+  background-color: #1d4ed8;
 }
 
 /* ============================================================
@@ -770,69 +818,66 @@
    ============================================================ */
 @media (min-width: 768px) {
   .schedule-main-card {
-    padding: 24px;
-  }
-
-  .schedule-header-title {
-    font-size: 20px;
-  }
-
-  .schedule-filter-box {
-    flex-direction: row;
-    align-items: center;
+    padding: 24px 28px;
     gap: 16px;
   }
 
-  .schedule-filter-pill-wrap {
-    max-width: 240px;
+  .schedule-header-title {
+    font-size: 22px;
   }
 
-  .schedule-panel-banner {
-    padding: 10px 16px;
+  .schedule-filters-grid {
+    grid-template-columns: 240px 240px;
   }
 
-  .schedule-banner-title {
-    font-size: 15px;
+  .schedule-action-buttons-grid {
+    grid-template-columns: 180px 180px;
   }
 
-  .btn-schedule-banner-pill {
-    padding: 6px 16px;
-    font-size: 12px;
+  .schedule-table-scroll-wrapper {
+    overflow-x: visible;
+    padding-bottom: 0;
   }
 
-  .th-sched-tanggal {
-    width: 25%;
+  .schedule-table-scroll-content {
+    min-width: 0;
+    width: 100%;
   }
 
-  .th-sched-nama {
-    width: 35%;
+  .schedule-table-header-row {
+    padding: 10px 20px;
+    font-size: 13px;
+    grid-template-columns: 20% 40% 25% 15%;
+    margin-bottom: 6px;
   }
 
-  .th-sched-divisi {
-    width: 25%;
-  }
-
-  .th-sched-status {
-    width: 15%;
-  }
-
-  .schedule-main-row {
-    grid-template-columns: 25% 35% 25% 15%;
-    padding: 10px 0;
-  }
-
-  .sched-tanggal-text,
-  .sched-divisi-text,
-  .sched-status-text {
-    font-size: 12.5px;
+  .schedule-row-main-line {
+    grid-template-columns: 20% 40% 25% 15%;
+    padding: 14px 18px;
   }
 
   .sched-nama-text {
+    font-size: 13.5px;
+  }
+
+  .sched-tanggal-text,
+  .sched-divisi-text {
     font-size: 13px;
   }
 
-  .sched-nik-text {
-    font-size: 11px;
+  .sched-status-badge {
+    font-size: 12px;
+    padding: 4px 14px;
+  }
+
+  .schedule-row-accordion-detail {
+    padding: 8px 12px 6px 32px;
+    gap: 12px;
+  }
+
+  .btn-sched-delete-red {
+    padding: 6px 22px;
+    font-size: 12px;
   }
 
   .modal-dialog-schedule {

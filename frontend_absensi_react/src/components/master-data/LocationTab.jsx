@@ -1,8 +1,8 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import adminApi from '../../api/admin';
 import {
-  IconCircleBlue,
-  IconCircleRedDown,
+  IconDotBlue,
+  IconDotRed,
   IconClose,
   IconChevronDoubleLeft,
   IconChevronLeft,
@@ -150,149 +150,152 @@ export const LocationTab = () => {
         </div>
       )}
 
-      {/* Banner Abu-Abu Sesuai master_data_kantor_remake_1.png */}
-      <div className="kantor-panel-banner">
-        <span className="kantor-banner-title">Daftar Kantor</span>
+      {/* Header Panel: Judul "Daftar Kantor" & Tombol Biru "Tambah Kantor" */}
+      <div className="kantor-card-header">
+        <h2 className="kantor-card-title">Daftar Kantor</h2>
         <button
           type="button"
-          className="btn-tambah-kantor-pill"
+          className="btn-tambah-kantor-modern"
           onClick={() => openModal()}
         >
           Tambah Kantor
         </button>
       </div>
 
-      {/* Tabel 3 Kolom: Kantor, Radius Valid, Status */}
-      <div className="kantor-table-wrapper">
-        <table className="remake-kantor-table">
-          <thead>
-            <tr>
-              <th className="th-kantor-nama">Kantor</th>
-              <th className="th-kantor-radius">Radius Valid</th>
-              <th className="th-kantor-status">Status</th>
-            </tr>
-          </thead>
-          <tbody>
+      {/* Kontainer Tabel dengan Dukungan Scroll Horizontal di Mobile */}
+      <div className="kantor-table-scroll-wrapper">
+        <div className="kantor-table-scroll-content">
+          {/* Header Kolom Tabel Berbentuk Baris Abu-Abu Membulat */}
+          <div className="kantor-table-header-pill">
+            <div className="col-kantor-nama">Kantor</div>
+            <div className="col-kantor-radius">Radius Valid</div>
+            <div className="col-kantor-status">Status</div>
+          </div>
+
+          {/* Daftar Baris Lokasi Kantor */}
+          <div className="kantor-table-rows-container">
             {loading ? (
-              <tr>
-                <td colSpan={3} className="table-empty-cell">
-                  Memuat data lokasi kantor...
-                </td>
-              </tr>
+              <div className="kantor-empty-box">Memuat data lokasi kantor...</div>
             ) : displayedLocations.length === 0 ? (
-              <tr>
-                <td colSpan={3} className="table-empty-cell">
-                  Belum ada data lokasi kantor.
-                </td>
-              </tr>
+              <div className="kantor-empty-box">Belum ada data lokasi kantor.</div>
             ) : (
               displayedLocations.map((loc) => {
                 const isExpanded = expandedRowId === loc.id;
 
                 return (
-                  <tr key={loc.id} className="kantor-row-group">
-                    <td colSpan={3} className="kantor-row-td">
-                      <div
-                        className={`kantor-main-row ${isExpanded ? 'row-expanded' : ''}`}
-                        onClick={() => toggleRowAccordion(loc.id)}
-                      >
-                        {/* Kolom 1: Kantor dengan Indikator Circle */}
-                        <div className="cell-kantor-nama">
-                          <button
-                            type="button"
-                            className="btn-row-toggle"
-                            aria-label="Toggle aksi kantor"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              toggleRowAccordion(loc.id);
-                            }}
-                          >
-                            {isExpanded ? (
-                              <IconCircleRedDown size={16} />
-                            ) : (
-                              <IconCircleBlue size={16} />
-                            )}
-                          </button>
-                          <span className="kantor-nama-text">{loc.name}</span>
-                        </div>
+                  <div
+                    key={loc.id}
+                    className={`kantor-row-item-wrapper ${
+                      isExpanded ? 'is-expanded-card' : ''
+                    }`}
+                  >
+                    {/* Baris Utama Kantor */}
+                    <div
+                      className="kantor-row-main-line"
+                      onClick={() => toggleRowAccordion(loc.id)}
+                    >
+                      {/* Kolom 1: Kantor dengan Dot Indikator Dropdown */}
+                      <div className="cell-kantor-nama">
+                        <button
+                          type="button"
+                          className="btn-kantor-dot-toggle"
+                          aria-label="Toggle aksi kantor"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            toggleRowAccordion(loc.id);
+                          }}
+                        >
+                          {isExpanded ? (
+                            <IconDotRed size={18} />
+                          ) : (
+                            <IconDotBlue size={18} />
+                          )}
+                        </button>
+                        <strong className="kantor-nama-text">{loc.name}</strong>
+                      </div>
 
-                        {/* Kolom 2: Radius Valid */}
-                        <div className="cell-kantor-radius">
-                          <span className="kantor-radius-text">
-                            {loc.radius_m} meter
+                      {/* Kolom 2: Radius Valid */}
+                      <div className="cell-kantor-radius">
+                        <span className="kantor-radius-text">
+                          {loc.radius_m} meter
+                        </span>
+                      </div>
+
+                      {/* Kolom 3: Status */}
+                      <div className="cell-kantor-status">
+                        {isExpanded ? (
+                          <span className="kantor-status-text-expanded">
+                            {loc.is_active ? 'Aktif' : 'Nonaktif'}
                           </span>
-                        </div>
-
-                        {/* Kolom 3: Status (Hijau Aktif / Merah Nonaktif) */}
-                        <div className="cell-kantor-status">
+                        ) : (
                           <span
-                            className={`badge-status-pill ${
-                              loc.is_active ? 'status-aktif' : 'status-nonaktif'
+                            className={`kantor-status-badge ${
+                              loc.is_active ? 'badge-aktif' : 'badge-nonaktif'
                             }`}
                           >
                             {loc.is_active ? 'Aktif' : 'Nonaktif'}
                           </span>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Accordion Detail Kantor (Aksi, Latitude, Longitude) saat Baris Dibuka */}
+                    {isExpanded && (
+                      <div className="kantor-row-accordion-detail">
+                        {/* Baris 1: Aksi */}
+                        <div className="kantor-accordion-detail-row">
+                          <span className="kantor-accordion-label">Aksi</span>
+                          <div className="kantor-action-btn-group">
+                            <button
+                              type="button"
+                              className="btn-kantor-edit-blue"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                openModal(loc);
+                              }}
+                            >
+                              Edit
+                            </button>
+                            <button
+                              type="button"
+                              className="btn-kantor-delete-red"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleDelete(loc.id, loc.name);
+                              }}
+                            >
+                              Hapus
+                            </button>
+                          </div>
+                        </div>
+
+                        {/* Baris 2: Latitude */}
+                        <div className="kantor-accordion-detail-row">
+                          <span className="kantor-accordion-label">Latitude</span>
+                          <strong className="kantor-coord-val">{loc.latitude}</strong>
+                        </div>
+
+                        {/* Baris 3: Longitude */}
+                        <div className="kantor-accordion-detail-row">
+                          <span className="kantor-accordion-label">Longitude</span>
+                          <strong className="kantor-coord-val">{loc.longitude}</strong>
                         </div>
                       </div>
-
-                      {/* Accordion Aksi saat Baris di-klik Sesuai master_data_kantor_remake_1.png */}
-                      {isExpanded && (
-                        <div className="kantor-accordion-panel">
-                          {/* Baris 1: Aksi */}
-                          <div className="kantor-accordion-row">
-                            <span className="kantor-accordion-label">Aksi</span>
-                            <div className="kantor-accordion-buttons">
-                              <button
-                                type="button"
-                                className="btn-divisi-action-edit"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  openModal(loc);
-                                }}
-                              >
-                                Edit
-                              </button>
-                              <button
-                                type="button"
-                                className="btn-divisi-action-delete"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleDelete(loc.id, loc.name);
-                                }}
-                              >
-                                Hapus
-                              </button>
-                            </div>
-                          </div>
-
-                          {/* Baris 2: Latitude */}
-                          <div className="kantor-accordion-row">
-                            <span className="kantor-accordion-label">Latitude</span>
-                            <span className="kantor-accordion-val">{loc.latitude}</span>
-                          </div>
-
-                          {/* Baris 3: Longitude */}
-                          <div className="kantor-accordion-row">
-                            <span className="kantor-accordion-label">Longitude</span>
-                            <span className="kantor-accordion-val">{loc.longitude}</span>
-                          </div>
-                        </div>
-                      )}
-                    </td>
-                  </tr>
+                    )}
+                  </div>
                 );
               })
             )}
-          </tbody>
-        </table>
+          </div>
+        </div>
       </div>
 
-      {/* Paginasi 10 Baris per Halaman */}
-      {locations.length > 0 && (
-        <div className="pagination-pill-container">
+      {/* Paginasi Bulat / Circular Sesuai Mockup Baru */}
+      {totalPages > 1 && (
+        <div className="circular-pagination-container">
           <button
             type="button"
-            className="btn-pagination-nav"
+            className="btn-circular-nav"
             disabled={currentPage === 1}
             onClick={() => setCurrentPage(1)}
             aria-label="Halaman pertama"
@@ -302,7 +305,7 @@ export const LocationTab = () => {
 
           <button
             type="button"
-            className="btn-pagination-nav"
+            className="btn-circular-nav"
             disabled={currentPage === 1}
             onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
             aria-label="Halaman sebelumnya"
@@ -310,12 +313,12 @@ export const LocationTab = () => {
             <IconChevronLeft size={13} />
           </button>
 
-          <div className="pagination-numbers-list">
+          <div className="pagination-numbers-wrap">
             {pageNumbers.map((num) => (
               <button
                 key={num}
                 type="button"
-                className={`btn-pagination-page ${
+                className={`btn-circular-page ${
                   currentPage === num ? 'active' : ''
                 }`}
                 onClick={() => setCurrentPage(num)}
@@ -327,7 +330,7 @@ export const LocationTab = () => {
 
           <button
             type="button"
-            className="btn-pagination-nav"
+            className="btn-circular-nav"
             disabled={currentPage === totalPages}
             onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
             aria-label="Halaman berikutnya"
@@ -337,7 +340,7 @@ export const LocationTab = () => {
 
           <button
             type="button"
-            className="btn-pagination-nav"
+            className="btn-circular-nav"
             disabled={currentPage === totalPages}
             onClick={() => setCurrentPage(totalPages)}
             aria-label="Halaman terakhir"
@@ -347,24 +350,25 @@ export const LocationTab = () => {
         </div>
       )}
 
-      {/* Modal Popup Form Tambah/Edit Lokasi Kantor Sesuai tambah_kantor_remake.png */}
+      {/* Modal Popup Form Tambah/Edit Lokasi Kantor */}
       {isModalOpen && (
         <div className="modal-backdrop" onClick={closeModal}>
           <div
             className="modal-dialog-divisi"
             onClick={(e) => e.stopPropagation()}
           >
+            {/* Header Modal Banner Biru */}
             <div className="modal-divisi-header">
-              <h4 className="modal-divisi-title">
+              <h3 className="modal-divisi-title">
                 {editingItem ? 'Edit Lokasi Kantor' : 'Tambah Kantor Baru'}
-              </h4>
+              </h3>
               <button
                 type="button"
                 className="btn-modal-close"
                 onClick={closeModal}
                 aria-label="Tutup form"
               >
-                <IconClose size={16} color="#ffffff" />
+                <IconClose size={18} color="#ffffff" />
               </button>
             </div>
 
@@ -379,7 +383,7 @@ export const LocationTab = () => {
                     onChange={(e) =>
                       setFormData({ ...formData, name: e.target.value })
                     }
-                    placeholder="Contoh: 01, IT"
+                    placeholder="Contoh: Kantor Pusat"
                     required
                   />
                 </div>

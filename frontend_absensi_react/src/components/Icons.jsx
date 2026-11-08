@@ -506,4 +506,11 @@ export const IconDotBlue = ({ size = 18, className = '' }) => (
   </svg>
 );
 
+export const IconDotRed = ({ size = 18, className = '' }) => (
+  <svg width={size} height={size} viewBox="0 0 18 18" fill="none" className={className}>
+    <circle cx="9" cy="9" r="8" fill="#e11d48" />
+    <circle cx="9" cy="9" r="3.2" fill="#ffffff" />
+  </svg>
+);
+
 

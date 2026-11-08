@@ -1,8 +1,8 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import adminApi from '../../api/admin';
 import {
-  IconCircleBlue,
-  IconCircleRedDown,
+  IconDotBlue,
+  IconDotRed,
   IconClose,
   IconChevronDown,
   IconShift,
@@ -161,43 +161,36 @@ export const ShiftTab = () => {
         </div>
       )}
 
-      {/* Banner Abu-Abu Sesuai master_data_shift_remake.png */}
-      <div className="shift-panel-banner">
-        <span className="shift-banner-title">Daftar Shift</span>
+      {/* Header Panel: Judul "Daftar Shift" & Tombol Biru "Tambah Shift" */}
+      <div className="shift-card-header">
+        <h2 className="shift-card-title">Daftar Shift</h2>
         <button
           type="button"
-          className="btn-tambah-shift-pill"
+          className="btn-tambah-shift-modern"
           onClick={() => openModal()}
         >
           Tambah Shift
         </button>
       </div>
 
-      {/* Tabel 5 Kolom: Shift, Mulai, Selesai, Toleransi, Status */}
-      <div className="shift-table-wrapper">
-        <table className="remake-shift-table">
-          <thead>
-            <tr>
-              <th className="th-shift-nama">Shift</th>
-              <th className="th-shift-mulai">Mulai</th>
-              <th className="th-shift-selesai">Selesai</th>
-              <th className="th-shift-toleransi">Toleransi</th>
-              <th className="th-shift-status">Status</th>
-            </tr>
-          </thead>
-          <tbody>
+      {/* Kontainer Tabel dengan Dukungan Scroll Horizontal di Mobile */}
+      <div className="shift-table-scroll-wrapper">
+        <div className="shift-table-scroll-content">
+          {/* Header Kolom Tabel Berbentuk Baris Abu-Abu Membulat */}
+          <div className="shift-table-header-pill">
+            <div className="col-shift-nama">Shift</div>
+            <div className="col-shift-mulai">Mulai</div>
+            <div className="col-shift-selesai">Selesai</div>
+            <div className="col-shift-toleransi">Toleransi</div>
+            <div className="col-shift-status">Status</div>
+          </div>
+
+          {/* Daftar Baris Shift Kerja */}
+          <div className="shift-table-rows-container">
             {loading ? (
-              <tr>
-                <td colSpan={5} className="table-empty-cell">
-                  Memuat data shift...
-                </td>
-              </tr>
+              <div className="shift-empty-box">Memuat data shift...</div>
             ) : displayedShifts.length === 0 ? (
-              <tr>
-                <td colSpan={5} className="table-empty-cell">
-                  Belum ada data shift.
-                </td>
-              </tr>
+              <div className="shift-empty-box">Belum ada data shift.</div>
             ) : (
               displayedShifts.map((s) => {
                 const isExpanded = expandedRowId === s.id;
@@ -205,110 +198,118 @@ export const ShiftTab = () => {
                 const displayName = s.name.replace(/^Shift\s+/i, '');
 
                 return (
-                  <tr key={s.id} className="shift-row-group">
-                    <td colSpan={5} className="shift-row-td">
-                      <div
-                        className={`shift-main-row ${isExpanded ? 'row-expanded' : ''}`}
-                        onClick={() => toggleRowAccordion(s.id)}
-                      >
-                        {/* Kolom 1: Shift dengan Indikator Circle */}
-                        <div className="cell-shift-nama">
-                          <button
-                            type="button"
-                            className="btn-row-toggle"
-                            aria-label="Toggle aksi shift"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              toggleRowAccordion(s.id);
-                            }}
-                          >
-                            {isExpanded ? (
-                              <IconCircleRedDown size={16} />
-                            ) : (
-                              <IconCircleBlue size={16} />
-                            )}
-                          </button>
-                          <span className="shift-nama-text">{displayName}</span>
-                        </div>
+                  <div
+                    key={s.id}
+                    className={`shift-row-item-wrapper ${
+                      isExpanded ? 'is-expanded-card' : ''
+                    }`}
+                  >
+                    {/* Baris Utama Shift */}
+                    <div
+                      className="shift-row-main-line"
+                      onClick={() => toggleRowAccordion(s.id)}
+                    >
+                      {/* Kolom 1: Shift dengan Dot Indikator Dropdown */}
+                      <div className="cell-shift-nama">
+                        <button
+                          type="button"
+                          className="btn-shift-dot-toggle"
+                          aria-label="Toggle aksi shift"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            toggleRowAccordion(s.id);
+                          }}
+                        >
+                          {isExpanded ? (
+                            <IconDotRed size={18} />
+                          ) : (
+                            <IconDotBlue size={18} />
+                          )}
+                        </button>
+                        <strong className="shift-nama-text">{displayName}</strong>
+                      </div>
 
-                        {/* Kolom 2: Mulai */}
-                        <div className="cell-shift-mulai">
-                          <span className="shift-time-text">
-                            {s.start_time?.slice(0, 5)} WIB
+                      {/* Kolom 2: Mulai */}
+                      <div className="cell-shift-mulai">
+                        <span className="shift-time-text">
+                          {s.start_time?.slice(0, 5)} WIB
+                        </span>
+                      </div>
+
+                      {/* Kolom 3: Selesai */}
+                      <div className="cell-shift-selesai">
+                        <span className="shift-time-text">
+                          {s.end_time?.slice(0, 5)} WIB
+                        </span>
+                      </div>
+
+                      {/* Kolom 4: Toleransi */}
+                      <div className="cell-shift-toleransi">
+                        <span className="shift-toleransi-text">
+                          {s.late_tolerance_min ?? 15} menit
+                        </span>
+                      </div>
+
+                      {/* Kolom 5: Status */}
+                      <div className="cell-shift-status">
+                        {isExpanded ? (
+                          <span className="shift-status-text-expanded">
+                            {s.is_active ? 'Aktif' : 'Nonaktif'}
                           </span>
-                        </div>
-
-                        {/* Kolom 3: Selesai */}
-                        <div className="cell-shift-selesai">
-                          <span className="shift-time-text">
-                            {s.end_time?.slice(0, 5)} WIB
-                          </span>
-                        </div>
-
-                        {/* Kolom 4: Toleransi */}
-                        <div className="cell-shift-toleransi">
-                          <span className="shift-toleransi-text">
-                            {s.late_tolerance_min ?? 15} menit
-                          </span>
-                        </div>
-
-                        {/* Kolom 5: Status (Hijau Aktif / Merah Nonaktif) */}
-                        <div className="cell-shift-status">
+                        ) : (
                           <span
-                            className={`badge-status-pill ${
-                              s.is_active ? 'status-aktif' : 'status-nonaktif'
+                            className={`shift-status-badge ${
+                              s.is_active ? 'badge-aktif' : 'badge-nonaktif'
                             }`}
                           >
                             {s.is_active ? 'Aktif' : 'Nonaktif'}
                           </span>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Accordion Detail Shift (Aksi: Edit, Hapus) saat Baris Dibuka */}
+                    {isExpanded && (
+                      <div className="shift-row-accordion-detail">
+                        <span className="shift-accordion-label">Aksi</span>
+                        <div className="shift-action-btn-group">
+                          <button
+                            type="button"
+                            className="btn-shift-edit-blue"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              openModal(s);
+                            }}
+                          >
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            className="btn-shift-delete-red"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleDelete(s.id, s.name);
+                            }}
+                          >
+                            Hapus
+                          </button>
                         </div>
                       </div>
-
-                      {/* Accordion Aksi saat Baris di-klik Sesuai master_data_shift_remake.png */}
-                      {isExpanded && (
-                        <div className="shift-accordion-panel">
-                          <div className="shift-accordion-row">
-                            <span className="shift-accordion-label">Aksi</span>
-                            <div className="shift-accordion-buttons">
-                              <button
-                                type="button"
-                                className="btn-divisi-action-edit"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  openModal(s);
-                                }}
-                              >
-                                Edit
-                              </button>
-                              <button
-                                type="button"
-                                className="btn-divisi-action-delete"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleDelete(s.id, s.name);
-                                }}
-                              >
-                                Hapus
-                              </button>
-                            </div>
-                          </div>
-                        </div>
-                      )}
-                    </td>
-                  </tr>
+                    )}
+                  </div>
                 );
               })
             )}
-          </tbody>
-        </table>
+          </div>
+        </div>
       </div>
 
-      {/* Paginasi 10 Baris per Halaman */}
-      {shifts.length > 0 && (
-        <div className="pagination-pill-container">
+      {/* Paginasi Bulat / Circular Sesuai Mockup Baru */}
+      {totalPages > 1 && (
+        <div className="circular-pagination-container">
           <button
             type="button"
-            className="btn-pagination-nav"
+            className="btn-circular-nav"
             disabled={currentPage === 1}
             onClick={() => setCurrentPage(1)}
             aria-label="Halaman pertama"
@@ -318,7 +319,7 @@ export const ShiftTab = () => {
 
           <button
             type="button"
-            className="btn-pagination-nav"
+            className="btn-circular-nav"
             disabled={currentPage === 1}
             onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
             aria-label="Halaman sebelumnya"
@@ -326,12 +327,12 @@ export const ShiftTab = () => {
             <IconChevronLeft size={13} />
           </button>
 
-          <div className="pagination-numbers-list">
+          <div className="pagination-numbers-wrap">
             {pageNumbers.map((num) => (
               <button
                 key={num}
                 type="button"
-                className={`btn-pagination-page ${
+                className={`btn-circular-page ${
                   currentPage === num ? 'active' : ''
                 }`}
                 onClick={() => setCurrentPage(num)}
@@ -343,7 +344,7 @@ export const ShiftTab = () => {
 
           <button
             type="button"
-            className="btn-pagination-nav"
+            className="btn-circular-nav"
             disabled={currentPage === totalPages}
             onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
             aria-label="Halaman berikutnya"
@@ -353,7 +354,7 @@ export const ShiftTab = () => {
 
           <button
             type="button"
-            className="btn-pagination-nav"
+            className="btn-circular-nav"
             disabled={currentPage === totalPages}
             onClick={() => setCurrentPage(totalPages)}
             aria-label="Halaman terakhir"
@@ -363,24 +364,25 @@ export const ShiftTab = () => {
         </div>
       )}
 
-      {/* Modal Popup Form Tambah/Edit Shift Sesuai create-edit_shift_remake.png */}
+      {/* Modal Popup Form Tambah/Edit Shift */}
       {isModalOpen && (
         <div className="modal-backdrop" onClick={closeModal}>
           <div
             className="modal-dialog-divisi"
             onClick={(e) => e.stopPropagation()}
           >
+            {/* Header Modal Banner Biru */}
             <div className="modal-divisi-header">
-              <h4 className="modal-divisi-title">
+              <h3 className="modal-divisi-title">
                 {editingItem ? 'Edit Shift' : 'Tambah Shift Baru'}
-              </h4>
+              </h3>
               <button
                 type="button"
                 className="btn-modal-close"
                 onClick={closeModal}
                 aria-label="Tutup form"
               >
-                <IconClose size={16} color="#ffffff" />
+                <IconClose size={18} color="#ffffff" />
               </button>
             </div>
 

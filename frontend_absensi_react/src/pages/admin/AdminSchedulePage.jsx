@@ -5,8 +5,8 @@ import {
   IconCalendarPicker,
   IconChevronDown,
   IconSearch,
-  IconCircleBlue,
-  IconCircleRedDown,
+  IconDotBlue,
+  IconDotRed,
   IconChevronDoubleLeft,
   IconChevronLeft,
   IconChevronRight,
@@ -149,6 +149,19 @@ export const AdminSchedulePage = () => {
       return s.charAt(0).toUpperCase() + s.slice(1);
     }
     return 'Belum Absen';
+  };
+
+  // Status Badge Class
+  const getStatusBadgeClass = (sc) => {
+    if (!sc.attendance?.status) return 'badge-status-belum';
+    const s = sc.attendance.status.toLowerCase();
+    if (s.includes('hadir') || s.includes('tepat')) return 'badge-status-hadir';
+    if (s.includes('alpa') || s.includes('mangkir')) return 'badge-status-alpa';
+    if (s.includes('cuti')) return 'badge-status-cuti';
+    if (s.includes('izin')) return 'badge-status-izin';
+    if (s.includes('sakit')) return 'badge-status-sakit';
+    if (s.includes('telat') || s.includes('lambat')) return 'badge-status-telat';
+    return 'badge-status-hadir';
   };
 
   // Toggle Accordion Baris
@@ -303,7 +316,7 @@ export const AdminSchedulePage = () => {
   return (
     <AppLayout>
       <div className="schedule-main-card">
-        {/* Judul Halaman Sesuai penjadwalan_shift_remake_1.png */}
+        {/* Judul Halaman Sesuai Penjadwalan shift baru.png */}
         <h1 className="schedule-header-title">Penjadwalan Shift</h1>
 
         {feedback.message && (
@@ -319,30 +332,30 @@ export const AdminSchedulePage = () => {
           </div>
         )}
 
-        {/* 1. Filter Box: Hanya Bulan (dengan icon kalender) dan Divisi (dengan dropdown) */}
-        <div className="schedule-filter-box">
-          {/* Button Bulan dengan Icon Kalender */}
-          <div className="schedule-filter-pill-wrap">
-            <span className="schedule-filter-pill-text">
+        {/* 1. Filter Grid: 2 Kotak Bersebelahan (Bulan & Divisi) */}
+        <div className="schedule-filters-grid">
+          {/* Filter Bulan dengan Icon Kalender di Kiri */}
+          <div className="schedule-filter-input-box">
+            <IconCalendarPicker
+              size={18}
+              className="schedule-filter-icon pointer-events-none"
+            />
+            <span className="schedule-filter-val-text">
               {formatMonthDisplay(selectedMonth)}
             </span>
-            <IconCalendarPicker
-              size={16}
-              className="schedule-filter-pill-icon pointer-events-none"
-            />
             <input
               type="month"
-              className="schedule-filter-native-input"
+              className="schedule-filter-hidden-input"
               value={selectedMonth}
               onChange={(e) => setSelectedMonth(e.target.value)}
               aria-label="Filter Bulan"
             />
           </div>
 
-          {/* Button Divisi dengan Dropdown */}
-          <div className="schedule-filter-pill-wrap">
+          {/* Filter Divisi dengan Dropdown Chevron di Kanan */}
+          <div className="schedule-filter-input-box">
             <select
-              className="schedule-filter-pill-select"
+              className="schedule-filter-select-field"
               value={selectedDivision}
               onChange={(e) => setSelectedDivision(e.target.value)}
               aria-label="Filter Divisi"
@@ -355,231 +368,225 @@ export const AdminSchedulePage = () => {
               ))}
             </select>
             <IconChevronDown
-              size={14}
-              className="schedule-filter-pill-icon pointer-events-none"
+              size={16}
+              className="schedule-filter-chevron pointer-events-none"
             />
           </div>
         </div>
 
-        {/* 2. Setting Shift Panel */}
-        <div className="schedule-table-card">
-          {/* Top Banner: Judul & 2 Tombol Bersebelahan Simetris */}
-          <div className="schedule-panel-banner">
-            <span className="schedule-banner-title">Setting Shift</span>
-            <div className="schedule-banner-actions">
-              <button
-                type="button"
-                className="btn-schedule-banner-pill"
-                onClick={openSingleModal}
-              >
-                Jadwal Tunggal
-              </button>
-              <button
-                type="button"
-                className="btn-schedule-banner-pill"
-                onClick={openBulkModal}
-              >
-                Jadwal Massal
-              </button>
-            </div>
+        {/* 2. Setting Shift Section */}
+        <div className="schedule-setting-section">
+          <h2 className="schedule-setting-title">Setting Shift</h2>
+          <div className="schedule-action-buttons-grid">
+            <button
+              type="button"
+              className="btn-sched-action-tunggal"
+              onClick={openSingleModal}
+            >
+              Jadwal Tunggal
+            </button>
+            <button
+              type="button"
+              className="btn-sched-action-massal"
+              onClick={openBulkModal}
+            >
+              Jadwal Massal
+            </button>
           </div>
-
-          {/* Tabel 4 Kolom: Tanggal, Nama, Divisi, Status */}
-          <div className="schedule-table-wrap">
-            <table className="remake-schedule-table">
-              <thead>
-                <tr>
-                  <th className="th-sched-tanggal">Tanggal</th>
-                  <th className="th-sched-nama">Nama</th>
-                  <th className="th-sched-divisi">Divisi</th>
-                  <th className="th-sched-status">Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {loading ? (
-                  <tr>
-                    <td colSpan={4} className="table-empty-cell">
-                      Memuat data jadwal shift...
-                    </td>
-                  </tr>
-                ) : displayedSchedules.length === 0 ? (
-                  <tr>
-                    <td colSpan={4} className="table-empty-cell">
-                      Tidak ada jadwal shift pada filter bulan ini.
-                    </td>
-                  </tr>
-                ) : (
-                  displayedSchedules.map((sc) => {
-                    const isExpanded = expandedRowId === sc.id;
-                    return (
-                      <tr key={sc.id} className="schedule-row-group">
-                        <td colSpan={4} className="schedule-row-td">
-                          {/* Baris Utama */}
-                          <div
-                            className={`schedule-main-row ${
-                              isExpanded ? 'row-expanded' : ''
-                            }`}
-                            onClick={() => toggleRowAccordion(sc.id)}
-                          >
-                            {/* Kolom 1: Tanggal dengan Indikator Circle */}
-                            <div className="cell-sched-tanggal">
-                              <button
-                                type="button"
-                                className="btn-row-toggle"
-                                aria-label="Toggle accordion jadwal"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  toggleRowAccordion(sc.id);
-                                }}
-                              >
-                                {isExpanded ? (
-                                  <IconCircleRedDown size={16} />
-                                ) : (
-                                  <IconCircleBlue size={16} />
-                                )}
-                              </button>
-                              <span className="sched-tanggal-text">
-                                {formatScheduleDate(sc.date)}
-                              </span>
-                            </div>
-
-                            {/* Kolom 2: Nama & NIK di Bawahnya */}
-                            <div className="cell-sched-nama">
-                              <span className="sched-nama-text">
-                                {sc.user?.name || '-'}
-                              </span>
-                              <span className="sched-nik-text">
-                                {sc.user?.employee_id || '-'}
-                              </span>
-                            </div>
-
-                            {/* Kolom 3: Divisi */}
-                            <div className="cell-sched-divisi">
-                              <span className="sched-divisi-text">
-                                {sc.user?.division?.name || '-'}
-                              </span>
-                            </div>
-
-                            {/* Kolom 4: Status */}
-                            <div className="cell-sched-status">
-                              <span className="sched-status-text">
-                                {getStatusDisplay(sc)}
-                              </span>
-                            </div>
-                          </div>
-
-                          {/* Accordion Detail saat Baris Diklik */}
-                          {isExpanded && (
-                            <div className="schedule-accordion-panel">
-                              <div className="schedule-accordion-row">
-                                <span className="schedule-accordion-label">
-                                  Shift
-                                </span>
-                                <span className="schedule-accordion-value">
-                                  {sc.shift?.name?.replace(/^Shift\s+/i, '') ||
-                                    'Pagi'}{' '}
-                                  (
-                                  {sc.shift?.start_time?.slice(0, 5) || '07:00'}{' '}
-                                  -{' '}
-                                  {sc.shift?.end_time?.slice(0, 5) || '17:00'})
-                                </span>
-                              </div>
-                              <div className="schedule-accordion-row">
-                                <span className="schedule-accordion-label">
-                                  Aksi
-                                </span>
-                                <div className="schedule-accordion-actions">
-                                  {!sc.attendance ? (
-                                    <button
-                                      type="button"
-                                      className="btn-schedule-action-delete"
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        handleDeleteSchedule(sc.id);
-                                      }}
-                                    >
-                                      Hapus
-                                    </button>
-                                  ) : (
-                                    <span className="schedule-locked-text">
-                                      Terkunci
-                                    </span>
-                                  )}
-                                </div>
-                              </div>
-                            </div>
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })
-                )}
-              </tbody>
-            </table>
-          </div>
-
-          {/* Paginasi 10 Baris per Halaman */}
-          {schedules.length > 0 && (
-            <div className="pagination-pill-container">
-              <button
-                type="button"
-                className="btn-pagination-nav"
-                disabled={currentPage === 1}
-                onClick={() => setCurrentPage(1)}
-                aria-label="Halaman pertama"
-              >
-                <IconChevronDoubleLeft size={13} />
-              </button>
-
-              <button
-                type="button"
-                className="btn-pagination-nav"
-                disabled={currentPage === 1}
-                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                aria-label="Halaman sebelumnya"
-              >
-                <IconChevronLeft size={13} />
-              </button>
-
-              <div className="pagination-numbers-list">
-                {pageNumbers.map((num) => (
-                  <button
-                    key={num}
-                    type="button"
-                    className={`btn-pagination-page ${
-                      currentPage === num ? 'active' : ''
-                    }`}
-                    onClick={() => setCurrentPage(num)}
-                  >
-                    {num}
-                  </button>
-                ))}
-              </div>
-
-              <button
-                type="button"
-                className="btn-pagination-nav"
-                disabled={currentPage === totalPages}
-                onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                aria-label="Halaman berikutnya"
-              >
-                <IconChevronRight size={13} />
-              </button>
-
-              <button
-                type="button"
-                className="btn-pagination-nav"
-                disabled={currentPage === totalPages}
-                onClick={() => setCurrentPage(totalPages)}
-                aria-label="Halaman terakhir"
-              >
-                <IconChevronDoubleRight size={13} />
-              </button>
-            </div>
-          )}
         </div>
 
-        {/* Modal: Jadwal Tunggal Sesuai popup_jadwal_tunggal_remake.png */}
+        {/* 3. Tabel Daftar Jadwal Shift */}
+        <div className="schedule-table-scroll-wrapper">
+          <div className="schedule-table-scroll-content">
+            {/* Header Kolom Tabel */}
+            <div className="schedule-table-header-row">
+              <div className="col-sched-tanggal">Tanggal</div>
+              <div className="col-sched-nama">Nama</div>
+              <div className="col-sched-divisi">Divisi</div>
+              <div className="col-sched-status">Status</div>
+            </div>
+
+            {/* Daftar Baris Jadwal */}
+            <div className="schedule-table-rows-container">
+              {loading ? (
+                <div className="schedule-empty-box">Memuat data jadwal shift...</div>
+              ) : displayedSchedules.length === 0 ? (
+                <div className="schedule-empty-box">
+                  Tidak ada jadwal shift pada filter bulan ini.
+                </div>
+              ) : (
+                displayedSchedules.map((sc) => {
+                  const isExpanded = expandedRowId === sc.id;
+                  const statusText = getStatusDisplay(sc);
+                  const badgeClass = getStatusBadgeClass(sc);
+
+                  return (
+                    <div
+                      key={sc.id}
+                      className={`schedule-row-item-wrapper ${
+                        isExpanded ? 'is-expanded-card' : ''
+                      }`}
+                    >
+                      {/* Baris Utama */}
+                      <div
+                        className="schedule-row-main-line"
+                        onClick={() => toggleRowAccordion(sc.id)}
+                      >
+                        {/* Kolom 1: Tanggal dengan Dot Indikator */}
+                        <div className="cell-sched-tanggal">
+                          <button
+                            type="button"
+                            className="btn-sched-dot-toggle"
+                            aria-label="Toggle accordion jadwal"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              toggleRowAccordion(sc.id);
+                            }}
+                          >
+                            {isExpanded ? (
+                              <IconDotRed size={18} />
+                            ) : (
+                              <IconDotBlue size={18} />
+                            )}
+                          </button>
+                          <span className="sched-tanggal-text">
+                            {formatScheduleDate(sc.date)}
+                          </span>
+                        </div>
+
+                        {/* Kolom 2: Nama & NIK di Bawahnya */}
+                        <div className="cell-sched-nama">
+                          <strong className="sched-nama-text">
+                            {sc.user?.name || '-'}
+                          </strong>
+                          {sc.user?.employee_id && (
+                            <span className="sched-nik-text">
+                              {sc.user.employee_id}
+                            </span>
+                          )}
+                        </div>
+
+                        {/* Kolom 3: Divisi */}
+                        <div className="cell-sched-divisi">
+                          <span className="sched-divisi-text">
+                            {sc.user?.division?.name || '-'}
+                          </span>
+                        </div>
+
+                        {/* Kolom 4: Status (Badge Pastel) */}
+                        <div className="cell-sched-status">
+                          <span className={`sched-status-badge ${badgeClass}`}>
+                            {statusText}
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Detail Accordion saat Baris Dibuka Sesuai Desain Baru */}
+                      {isExpanded && (
+                        <div className="schedule-row-accordion-detail">
+                          {/* Baris 1: Shift */}
+                          <div className="schedule-accordion-detail-row">
+                            <span className="schedule-accordion-label">Shift</span>
+                            <strong className="schedule-shift-val">
+                              {sc.shift?.name?.replace(/^Shift\s+/i, '') || 'Pagi'}{' '}
+                              ({sc.shift?.start_time?.slice(0, 5) || '07:00'} -{' '}
+                              {sc.shift?.end_time?.slice(0, 5) || '17:00'})
+                            </strong>
+                          </div>
+
+                          {/* Baris 2: Aksi */}
+                          <div className="schedule-accordion-detail-row">
+                            <span className="schedule-accordion-label">Aksi</span>
+                            <div className="schedule-action-btn-wrap">
+                              {!sc.attendance ? (
+                                <button
+                                  type="button"
+                                  className="btn-sched-delete-red"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleDeleteSchedule(sc.id);
+                                  }}
+                                >
+                                  Hapus
+                                </button>
+                              ) : (
+                                <span className="schedule-locked-text">
+                                  Terkunci
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Paginasi Bulat / Circular Sesuai Mockup Baru */}
+        {totalPages > 1 && (
+          <div className="circular-pagination-container">
+            <button
+              type="button"
+              className="btn-circular-nav"
+              disabled={currentPage === 1}
+              onClick={() => setCurrentPage(1)}
+              aria-label="Halaman pertama"
+            >
+              <IconChevronDoubleLeft size={13} />
+            </button>
+
+            <button
+              type="button"
+              className="btn-circular-nav"
+              disabled={currentPage === 1}
+              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+              aria-label="Halaman sebelumnya"
+            >
+              <IconChevronLeft size={13} />
+            </button>
+
+            <div className="pagination-numbers-wrap">
+              {pageNumbers.map((num) => (
+                <button
+                  key={num}
+                  type="button"
+                  className={`btn-circular-page ${
+                    currentPage === num ? 'active' : ''
+                  }`}
+                  onClick={() => setCurrentPage(num)}
+                >
+                  {num}
+                </button>
+              ))}
+            </div>
+
+            <button
+              type="button"
+              className="btn-circular-nav"
+              disabled={currentPage === totalPages}
+              onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+              aria-label="Halaman berikutnya"
+            >
+              <IconChevronRight size={13} />
+            </button>
+
+            <button
+              type="button"
+              className="btn-circular-nav"
+              disabled={currentPage === totalPages}
+              onClick={() => setCurrentPage(totalPages)}
+              aria-label="Halaman terakhir"
+            >
+              <IconChevronDoubleRight size={13} />
+            </button>
+          </div>
+        )}
+
+        {/* Modal: Jadwal Tunggal */}
         {modalMode === 'single' && (
           <div className="modal-backdrop" onClick={() => setModalMode(null)}>
             <div
@@ -587,20 +594,20 @@ export const AdminSchedulePage = () => {
               onClick={(e) => e.stopPropagation()}
             >
               <div className="modal-schedule-header">
-                <h4 className="modal-schedule-title">Jadwal Tunggal</h4>
+                <h3 className="modal-schedule-title">Jadwal Tunggal</h3>
                 <button
                   type="button"
                   className="btn-modal-close"
                   onClick={() => setModalMode(null)}
                   aria-label="Tutup form"
                 >
-                  <IconClose size={16} color="#ffffff" />
+                  <IconClose size={18} color="#ffffff" />
                 </button>
               </div>
 
               <form onSubmit={handleSingleSubmit}>
                 <div className="modal-schedule-body">
-                  {/* Field 1: Karyawan (Cari NIK / Nama dengan Icon Magnifying Glass) */}
+                  {/* Field 1: Karyawan */}
                   <div className="form-group-field">
                     <label className="field-label-schedule">Karyawan</label>
                     <div className="schedule-input-search-wrap">
@@ -647,7 +654,7 @@ export const AdminSchedulePage = () => {
                     </div>
                   </div>
 
-                  {/* Field 2: Tanggal dengan Calendar Icon */}
+                  {/* Field 2: Tanggal */}
                   <div className="form-group-field">
                     <label className="field-label-schedule">Tanggal</label>
                     <div className="schedule-input-date-wrap">
@@ -667,7 +674,7 @@ export const AdminSchedulePage = () => {
                     </div>
                   </div>
 
-                  {/* Field 3: Shift dengan Dropdown */}
+                  {/* Field 3: Shift */}
                   <div className="form-group-field">
                     <label className="field-label-schedule">Shift</label>
                     <div className="schedule-input-select-wrap">
@@ -715,7 +722,7 @@ export const AdminSchedulePage = () => {
           </div>
         )}
 
-        {/* Modal: Jadwal Massal Sesuai popup_jadwal_massal_remake_1.png */}
+        {/* Modal: Jadwal Massal */}
         {modalMode === 'bulk' && (
           <div className="modal-backdrop" onClick={() => setModalMode(null)}>
             <div
@@ -723,20 +730,20 @@ export const AdminSchedulePage = () => {
               onClick={(e) => e.stopPropagation()}
             >
               <div className="modal-schedule-header">
-                <h4 className="modal-schedule-title">Jadwal Massal</h4>
+                <h3 className="modal-schedule-title">Jadwal Massal</h3>
                 <button
                   type="button"
                   className="btn-modal-close"
                   onClick={() => setModalMode(null)}
                   aria-label="Tutup form"
                 >
-                  <IconClose size={16} color="#ffffff" />
+                  <IconClose size={18} color="#ffffff" />
                 </button>
               </div>
 
               <form onSubmit={handleBulkSubmit}>
                 <div className="modal-schedule-body">
-                  {/* Field 1: Shift dengan Dropdown */}
+                  {/* Field 1: Shift */}
                   <div className="form-group-field">
                     <label className="field-label-schedule">Shift</label>
                     <div className="schedule-input-select-wrap">
@@ -763,7 +770,7 @@ export const AdminSchedulePage = () => {
                     </div>
                   </div>
 
-                  {/* Field 2: Rentang Tanggal (Atas dan Bawah pada Mobile) */}
+                  {/* Field 2: Rentang Tanggal */}
                   <div className="form-group-field">
                     <label className="field-label-schedule">Rentang Tanggal</label>
                     <div className="schedule-date-range-col">
@@ -824,7 +831,7 @@ export const AdminSchedulePage = () => {
                     </span>
                   </label>
 
-                  {/* Field 3: Cari Karyawan dengan Akumulasi Pilihan */}
+                  {/* Field 3: Cari Karyawan */}
                   <div className="form-group-field">
                     <label className="field-label-schedule">
                       Cari Karyawan ({bulkForm.user_ids.length} Karyawan dipilih)
@@ -843,7 +850,7 @@ export const AdminSchedulePage = () => {
                       />
                     </div>
 
-                    {/* Daftar Karyawan Ber-Checkbox yang Scrollable ke Bawah */}
+                    {/* Daftar Karyawan Ber-Checkbox */}
                     <div className="schedule-bulk-user-list">
                       {bulkFilteredUsers.length === 0 ? (
                         <div className="schedule-user-empty">

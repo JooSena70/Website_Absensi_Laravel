@@ -4,8 +4,8 @@ import adminApi from '../../api/admin';
 import {
   IconSearch,
   IconChevronDown,
-  IconCircleBlue,
-  IconCircleRedDown,
+  IconDotBlue,
+  IconDotRed,
   IconChevronDoubleLeft,
   IconChevronLeft,
   IconChevronRight,
@@ -275,7 +275,7 @@ export const AdminUserManagementPage = () => {
   return (
     <AppLayout>
       <div className="users-main-card">
-        {/* Judul Halaman Sesuai manajemen_user_remake_1.png */}
+        {/* Judul Halaman Sesuai Manajemen user baru.png */}
         <h1 className="users-header-title">Manajemen User</h1>
 
         {feedback.message && (
@@ -291,27 +291,27 @@ export const AdminUserManagementPage = () => {
           </div>
         )}
 
-        {/* 1. Filter Box: 4 Button Berukuran Sama Simetris */}
-        <div className="users-filter-box">
-          {/* Button 1: Cari Nama/NIK dengan Magnifying Glass */}
-          <div className="users-filter-pill-wrap">
+        {/* 1. Filter Section: 4 Kotak Bersebelahan 2x2 Grid Sesuai Desain Baru */}
+        <div className="user-filters-grid">
+          {/* Filter 1: Cari Nama/NIK dengan IconSearch di Kiri */}
+          <div className="user-filter-item">
+            <IconSearch
+              size={16}
+              className="user-filter-icon-left pointer-events-none"
+            />
             <input
               type="text"
-              className="users-filter-pill-input pr-icon"
+              className="user-filter-input"
               placeholder="Cari Nama/NIK"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
-            <IconSearch
-              size={16}
-              className="users-filter-pill-icon pointer-events-none"
-            />
           </div>
 
-          {/* Button 2: Semua Status dengan Dropdown */}
-          <div className="users-filter-pill-wrap">
+          {/* Filter 2: Semua Status dengan Dropdown Chevron */}
+          <div className="user-filter-item">
             <select
-              className="users-filter-pill-select"
+              className="user-filter-select"
               value={selectedStatus}
               onChange={(e) => setSelectedStatus(e.target.value)}
               aria-label="Filter Status"
@@ -322,14 +322,14 @@ export const AdminUserManagementPage = () => {
             </select>
             <IconChevronDown
               size={14}
-              className="users-filter-pill-icon pointer-events-none"
+              className="user-filter-icon-right pointer-events-none"
             />
           </div>
 
-          {/* Button 3: Semua Divisi dengan Dropdown */}
-          <div className="users-filter-pill-wrap">
+          {/* Filter 3: Semua Divisi dengan Dropdown Chevron */}
+          <div className="user-filter-item">
             <select
-              className="users-filter-pill-select"
+              className="user-filter-select"
               value={selectedDivision}
               onChange={(e) => setSelectedDivision(e.target.value)}
               aria-label="Filter Divisi"
@@ -343,14 +343,14 @@ export const AdminUserManagementPage = () => {
             </select>
             <IconChevronDown
               size={14}
-              className="users-filter-pill-icon pointer-events-none"
+              className="user-filter-icon-right pointer-events-none"
             />
           </div>
 
-          {/* Button 4: Semua Role dengan Dropdown */}
-          <div className="users-filter-pill-wrap">
+          {/* Filter 4: Semua Role dengan Dropdown Chevron */}
+          <div className="user-filter-item">
             <select
-              className="users-filter-pill-select"
+              className="user-filter-select"
               value={selectedRole}
               onChange={(e) => setSelectedRole(e.target.value)}
               aria-label="Filter Role"
@@ -362,274 +362,243 @@ export const AdminUserManagementPage = () => {
             </select>
             <IconChevronDown
               size={14}
-              className="users-filter-pill-icon pointer-events-none"
+              className="user-filter-icon-right pointer-events-none"
             />
           </div>
         </div>
 
-        {/* 2. Panel Tabel Manajemen Pengguna */}
-        <div className="users-table-card">
-          {/* Top Banner: Judul & Tombol Tambah Karyawan */}
-          <div className="users-panel-banner">
-            <span className="users-banner-title">Manajemen Pengguna</span>
-            <button
-              type="button"
-              className="btn-tambah-user-pill"
-              onClick={handleOpenCreateModal}
-            >
-              Tambah Karyawan
-            </button>
-          </div>
+        {/* 2. Section Header: Judul Manajemen Pengguna & Tombol Tambah Karyawan */}
+        <div className="user-section-header">
+          <h2 className="user-section-title">Manajemen Pengguna</h2>
+          <button
+            type="button"
+            className="btn-tambah-user"
+            onClick={handleOpenCreateModal}
+          >
+            Tambah Karyawan
+          </button>
+        </div>
 
-          {/* Tabel 4 Kolom: NIK, Nama & Email, Divisi, Role */}
-          <div className="users-table-wrap">
-            <table className="remake-users-table">
-              <thead>
-                <tr>
-                  <th className="th-user-nik">NIK</th>
-                  <th className="th-user-nama">Nama & Email</th>
-                  <th className="th-user-divisi">Divisi</th>
-                  <th className="th-user-role">Role</th>
-                </tr>
-              </thead>
-              <tbody>
-                {loading ? (
-                  <tr>
-                    <td colSpan={4} className="table-empty-cell">
-                      Memuat data pengguna...
-                    </td>
-                  </tr>
-                ) : displayedUsers.length === 0 ? (
-                  <tr>
-                    <td colSpan={4} className="table-empty-cell">
-                      Tidak ada data karyawan yang cocok dengan filter.
-                    </td>
-                  </tr>
-                ) : (
-                  displayedUsers.map((u) => {
-                    const isExpanded = expandedRowId === u.id;
-                    return (
-                      <Fragment key={u.id}>
-                        {/* Baris Utama */}
-                        <tr
-                          className={`user-main-tr ${
-                            isExpanded ? 'row-expanded' : ''
-                          }`}
-                          onClick={() => toggleRowAccordion(u.id)}
-                        >
-                          {/* Kolom 1: NIK dengan Indikator Circle */}
-                          <td className="cell-user-nik">
-                            <div className="user-nik-content">
+        {/* 3. Panel Tabel Manajemen Pengguna */}
+        <div className="user-table-scroll-wrapper">
+          <div className="user-table-scroll-content">
+            {/* Header Kolom Tabel */}
+            <div className="user-table-header-row">
+              <div className="col-user-nik">NIK</div>
+              <div className="col-user-nama">Nama</div>
+              <div className="col-user-divisi">Divisi</div>
+              <div className="col-user-role">Role</div>
+            </div>
+
+            {/* Daftar Baris Pengguna */}
+            <div className="user-table-rows-container">
+              {loading ? (
+                <div className="user-empty-box">Memuat data pengguna...</div>
+              ) : displayedUsers.length === 0 ? (
+                <div className="user-empty-box">
+                  Tidak ada data karyawan yang cocok dengan filter.
+                </div>
+              ) : (
+                displayedUsers.map((u) => {
+                  const isExpanded = expandedRowId === u.id;
+
+                  return (
+                    <div
+                      key={u.id}
+                      className={`user-row-item-wrapper ${
+                        isExpanded ? 'is-expanded-card' : ''
+                      }`}
+                    >
+                      {/* Baris Utama */}
+                      <div
+                        className="user-row-main-line"
+                        onClick={() => toggleRowAccordion(u.id)}
+                      >
+                        {/* Kolom 1: NIK dengan Dot Indikator */}
+                        <div className="cell-user-nik">
+                          <button
+                            type="button"
+                            className="btn-user-dot-toggle"
+                            aria-label="Toggle accordion karyawan"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              toggleRowAccordion(u.id);
+                            }}
+                          >
+                            {isExpanded ? (
+                              <IconDotRed size={18} />
+                            ) : (
+                              <IconDotBlue size={18} />
+                            )}
+                          </button>
+                          <span className="user-nik-text">
+                            {u.employee_id}
+                          </span>
+                        </div>
+
+                        {/* Kolom 2: Nama & Email */}
+                        <div className="cell-user-nama">
+                          <strong className="user-nama-text">
+                            {u.name}
+                          </strong>
+                          <span className="user-email-text">
+                            {u.email || '-'}
+                          </span>
+                        </div>
+
+                        {/* Kolom 3: Divisi */}
+                        <div className="cell-user-divisi">
+                          <span className="user-divisi-text">
+                            {u.division?.name || '-'}
+                          </span>
+                        </div>
+
+                        {/* Kolom 4: Role (Badge Pastel) */}
+                        <div className="cell-user-role">
+                          <span
+                            className={`user-role-badge role-${u.role?.toLowerCase()}`}
+                          >
+                            {u.role === 'karyawan'
+                              ? 'Karyawan'
+                              : u.role === 'admin'
+                              ? 'Admin'
+                              : 'Atasan'}
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Detail Accordion saat Baris Diklik */}
+                      {isExpanded && (
+                        <div className="user-expanded-detail">
+                          {/* Status */}
+                          <div className="user-expanded-info-row">
+                            <span className="user-expanded-label">Status</span>
+                            <span
+                              className={`user-expanded-status-val ${
+                                u.is_active ? 'active' : 'inactive'
+                              }`}
+                            >
+                              {u.is_active ? 'Aktif' : 'Nonaktif'}
+                            </span>
+                          </div>
+
+                          {/* Atasan */}
+                          <div className="user-expanded-info-row">
+                            <span className="user-expanded-label">Atasan</span>
+                            <span className="user-expanded-supervisor-val">
+                              {u.supervisor
+                                ? `${u.supervisor.name} · ${u.supervisor.employee_id}`
+                                : '-'}
+                            </span>
+                          </div>
+
+                          {/* Aksi & 3 Tombol Pill */}
+                          <div className="user-expanded-actions-container">
+                            <span className="user-expanded-label">Aksi</span>
+                            <div className="user-expanded-buttons-row">
                               <button
                                 type="button"
-                                className="btn-row-toggle"
-                                aria-label="Toggle accordion karyawan"
+                                className="btn-user-pill-edit"
                                 onClick={(e) => {
                                   e.stopPropagation();
-                                  toggleRowAccordion(u.id);
+                                  handleOpenEditModal(u);
                                 }}
                               >
-                                {isExpanded ? (
-                                  <IconCircleRedDown size={16} />
-                                ) : (
-                                  <IconCircleBlue size={16} />
-                                )}
+                                Edit
                               </button>
-                              <span className="user-nik-text">
-                                {u.employee_id}
-                              </span>
+                              <button
+                                type="button"
+                                className="btn-user-pill-reset"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleResetPassword(u);
+                                }}
+                              >
+                                Reset Password
+                              </button>
+                              <button
+                                type="button"
+                                className={`btn-user-pill-toggle ${
+                                  u.is_active ? 'deactivate' : 'activate'
+                                }`}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleToggleActive(u);
+                                }}
+                              >
+                                {u.is_active ? 'Nonaktifkan' : 'Aktifkan'}
+                              </button>
                             </div>
-                          </td>
-
-                          {/* Kolom 2: Nama (Max 10 Char, Scrollable) & Email di Bawah */}
-                          <td className="cell-user-nama">
-                            <div className="user-nama-content">
-                              <div className="user-nama-scroll" title={u.name}>
-                                {u.name}
-                              </div>
-                              <span className="user-email-subtext">
-                                {u.email || '-'}
-                              </span>
-                            </div>
-                          </td>
-
-                          {/* Kolom 3: Divisi */}
-                          <td className="cell-user-divisi">
-                            <span className="user-divisi-text">
-                              {u.division?.name || '-'}
-                            </span>
-                          </td>
-
-                          {/* Kolom 4: Role (Karyawan biru, Admin ungu, Atasan oranye) */}
-                          <td className="cell-user-role">
-                            <span
-                              className={`role-badge-pill role-${u.role?.toLowerCase()}`}
-                            >
-                              {u.role === 'karyawan'
-                                ? 'Karyawan'
-                                : u.role === 'admin'
-                                ? 'Admin'
-                                : 'Atasan'}
-                            </span>
-                          </td>
-                        </tr>
-
-                        {/* Accordion Detail saat Baris Diklik */}
-                        {isExpanded && (
-                          <tr className="user-accordion-tr">
-                            <td colSpan={4} className="user-accordion-td">
-                              <div className="user-accordion-panel">
-                                {/* Status: Aktif (Hijau) / Nonaktif (Merah) */}
-                                <div className="user-accordion-row">
-                                  <span className="user-accordion-label">
-                                    Status
-                                  </span>
-                                  <span
-                                    className={`user-status-pill ${
-                                      u.is_active
-                                        ? 'status-aktif'
-                                        : 'status-nonaktif'
-                                    }`}
-                                  >
-                                    {u.is_active ? 'Aktif' : 'Nonaktif'}
-                                  </span>
-                                </div>
-
-                                {/* Atasan: Nama dan NIK di Bawah Nama */}
-                                <div className="user-accordion-row">
-                                  <span className="user-accordion-label">
-                                    Atasan
-                                  </span>
-                                  <div className="user-supervisor-info">
-                                    {u.supervisor ? (
-                                      <>
-                                        <span className="user-supervisor-name">
-                                          {u.supervisor.name}
-                                        </span>
-                                        <span className="user-supervisor-nik">
-                                          {u.supervisor.employee_id}
-                                        </span>
-                                      </>
-                                    ) : (
-                                      <span className="user-supervisor-none">
-                                        -
-                                      </span>
-                                    )}
-                                  </div>
-                                </div>
-
-                                {/* Aksi: Edit, Reset Password, Nonaktifkan */}
-                                <div className="user-accordion-row user-actions-row">
-                                  <span className="user-accordion-label">
-                                    Aksi
-                                  </span>
-                                  <div className="user-accordion-actions-list">
-                                    <button
-                                      type="button"
-                                      className="btn-user-action-edit"
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        handleOpenEditModal(u);
-                                      }}
-                                    >
-                                      Edit
-                                    </button>
-                                    <button
-                                      type="button"
-                                      className="btn-user-action-reset"
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        handleResetPassword(u);
-                                      }}
-                                    >
-                                      Reset Password
-                                    </button>
-                                    <button
-                                      type="button"
-                                      className={`btn-user-action-toggle ${
-                                        u.is_active ? 'off' : 'on'
-                                      }`}
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        handleToggleActive(u);
-                                      }}
-                                    >
-                                      {u.is_active ? 'Nonaktifkan' : 'Aktifkan'}
-                                    </button>
-                                  </div>
-                                </div>
-                              </div>
-                            </td>
-                          </tr>
-                        )}
-                      </Fragment>
-                    );
-                  })
-                )}
-              </tbody>
-            </table>
-          </div>
-
-          {/* Paginasi 10 Baris per Halaman */}
-          {users.length > 0 && (
-            <div className="pagination-pill-container">
-              <button
-                type="button"
-                className="btn-pagination-nav"
-                disabled={currentPage === 1}
-                onClick={() => setCurrentPage(1)}
-                aria-label="Halaman pertama"
-              >
-                <IconChevronDoubleLeft size={13} />
-              </button>
-
-              <button
-                type="button"
-                className="btn-pagination-nav"
-                disabled={currentPage === 1}
-                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                aria-label="Halaman sebelumnya"
-              >
-                <IconChevronLeft size={13} />
-              </button>
-
-              <div className="pagination-numbers-list">
-                {pageNumbers.map((num) => (
-                  <button
-                    key={num}
-                    type="button"
-                    className={`btn-pagination-page ${
-                      currentPage === num ? 'active' : ''
-                    }`}
-                    onClick={() => setCurrentPage(num)}
-                  >
-                    {num}
-                  </button>
-                ))}
-              </div>
-
-              <button
-                type="button"
-                className="btn-pagination-nav"
-                disabled={currentPage === totalPages}
-                onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                aria-label="Halaman berikutnya"
-              >
-                <IconChevronRight size={13} />
-              </button>
-
-              <button
-                type="button"
-                className="btn-pagination-nav"
-                disabled={currentPage === totalPages}
-                onClick={() => setCurrentPage(totalPages)}
-                aria-label="Halaman terakhir"
-              >
-                <IconChevronDoubleRight size={13} />
-              </button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })
+              )}
             </div>
-          )}
+          </div>
         </div>
+
+        {/* Paginasi Bulat / Circular Sesuai Mockup Baru */}
+        {totalPages > 1 && (
+          <div className="circular-pagination-container">
+            <button
+              type="button"
+              className="btn-circular-nav"
+              disabled={currentPage === 1}
+              onClick={() => setCurrentPage(1)}
+              aria-label="Halaman pertama"
+            >
+              <IconChevronDoubleLeft size={13} />
+            </button>
+
+            <button
+              type="button"
+              className="btn-circular-nav"
+              disabled={currentPage === 1}
+              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+              aria-label="Halaman sebelumnya"
+            >
+              <IconChevronLeft size={13} />
+            </button>
+
+            <div className="pagination-numbers-wrap">
+              {pageNumbers.map((num) => (
+                <button
+                  key={num}
+                  type="button"
+                  className={`btn-circular-page ${
+                    currentPage === num ? 'active' : ''
+                  }`}
+                  onClick={() => setCurrentPage(num)}
+                >
+                  {num}
+                </button>
+              ))}
+            </div>
+
+            <button
+              type="button"
+              className="btn-circular-nav"
+              disabled={currentPage === totalPages}
+              onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+              aria-label="Halaman berikutnya"
+            >
+              <IconChevronRight size={13} />
+            </button>
+
+            <button
+              type="button"
+              className="btn-circular-nav"
+              disabled={currentPage === totalPages}
+              onClick={() => setCurrentPage(totalPages)}
+              aria-label="Halaman terakhir"
+            >
+              <IconChevronDoubleRight size={13} />
+            </button>
+          </div>
+        )}
 
         {/* Modal: Tambah Karyawan Baru (6 Input) & Edit Karyawan (5 Input) */}
         {(modalMode === 'create' || modalMode === 'edit') && (
@@ -677,6 +646,7 @@ export const AdminUserManagementPage = () => {
                     <input
                       type="email"
                       className="field-input-rounded"
+                      placeholder="email@example.com"
                       value={formData.email}
                       onChange={(e) =>
                         setFormData({ ...formData, email: e.target.value })
