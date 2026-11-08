@@ -329,6 +329,36 @@ export const IconStatLainnya = ({ size = 14 }) => (
   </svg>
 );
 
+// Modern Metric Card Icons (Sesuai Desain Baru Monitoring 2026)
+export const IconMetricTerjadwal = ({ size = 18, color = '#2563EB', className = '' }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+    <circle cx="12" cy="12" r="9.5" />
+    <polyline points="12 6.5 12 12 15.5 14" />
+  </svg>
+);
+
+export const IconMetricTepat = ({ size = 18, color = '#059669', className = '' }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+    <circle cx="12" cy="12" r="9.5" />
+    <polyline points="8.5 12 11 14.5 15.5 9.5" />
+  </svg>
+);
+
+export const IconMetricAlpa = ({ size = 18, color = '#DC2626', className = '' }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+    <circle cx="12" cy="12" r="9.5" />
+    <line x1="9" y1="9" x2="15" y2="15" />
+    <line x1="15" y1="9" x2="9" y2="15" />
+  </svg>
+);
+
+export const IconMetricTelat = ({ size = 18, color = '#D97706', className = '' }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+    <circle cx="12" cy="12" r="9.5" />
+    <polyline points="12 6.5 12 12 15 13.5" />
+  </svg>
+);
+
 // Table Indicator Circles
 export const IconCircleBlue = ({ size = 16 }) => (
   <svg width={size} height={size} viewBox="0 0 16 16" fill="none">
@@ -376,6 +406,21 @@ export const IconClose = ({ size = 18, color = '#ffffff' }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
     <line x1="18" y1="6" x2="6" y2="18" />
     <line x1="6" y1="6" x2="18" y2="18" />
+  </svg>
+);
+
+export const IconCircleClose = ({ size = 18, color = '#64748b', className = '' }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+    <circle cx="12" cy="12" r="9" />
+    <line x1="15" y1="9" x2="9" y2="15" />
+    <line x1="9" y1="9" x2="15" y2="15" />
+  </svg>
+);
+
+export const IconLocationPinOutline = ({ size = 32, color = '#64748b', className = '' }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={className}>
+    <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+    <circle cx="12" cy="10" r="3" />
   </svg>
 );
 
