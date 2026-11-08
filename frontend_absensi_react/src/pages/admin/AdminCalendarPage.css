@@ -1,150 +1,132 @@
 /* ============================================================
-   Admin Calendar Page - Mobile First Responsive Styles
+   Admin Calendar Page - Desain Baru (Ringkasan Tim & Per Karyawan)
    ============================================================ */
 
-/* Kartu Kontainer Utama Halaman */
-.calendar-main-card {
-  background-color: #ffffff;
-  border-radius: 20px;
-  padding: 16px 14px 24px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
-  border: 1px solid #e2e8f0;
+/* Kontainer Utama Halaman */
+.calendar-page-container {
+  width: 100%;
   display: flex;
   flex-direction: column;
+  box-sizing: border-box;
 }
 
-/* Judul Halaman Kalender */
+/* Judul Halaman */
 .calendar-header-title {
-  font-size: 20px;
+  font-size: 24px;
   font-weight: 800;
   color: #0f172a;
-  margin-bottom: 14px;
-  letter-spacing: -0.3px;
+  margin: 4px 0 16px;
+  letter-spacing: -0.5px;
 }
 
 /* ============================================================
-   Toolbar Kontrol Rounded (Sesuai kalender_presensi_per_karyawan_revisi_2.png)
+   1. Tab Switcher (Ringkasan Tim vs Per Karyawan)
    ============================================================ */
-.calendar-toolbar-box {
-  border: 1.5px solid #1e293b;
-  border-radius: 20px;
-  padding: 10px 14px;
-  background-color: #ffffff;
-  margin-bottom: 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-/* Mode Ringkasan Tim: Baris 1 Toggle Mode, Baris 2 Bulan di Tengah */
-.toolbar-mode-row {
+.calendar-mode-tabs-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 12px;
+  margin-bottom: 16px;
   width: 100%;
 }
 
-/* Mode Per Karyawan: Grid 2x2 Simetris Masing-Masing 2 Tombol */
-.toolbar-grid-2x2 {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px 12px;
-  width: 100%;
-  align-items: center;
-}
-
-.btn-mode-pill {
-  height: 36px;
+.btn-calendar-tab {
+  height: 42px;
   background-color: #ffffff;
-  border: 1.5px solid #1e293b;
-  border-radius: 20px;
-  padding: 4px 12px;
-  font-size: 13px;
-  font-weight: 700;
-  color: #0f172a;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 14px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #334155;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
   transition: all 0.15s ease;
   box-sizing: border-box;
-  width: 100%;
 }
 
-.btn-mode-pill.active {
+.btn-calendar-tab:hover:not(.active) {
+  background-color: #f8fafc;
+  border-color: #cbd5e1;
+}
+
+.btn-calendar-tab.active {
   background-color: #102a83;
   border-color: #102a83;
   color: #ffffff;
+  font-weight: 700;
+  box-shadow: 0 2px 6px rgba(16, 42, 131, 0.2);
 }
 
-/* Baris Bulan di Tengah Simetris (Pada Mode Ringkasan Tim) */
-.toolbar-month-center-row {
+/* ============================================================
+   2. Toolbar Sub-Kontrol: Ringkasan Tim (Navigasi Bulan Bersih)
+   ============================================================ */
+.summary-nav-toolbar {
   display: flex;
-  justify-content: center;
   align-items: center;
-  width: 100%;
-  margin-top: 2px;
+  justify-content: space-between;
+  margin-bottom: 14px;
+  padding: 0 4px;
 }
 
-.cal-month-pill-wrap {
-  position: relative;
-  display: inline-flex;
+.summary-month-navigator {
+  display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 10px;
-  width: 220px;
-  max-width: 85%;
-  height: 34px;
-  border: 1.5px solid #1e293b;
-  border-radius: 20px;
-  background-color: #ffffff;
-  padding: 0 16px;
-  box-sizing: border-box;
+  gap: 12px;
+}
+
+.btn-month-nav-arrow {
+  background: none;
+  border: none;
+  padding: 4px;
+  margin: 0;
   cursor: pointer;
-  transition: border-color 0.15s ease;
-}
-
-.cal-month-pill-wrap:hover {
-  border-color: #102a83;
-}
-
-/* Sel Bulan dalam Grid 2x2 (Mode Per Karyawan) */
-.cal-month-pill-wrap-cell {
-  position: relative;
+  color: #334155;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  width: 100%;
-  height: 34px;
-  border: 1.5px solid #1e293b;
-  border-radius: 20px;
-  background-color: #ffffff;
-  padding: 0 12px;
-  box-sizing: border-box;
-  cursor: pointer;
-  transition: border-color 0.15s ease;
+  border-radius: 6px;
+  transition: background-color 0.15s ease;
 }
 
-.cal-month-pill-wrap-cell:hover {
-  border-color: #102a83;
+.btn-month-nav-arrow:hover {
+  background-color: #f1f5f9;
+  color: #0f172a;
 }
 
-.cal-month-text {
-  font-size: 12.5px;
-  font-weight: 600;
+.summary-month-title {
+  font-size: 16px;
+  font-weight: 700;
   color: #0f172a;
   letter-spacing: -0.2px;
-  white-space: nowrap;
 }
 
-.cal-picker-icon {
-  color: #1e293b;
-  flex-shrink: 0;
+.summary-calendar-picker-btn {
+  position: relative;
+  width: 38px;
+  height: 38px;
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: border-color 0.15s ease;
+  box-sizing: border-box;
+}
+
+.summary-calendar-picker-btn:hover {
+  border-color: #102a83;
+}
+
+.calendar-picker-icon-inline {
+  color: #0f172a;
   pointer-events: none;
 }
 
-.cal-month-hidden-input {
+.calendar-native-month-overlay {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -154,362 +136,550 @@
   z-index: 2;
 }
 
-/* Pencarian Karyawan (Ketik nama atau NIK) */
-.cal-search-pill-wrap {
-  position: relative;
-  width: 100%;
-  display: flex;
-  align-items: center;
+/* ============================================================
+   3. Toolbar Sub-Kontrol: Per Karyawan (Cari di Kiri, Bulan di Kanan)
+   ============================================================ */
+.employee-filter-toolbar-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 16px;
 }
 
-.cal-search-input {
+.employee-search-box {
+  position: relative;
   width: 100%;
-  height: 34px;
+  height: 40px;
   background-color: #ffffff;
-  border: 1.5px solid #1e293b;
-  border-radius: 20px;
-  padding: 4px 32px 4px 14px;
-  font-size: 11.5px;
-  font-weight: 600;
-  color: #0f172a;
-  outline: none;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
   box-sizing: border-box;
   transition: border-color 0.15s ease;
 }
 
-.cal-search-input:focus {
+.employee-search-box:focus-within {
   border-color: #102a83;
 }
 
-.cal-search-input::-webkit-calendar-picker-indicator {
-  display: none !important;
-  opacity: 0 !important;
-  pointer-events: none !important;
+.employee-search-text-input {
+  width: 100%;
+  height: 100%;
+  background: transparent;
+  border: none;
+  outline: none;
+  font-size: 13px;
+  font-weight: 500;
+  color: #0f172a;
+  padding: 0 34px 0 14px;
+  box-sizing: border-box;
 }
 
-.cal-search-icon {
+.employee-search-icon-right {
   position: absolute;
   right: 12px;
-  color: #1e293b;
+  color: #64748b;
+  pointer-events: none;
+}
+
+.employee-month-picker-box {
+  position: relative;
+  width: 100%;
+  height: 40px;
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 14px;
+  box-sizing: border-box;
+  cursor: pointer;
+  transition: border-color 0.15s ease;
+}
+
+.employee-month-picker-box:hover {
+  border-color: #102a83;
+}
+
+.employee-month-text {
+  font-size: 13px;
+  font-weight: 500;
+  color: #0f172a;
+  white-space: nowrap;
+}
+
+.employee-month-icon-right {
+  color: #64748b;
+  flex-shrink: 0;
   pointer-events: none;
 }
 
 /* ============================================================
-   Kontainer Grid Kalender (Scrollable di Mobile)
+   4. Kontainer Kalender & Scroll Horizontal Konsisten di Mobile
    ============================================================ */
-.cal-scroll-container {
+.calendar-view-card {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Scroll Wrapper agar sel kalender di smartphone nyaman di-scroll dan ukurannya konsisten */
+.calendar-scroll-wrapper {
   width: 100%;
   overflow-x: auto;
-  overflow-y: auto;
-  max-height: 65vh;
   -webkit-overflow-scrolling: touch;
   border-radius: 16px;
-  margin-bottom: 14px;
+  padding-bottom: 6px;
+  scrollbar-width: thin;
 }
 
-.cal-grid-table {
-  min-width: 520px;
+.calendar-scroll-wrapper::-webkit-scrollbar {
+  height: 5px;
+}
+
+.calendar-scroll-wrapper::-webkit-scrollbar-thumb {
+  background-color: #cbd5e1;
+  border-radius: 4px;
+}
+
+/* Menjamin lebar minimum kalender di mobile agar sel tidak tertekan/gepeng */
+.calendar-grid-content {
+  min-width: 580px;
   width: 100%;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
 }
 
-/* Banner Header Hari (Biru Tua Membulat) */
-.cal-days-header-banner {
-  background-color: #102a83;
-  border-radius: 16px;
+/* Header Hari */
+.calendar-days-header {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
-  padding: 8px 0;
   text-align: center;
 }
 
-.cal-head-day-cell {
-  color: #ffffff;
-  font-size: 11px;
-  font-weight: 700;
-}
-
-/* Grid Kotak Kalender 7 Kolom */
-.cal-cells-grid {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 6px;
-}
-
-/* Kotak Kosong Placeholder Awal Bulan */
-.cal-cell-placeholder {
-  background-color: #d1d5db;
-  border-radius: 14px;
-  min-height: 82px;
-}
-
-/* ============================================================
-   Kotak Kalender: Mode Ringkasan Tim
-   ============================================================ */
-.cal-cell-summary {
-  background-color: #ffffff;
-  border: 1.5px solid #1e293b;
-  border-radius: 14px;
-  padding: 6px 8px;
-  min-height: 82px;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-start;
-  gap: 1.5px;
-  box-sizing: border-box;
-}
-
-.cal-day-num {
-  font-size: 12px;
-  font-weight: 800;
-  color: #0f172a;
-  margin-bottom: 2px;
-}
-
-.cal-stat-line {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: 9.5px;
-  font-weight: 600;
-  color: #1e293b;
-  line-height: 1.35;
-}
-
-.cal-stat-line.stat-green {
-  color: #16a34a;
-}
-
-.cal-stat-line.stat-red {
-  color: #dc2626;
-}
-
-/* ============================================================
-   Kotak Kalender: Mode Per Karyawan
-   ============================================================ */
-.cal-cell-employee {
-  background-color: #ffffff;
-  border: 1.5px solid #1e293b;
-  border-radius: 14px;
-  min-height: 85px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  overflow: hidden;
-  box-sizing: border-box;
-}
-
-.cal-cell-employee.interactive {
-  cursor: pointer;
-  transition: transform 0.12s ease, box-shadow 0.12s ease;
-}
-
-.cal-cell-employee.interactive:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
-}
-
-.cal-cell-emp-top {
-  padding: 5px 6px 2px;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.cal-emp-shift-name {
-  font-size: 9px;
-  font-weight: 600;
+/* Teks Minimalis Tanpa Banner Biru (Pada Ringkasan Tim) */
+.header-minimal-text {
   color: #475569;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  line-height: 1.15;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 0;
 }
 
-/* Badge Status di Bagian Bawah Kotak */
-.cal-emp-badge {
-  height: 22px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 9.5px;
+/* Banner Biru Tua (Pada Per Karyawan) */
+.header-blue-banner {
+  background-color: #102a83;
+  color: #ffffff;
+  border-radius: 12px;
+  padding: 8px 0;
+  font-size: 11.5px;
   font-weight: 700;
-  text-align: center;
-  border-radius: 0 0 12px 12px;
+}
+
+.calendar-head-col {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   padding: 0 4px;
 }
 
-.badge-status-hadir {
-  background-color: #22c55e;
-  color: #0f172a;
+/* Grid Tanggal 7 Kolom */
+.calendar-grid-cells {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 8px;
 }
 
-.badge-status-telat {
-  background-color: #ef4444;
-  color: #ffffff;
-}
-
-.badge-status-alpa {
-  background-color: #fee2e2;
-  color: #991b1b;
-  border-top: 1px dashed #ef4444;
-}
-
-.badge-status-libur {
-  background-color: #e2e8f0;
-  color: #334155;
-}
-
-.badge-status-neutral {
-  background-color: #ffffff;
-  border-top: 1px solid #1e293b;
-  color: #1e293b;
-  font-size: 8.5px;
+/* Slot Kosong di Awal Bulan */
+.calendar-cell-empty-slot {
+  background-color: #f8fafc;
+  border: 1px solid #f1f5f9;
+  border-radius: 14px;
+  min-height: 62px;
 }
 
 /* ============================================================
-   Legenda Keterangan Warna
+   5. Kotak Sel: Mode Ringkasan Tim (Desain Baru Gambar 2)
    ============================================================ */
-.cal-legend-bar {
+.calendar-cell-summary-modern {
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  min-height: 62px;
+  padding: 6px 4px 8px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  margin-top: 8px;
+  align-items: center;
+  justify-content: flex-start;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+  box-sizing: border-box;
 }
 
-.cal-legend-items-wrap {
+.summary-cell-date-num {
+  font-size: 13px;
+  font-weight: 700;
+  color: #0f172a;
+  margin-bottom: 4px;
+  line-height: 1;
+}
+
+.summary-cell-stats-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 100%;
+  align-items: center;
+}
+
+.summary-stat-item {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 5px;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.stat-bullet {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.bullet-gray {
+  background-color: #94a3b8;
+}
+
+.bullet-green {
+  background-color: #10b981;
+}
+
+.bullet-red {
+  background-color: #ef4444;
+}
+
+.text-muted-gray {
+  color: #64748b;
+}
+
+.text-green-accent {
+  color: #10b981;
+}
+
+.text-red-accent {
+  color: #ef4444;
+}
+
+/* ============================================================
+   6. Kotak Sel: Mode Per Karyawan (Desain Baru Gambar 4)
+   ============================================================ */
+.calendar-cell-employee-modern {
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  min-height: 65px;
+  padding: 6px 4px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  box-sizing: border-box;
+  transition: all 0.15s ease;
+}
+
+.cell-dashed-border {
+  border: 1.5px dashed #ef4444;
+}
+
+.interactive-cell {
+  cursor: pointer;
+}
+
+.interactive-cell:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.06);
+}
+
+.cell-employee-top-info {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: 100%;
+}
+
+.employee-cell-date-num {
+  font-size: 12px;
+  font-weight: 700;
+  color: #0f172a;
+  line-height: 1;
+}
+
+.employee-cell-shift-tag {
+  font-size: 8.5px;
+  font-weight: 500;
+  color: #64748b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+  line-height: 1.1;
+  text-align: center;
+}
+
+.cell-employee-bottom-status {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 4px;
+}
+
+.employee-status-bullet {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.dot-status-hadir {
+  background-color: #10b981;
+}
+
+.dot-status-telat {
+  background-color: #ef4444;
+}
+
+.dot-status-alpa {
+  background-color: #f59e0b;
+}
+
+.dot-status-libur {
+  background-color: #cbd5e1;
+}
+
+.dot-status-neutral {
+  background-color: #e2e8f0;
+}
+
+/* ============================================================
+   7. Legenda Bawah Sesuai Desain Baru
+   ============================================================ */
+
+/* Legenda Ringkasan Tim: Card Abu-Abu Halus Sesuai Gambar 2 */
+.calendar-legend-box-summary {
+  background-color: #f8fafc;
+  border-radius: 14px;
+  padding: 12px 18px;
+  margin-top: 16px;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+/* Legenda Per Karyawan: Baris Bulat Rata Kiri Sesuai Gambar 4 */
+.calendar-legend-row-employee {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 18px;
+  padding-left: 4px;
   flex-wrap: wrap;
 }
 
-.cal-legend-item {
+.legend-entry {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
-  color: #1e293b;
+  color: #334155;
 }
 
-.legend-indicator {
-  width: 14px;
-  height: 14px;
-  border-radius: 3px;
-  display: inline-block;
+.legend-circle-bullet {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
   flex-shrink: 0;
-  border: 1px solid #1e293b;
-}
-
-.legend-hadir {
-  background-color: #22c55e;
-  border-color: #16a34a;
-}
-
-.legend-telat {
-  background-color: #ef4444;
-  border-color: #dc2626;
-}
-
-.legend-alpa {
-  background-color: #fee2e2;
-  border: 1px dashed #ef4444;
-}
-
-.legend-libur {
-  background-color: #e2e8f0;
-  border-color: #94a3b8;
-}
-
-.cal-legend-note {
-  font-size: 11px;
-  color: #64748b;
-  font-style: italic;
 }
 
 /* ============================================================
-   Responsif Layar Desktop (@media min-width: 768px)
+   8. Tampilan Desktop Diperbesar & Proporsional (@media min-width: 768px & 1024px)
    ============================================================ */
 @media (min-width: 768px) {
-  .calendar-main-card {
-    padding: 24px;
-  }
-
   .calendar-header-title {
-    font-size: 22px;
+    font-size: 28px;
+    margin: 6px 0 20px;
   }
 
-  .calendar-toolbar-box {
-    padding: 12px 18px;
+  .btn-calendar-tab {
+    height: 48px;
+    font-size: 15px;
+    border-radius: 16px;
   }
 
-  .toolbar-mode-row,
-  .toolbar-grid-2x2 {
-    max-width: 580px;
-    margin: 0 auto;
-    gap: 10px 16px;
+  .summary-nav-toolbar {
+    margin-bottom: 20px;
+    padding: 0 8px;
   }
 
-  .btn-mode-pill {
-    font-size: 13.5px;
-    height: 38px;
+  .summary-month-title {
+    font-size: 20px;
   }
 
-  .cal-month-pill-wrap {
-    width: 240px;
-    height: 34px;
+  .btn-month-nav-arrow {
+    padding: 6px;
   }
 
-  .cal-month-pill-wrap-cell,
-  .cal-search-input {
-    height: 36px;
-    font-size: 12.5px;
+  .summary-calendar-picker-btn {
+    width: 44px;
+    height: 44px;
+    border-radius: 14px;
   }
 
-  /* Di Desktop, Kalender Tampil Utuh Tanpa Scroll */
-  .cal-scroll-container {
-    overflow: visible;
-    max-height: none;
+  .employee-filter-toolbar-grid {
+    gap: 16px;
+    margin-bottom: 20px;
   }
 
-  .cal-grid-table {
+  .employee-search-box,
+  .employee-month-picker-box {
+    height: 46px;
+    border-radius: 14px;
+  }
+
+  .employee-search-text-input,
+  .employee-month-text {
+    font-size: 14px;
+  }
+
+  /* Di Desktop, Kalender Mengisi Penuh Lebar Layar Tanpa Perlu Scroll */
+  .calendar-scroll-wrapper {
+    overflow-x: visible;
+  }
+
+  .calendar-grid-content {
     min-width: 0;
     width: 100%;
+    gap: 10px;
   }
 
-  .cal-head-day-cell {
-    font-size: 12.5px;
-    padding: 2px 0;
+  .calendar-grid-cells {
+    gap: 10px;
   }
 
-  .cal-cell-summary {
-    min-height: 95px;
-    padding: 8px 10px;
-    gap: 3px;
+  .header-minimal-text {
+    font-size: 14px;
+    font-weight: 700;
+    padding: 8px 0;
   }
 
-  .cal-stat-line {
-    font-size: 11px;
+  .header-blue-banner {
+    font-size: 13.5px;
+    padding: 12px 0;
+    border-radius: 14px;
   }
 
-  .cal-cell-employee {
-    min-height: 100px;
+  /* Sel Tanggal Diperbesar Secara Signifikan di Desktop Agar Tidak Kosong Melompong */
+  .calendar-cell-summary-modern {
+    min-height: 110px;
+    padding: 12px 8px 14px;
+    border-radius: 16px;
+    gap: 6px;
   }
 
-  .cal-emp-badge {
-    height: 24px;
-    font-size: 11px;
+  .summary-cell-date-num {
+    font-size: 18px;
+    margin-bottom: 6px;
   }
 
-  .cal-legend-bar {
-    flex-direction: row;
-    justify-content: space-between;
-    align-items: center;
+  .summary-cell-stats-list {
+    gap: 6px;
+  }
+
+  .summary-stat-item {
+    font-size: 13px;
+    gap: 6px;
+  }
+
+  .stat-bullet {
+    width: 7px;
+    height: 7px;
+  }
+
+  .calendar-cell-employee-modern {
+    min-height: 110px;
+    padding: 12px 8px 14px;
+    border-radius: 16px;
+  }
+
+  .employee-cell-date-num {
+    font-size: 18px;
+  }
+
+  .employee-cell-shift-tag {
+    font-size: 11.5px;
+    padding: 2px 6px;
+    background-color: #f1f5f9;
+    border-radius: 6px;
+    margin-top: 2px;
+  }
+
+  .employee-status-bullet {
+    width: 16px;
+    height: 16px;
+    margin-top: 6px;
+  }
+
+  .calendar-cell-empty-slot {
+    min-height: 110px;
+    border-radius: 16px;
+  }
+
+  /* Legenda di Desktop */
+  .calendar-legend-box-summary {
+    padding: 16px 24px;
+    gap: 28px;
+  }
+
+  .calendar-legend-row-employee {
+    gap: 24px;
+    margin-top: 22px;
+  }
+
+  .legend-entry {
+    font-size: 13.5px;
+    gap: 8px;
+  }
+
+  .legend-circle-bullet {
+    width: 12px;
+    height: 12px;
+  }
+}
+
+@media (min-width: 1200px) {
+  .calendar-cell-summary-modern,
+  .calendar-cell-employee-modern,
+  .calendar-cell-empty-slot {
+    min-height: 125px;
+    padding: 14px 10px 16px;
+  }
+
+  .summary-cell-date-num,
+  .employee-cell-date-num {
+    font-size: 20px;
+  }
+
+  .summary-stat-item {
+    font-size: 14px;
+  }
+
+  .employee-status-bullet {
+    width: 18px;
+    height: 18px;
   }
 }

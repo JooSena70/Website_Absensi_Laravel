@@ -6,6 +6,8 @@ import AttendanceDetailModal from '../../components/AttendanceDetailModal';
 import {
   IconCalendarPicker,
   IconSearch,
+  IconChevronLeft,
+  IconChevronRight,
 } from '../../components/Icons';
 import './AdminCalendarPage.css';
 
@@ -77,6 +79,23 @@ export const AdminCalendarPage = () => {
     }
   }, [selectedMonth]);
 
+  // Handler Navigasi Bulan Panah Kiri & Kanan (Mode Ringkasan Tim)
+  const handlePrevMonth = () => {
+    const [y, m] = selectedMonth.split('-');
+    const d = new Date(Number(y), Number(m) - 2, 1);
+    const newY = d.getFullYear();
+    const newM = String(d.getMonth() + 1).padStart(2, '0');
+    setSelectedMonth(`${newY}-${newM}`);
+  };
+
+  const handleNextMonth = () => {
+    const [y, m] = selectedMonth.split('-');
+    const d = new Date(Number(y), Number(m), 1);
+    const newY = d.getFullYear();
+    const newM = String(d.getMonth() + 1).padStart(2, '0');
+    setSelectedMonth(`${newY}-${newM}`);
+  };
+
   // Handler Ganti Mode
   const handleSwitchMode = (newMode) => {
     setMode(newMode);
@@ -124,226 +143,226 @@ export const AdminCalendarPage = () => {
 
   return (
     <AppLayout>
-      <div className="calendar-main-card">
+      <div className="calendar-page-container">
         <h1 className="calendar-header-title">Kalender Presensi</h1>
 
-        {/* Toolbar Kontrol Sesuai Format kalender_presensi_per_karyawan_revisi_2.png */}
-        <div className="calendar-toolbar-box">
-          {mode === 'summary' ? (
-            <>
-              {/* Baris 1: Mode Toggle Sesuai Gambar */}
-              <div className="toolbar-mode-row">
-                <button
-                  type="button"
-                  className="btn-mode-pill active"
-                  onClick={() => handleSwitchMode('summary')}
-                >
-                  Ringkasan Tim
-                </button>
-                <button
-                  type="button"
-                  className="btn-mode-pill"
-                  onClick={() => handleSwitchMode('employee')}
-                >
-                  Per Karyawan
-                </button>
-              </div>
-
-              {/* Baris 2: Pemilih Bulan di Tengah Simetris (Ringkasan Tim) */}
-              <div className="toolbar-month-center-row">
-                <div className="cal-month-pill-wrap">
-                  <span className="cal-month-text">{monthLabel}</span>
-                  <IconCalendarPicker size={16} className="cal-picker-icon" />
-                  <input
-                    type="month"
-                    className="cal-month-hidden-input"
-                    value={selectedMonth}
-                    onChange={(e) => setSelectedMonth(e.target.value)}
-                    aria-label="Pilih Bulan"
-                  />
-                </div>
-              </div>
-            </>
-          ) : (
-            /* Mode Per Karyawan: Format Simetris Masing-Masing 2 (2x2) Sesuai kalender_presensi_per_karyawan_revisi_2.png */
-            <div className="toolbar-grid-2x2">
-              {/* Baris 1 Kolom 1: Ringkasan Tim */}
-              <button
-                type="button"
-                className="btn-mode-pill"
-                onClick={() => handleSwitchMode('summary')}
-              >
-                Ringkasan Tim
-              </button>
-
-              {/* Baris 1 Kolom 2: Per Karyawan (Aktif) */}
-              <button
-                type="button"
-                className="btn-mode-pill active"
-                onClick={() => handleSwitchMode('employee')}
-              >
-                Per Karyawan
-              </button>
-
-              {/* Baris 2 Kolom 1: Pencarian Karyawan Ketik (Hanya Ikon Kaca Pembesar, Tanpa Dropdown) */}
-              <div className="cal-search-pill-wrap">
-                <input
-                  type="text"
-                  className="cal-search-input"
-                  placeholder="Cari..."
-                  value={searchTerm}
-                  onChange={handleSearchInput}
-                  aria-label="Cari Karyawan Nama atau NIK"
-                />
-                <IconSearch size={16} className="cal-search-icon pointer-events-none" />
-              </div>
-
-              {/* Baris 2 Kolom 2: Pemilih Bulan */}
-              <div className="cal-month-pill-wrap-cell">
-                <span className="cal-month-text">{monthLabel}</span>
-                <IconCalendarPicker size={16} className="cal-picker-icon" />
-                <input
-                  type="month"
-                  className="cal-month-hidden-input"
-                  value={selectedMonth}
-                  onChange={(e) => setSelectedMonth(e.target.value)}
-                  aria-label="Pilih Bulan"
-                />
-              </div>
-            </div>
-          )}
+        {/* Tab Switcher: Ringkasan Tim vs Per Karyawan */}
+        <div className="calendar-mode-tabs-grid">
+          <button
+            type="button"
+            className={`btn-calendar-tab ${mode === 'summary' ? 'active' : ''}`}
+            onClick={() => handleSwitchMode('summary')}
+          >
+            Ringkasan Tim
+          </button>
+          <button
+            type="button"
+            className={`btn-calendar-tab ${mode === 'employee' ? 'active' : ''}`}
+            onClick={() => handleSwitchMode('employee')}
+          >
+            Per Karyawan
+          </button>
         </div>
 
-        {/* Kontainer Kalender (Scrollable di Mobile) */}
-        <div className="cal-scroll-container">
-          <div className="cal-grid-table">
-            {/* Header Nama Hari Banner Biru */}
-            <div className="cal-days-header-banner">
-              {dayNames.map((name, i) => (
-                <div key={i} className="cal-head-day-cell">
-                  {name}
-                </div>
-              ))}
+        {/* Toolbar Sub-Kontrol Berdasarkan Mode */}
+        {mode === 'summary' ? (
+          /* Mode Ringkasan Tim: Navigasi Bulan < October 2026 > + Ikon Kalender di Kanan */
+          <div className="summary-nav-toolbar">
+            <div className="summary-month-navigator">
+              <button
+                type="button"
+                className="btn-month-nav-arrow"
+                onClick={handlePrevMonth}
+                aria-label="Bulan sebelumnya"
+              >
+                <IconChevronLeft size={16} />
+              </button>
+              <span className="summary-month-title">{monthLabel}</span>
+              <button
+                type="button"
+                className="btn-month-nav-arrow"
+                onClick={handleNextMonth}
+                aria-label="Bulan berikutnya"
+              >
+                <IconChevronRight size={16} />
+              </button>
             </div>
 
-            {/* Grid Kotak Kalender */}
-            <div className="cal-cells-grid">
-              {/* Kotak Placeholder Awal Bulan */}
-              {emptyPrefixSlots.map((_, i) => (
-                <div key={`empty-${i}`} className="cal-cell-placeholder" />
-              ))}
+            <div className="summary-calendar-picker-btn">
+              <IconCalendarPicker size={17} className="calendar-picker-icon-inline" />
+              <input
+                type="month"
+                className="calendar-native-month-overlay"
+                value={selectedMonth}
+                onChange={(e) => setSelectedMonth(e.target.value)}
+                aria-label="Pilih Bulan"
+              />
+            </div>
+          </div>
+        ) : (
+          /* Mode Per Karyawan: Input Cari Karyawan di Kiri + Pemilih Bulan di Kanan */
+          <div className="employee-filter-toolbar-grid">
+            <div className="employee-search-box">
+              <input
+                type="text"
+                className="employee-search-text-input"
+                placeholder=""
+                value={searchTerm}
+                onChange={handleSearchInput}
+                aria-label="Cari Karyawan Nama atau NIK"
+              />
+              <IconSearch size={16} className="employee-search-icon-right pointer-events-none" />
+            </div>
 
-              {/* Kotak Hari-Hari dalam Bulan */}
-              {daysArray.map((day) => {
-                const dayNum = parseInt(day.date.split('-')[2], 10);
+            <div className="employee-month-picker-box">
+              <span className="employee-month-text">{monthLabel}</span>
+              <IconCalendarPicker size={16} className="employee-month-icon-right pointer-events-none" />
+              <input
+                type="month"
+                className="calendar-native-month-overlay"
+                value={selectedMonth}
+                onChange={(e) => setSelectedMonth(e.target.value)}
+                aria-label="Pilih Bulan"
+              />
+            </div>
+          </div>
+        )}
 
-                if (mode === 'summary') {
-                  // Mode Ringkasan Tim (Hanya Tampilan, Tidak Perlu Klik)
+        {/* Kontainer Grid Kalender (Scrollable Horizontal di Mobile, Penuh di Desktop) */}
+        <div className="calendar-view-card">
+          <div className="calendar-scroll-wrapper">
+            <div className="calendar-grid-content">
+              {/* Header Nama Hari */}
+              <div className={`calendar-days-header ${mode === 'employee' ? 'header-blue-banner' : 'header-minimal-text'}`}>
+                {dayNames.map((name, i) => (
+                  <div key={i} className="calendar-head-col">
+                    {name}
+                  </div>
+                ))}
+              </div>
+
+              {/* Grid 7 Kolom Tanggal */}
+              <div className="calendar-grid-cells">
+                {/* Slot Kosong di Awal Bulan */}
+                {emptyPrefixSlots.map((_, i) => (
+                  <div key={`empty-${i}`} className="calendar-cell-empty-slot" />
+                ))}
+
+                {/* Kotak Hari-Hari dalam Bulan */}
+                {daysArray.map((day) => {
+                  const dayNum = parseInt(day.date.split('-')[2], 10);
+
+                  if (mode === 'summary') {
+                    // Mode Ringkasan Tim: 3 Titik Ringkasan (Jadwal, Hadir, Alpa) Sesuai Desain Baru
+                    return (
+                      <div key={day.date} className="calendar-cell-summary-modern">
+                        <span className="summary-cell-date-num">{dayNum}</span>
+                        <div className="summary-cell-stats-list">
+                          <div className="summary-stat-item">
+                            <span className="stat-bullet bullet-gray" />
+                            <span className="stat-count text-muted-gray">{day.total_scheduled ?? 0}</span>
+                          </div>
+                          <div className="summary-stat-item">
+                            <span className="stat-bullet bullet-green" />
+                            <span className="stat-count text-green-accent">{(day.hadir || 0) + (day.telat || 0)}</span>
+                          </div>
+                          <div className="summary-stat-item">
+                            <span className="stat-bullet bullet-red" />
+                            <span className="stat-count text-red-accent">{day.alpa ?? 0}</span>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  }
+
+                  // Mode Per Karyawan: Shift di Atas + Titik Status Bulat di Bawah (Bisa Diklik)
+                  const hasAtt = !!day.attendance;
+                  const statusStr = day.status ? day.status.toLowerCase() : '';
+                  const isLate = statusStr === 'telat';
+                  const isHadir = statusStr === 'hadir';
+                  const isAlpa = statusStr === 'alpa';
+                  const isLibur = day.is_holiday;
+                  const hasCorrection = Boolean(
+                    day.attendance?.corrections && day.attendance.corrections.length > 0
+                  );
+
+                  let dotClass = 'dot-status-neutral';
+                  if (isHadir) dotClass = 'dot-status-hadir';
+                  else if (isLate) dotClass = 'dot-status-telat';
+                  else if (isAlpa) dotClass = 'dot-status-alpa';
+                  else if (isLibur) dotClass = 'dot-status-libur';
+
+                  const shiftName = day.schedule?.shift?.name;
+
                   return (
-                    <div key={day.date} className="cal-cell-summary">
-                      <div className="cal-day-num">{dayNum}</div>
-                      <div className="cal-stat-line">
-                        <span>Jadwal:</span>
-                        <span>{day.total_scheduled ?? 0}</span>
+                    <div
+                      key={day.date}
+                      className={`calendar-cell-employee-modern ${hasCorrection ? 'cell-dashed-border' : ''} ${hasAtt ? 'interactive-cell' : ''}`}
+                      onClick={() => handleDayClick(day)}
+                    >
+                      <div className="cell-employee-top-info">
+                        <span className="employee-cell-date-num">{dayNum}</span>
+                        {shiftName && (
+                          <span className="employee-cell-shift-tag">{shiftName}</span>
+                        )}
                       </div>
-                      <div className="cal-stat-line stat-green">
-                        <span>Hadir:</span>
-                        <span>{(day.hadir || 0) + (day.telat || 0)}</span>
-                      </div>
-                      <div className="cal-stat-line stat-red">
-                        <span>Alpa:</span>
-                        <span>{day.alpa ?? 0}</span>
-                      </div>
-                      <div className="cal-stat-line">
-                        <span>Belum:</span>
-                        <span>{day.belum_absen ?? 0}</span>
+
+                      <div className="cell-employee-bottom-status">
+                        <span className={`employee-status-bullet ${dotClass}`} />
                       </div>
                     </div>
                   );
-                }
-
-                // Mode Per Karyawan (Bisa Di-klik untuk Detail)
-                const hasAtt = !!day.attendance;
-                const statusStr = day.status ? day.status.toLowerCase() : '';
-                const isLate = statusStr === 'telat';
-                const isHadir = statusStr === 'hadir';
-                const isAlpa = statusStr === 'alpa';
-                const isLibur = day.is_holiday;
-
-                let badgeClass = 'badge-status-neutral';
-                let badgeText = day.schedule?.shift ? 'Belum absen' : 'Tidak ada';
-
-                if (isHadir) {
-                  badgeClass = 'badge-status-hadir';
-                  badgeText = 'Hadir';
-                } else if (isLate) {
-                  badgeClass = 'badge-status-telat';
-                  badgeText = 'Telat';
-                } else if (isAlpa) {
-                  badgeClass = 'badge-status-alpa';
-                  badgeText = 'Alpa';
-                } else if (isLibur) {
-                  badgeClass = 'badge-status-libur';
-                  badgeText = day.holiday_name || 'Libur';
-                }
-
-                const shiftName = day.schedule?.shift?.name;
-
-                return (
-                  <div
-                    key={day.date}
-                    className={`cal-cell-employee ${hasAtt ? 'interactive' : ''}`}
-                    onClick={() => handleDayClick(day)}
-                  >
-                    <div className="cal-cell-emp-top">
-                      <div className="cal-day-num">{dayNum}</div>
-                      <div className="cal-emp-shift-name">
-                        {shiftName || (isLibur ? (day.holiday_name || 'Libur') : '')}
-                      </div>
-                    </div>
-
-                    <div className={`cal-emp-badge ${badgeClass}`}>
-                      {badgeText}
-                    </div>
-                  </div>
-                );
-              })}
+                })}
+              </div>
             </div>
           </div>
         </div>
 
-        {/* Legenda Warna Kalender */}
-        <div className="cal-legend-bar">
-          <div className="cal-legend-items-wrap">
-            <div className="cal-legend-item">
-              <span className="legend-indicator legend-hadir" />
+        {/* Legenda Bawah Sesuai Desain Baru Masing-Masing Mode */}
+        {mode === 'summary' ? (
+          <div className="calendar-legend-box-summary">
+            <div className="legend-entry">
+              <span className="legend-circle-bullet bullet-gray" />
+              <span>Jadwal</span>
+            </div>
+            <div className="legend-entry">
+              <span className="legend-circle-bullet bullet-green" />
               <span>Hadir</span>
             </div>
-            <div className="cal-legend-item">
-              <span className="legend-indicator legend-telat" />
-              <span>Terlambat</span>
-            </div>
-            <div className="cal-legend-item">
-              <span className="legend-indicator legend-alpa" />
+            <div className="legend-entry">
+              <span className="legend-circle-bullet bullet-red" />
               <span>Alpa</span>
             </div>
-            <div className="cal-legend-item">
-              <span className="legend-indicator legend-libur" />
+          </div>
+        ) : (
+          <div className="calendar-legend-row-employee">
+            <div className="legend-entry">
+              <span className="legend-circle-bullet dot-status-hadir" />
+              <span>Hadir</span>
+            </div>
+            <div className="legend-entry">
+              <span className="legend-circle-bullet dot-status-telat" />
+              <span>Terlambat</span>
+            </div>
+            <div className="legend-entry">
+              <span className="legend-circle-bullet dot-status-alpa" />
+              <span>Alpa</span>
+            </div>
+            <div className="legend-entry">
+              <span className="legend-circle-bullet dot-status-libur" />
               <span>Libur</span>
             </div>
           </div>
-
-          <div className="cal-legend-note">
-            {mode === 'employee' ? '* Klik tanggal bertanda untuk melihat detail presensi' : ''}
-          </div>
-        </div>
+        )}
       </div>
 
-      {/* Modal Detail Presensi Remake */}
-      <AttendanceDetailModal
-        item={selectedAttendance}
-        onClose={() => setSelectedAttendance(null)}
-      />
+      {/* Modal Detail Presensi Pop Up Baru */}
+      {selectedAttendance && (
+        <AttendanceDetailModal
+          item={selectedAttendance}
+          onClose={() => setSelectedAttendance(null)}
+        />
+      )}
     </AppLayout>
   );
 };
