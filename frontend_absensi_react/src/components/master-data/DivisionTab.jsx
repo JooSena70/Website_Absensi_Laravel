@@ -1,8 +1,8 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import adminApi from '../../api/admin';
 import {
-  IconCircleBlue,
-  IconCircleRedDown,
+  IconDotBlue,
+  IconDotRedDown,
   IconClose,
   IconChevronDoubleLeft,
   IconChevronLeft,
@@ -126,142 +126,143 @@ export const DivisionTab = () => {
         </div>
       )}
 
-      {/* Banner Abu-Abu Sesuai master_data_divisi_remake.png */}
-      <div className="divisi-panel-banner">
-        <span className="divisi-banner-title">Daftar Divisi</span>
+      {/* Header Panel: Judul "Daftar Divisi" di Kiri, Tombol "Tambah Divisi" Biru di Kanan */}
+      <div className="divisi-card-header">
+        <h2 className="divisi-card-title">Daftar Divisi</h2>
         <button
           type="button"
-          className="btn-tambah-divisi-pill"
+          className="btn-tambah-divisi-modern"
           onClick={() => openModal()}
         >
           Tambah Divisi
         </button>
       </div>
 
-      {/* Tabel 4 Kolom: Kode, Divisi, Karyawan, Status */}
-      <div className="divisi-table-wrapper">
-        <table className="remake-divisi-table">
-          <thead>
-            <tr>
-              <th className="th-divisi-kode">Kode</th>
-              <th className="th-divisi-nama">Divisi</th>
-              <th className="th-divisi-karyawan">Karyawan</th>
-              <th className="th-divisi-status">Status</th>
-            </tr>
-          </thead>
-          <tbody>
+      {/* Kontainer Tabel dengan Dukungan Scroll Horizontal di Smartphone */}
+      <div className="divisi-table-scroll-wrapper">
+        <div className="divisi-table-scroll-content">
+          {/* Header Kolom Tabel Berbentuk Baris Abu-Abu Membulat */}
+          <div className="divisi-table-header-pill">
+            <div className="col-divisi-kode">Kode</div>
+            <div className="col-divisi-nama">Divisi</div>
+            <div className="col-divisi-karyawan">Karyawan</div>
+            <div className="col-divisi-status">Status</div>
+          </div>
+
+          {/* Daftar Baris Divisi */}
+          <div className="divisi-table-rows-container">
             {loading ? (
-              <tr>
-                <td colSpan={4} className="table-empty-cell">
-                  Memuat data divisi...
-                </td>
-              </tr>
+              <div className="divisi-empty-box">Memuat data divisi...</div>
             ) : displayedDivisions.length === 0 ? (
-              <tr>
-                <td colSpan={4} className="table-empty-cell">
-                  Belum ada data divisi.
-                </td>
-              </tr>
+              <div className="divisi-empty-box">Belum ada data divisi.</div>
             ) : (
               displayedDivisions.map((d) => {
                 const isExpanded = expandedRowId === d.id;
 
                 return (
-                  <tr key={d.id} className="divisi-row-group">
-                    <td colSpan={4} className="divisi-row-td">
-                      <div
-                        className={`divisi-main-row ${isExpanded ? 'row-expanded' : ''}`}
-                        onClick={() => toggleRowAccordion(d.id)}
-                      >
-                        {/* Kolom 1: Kode dengan Indikator Circle */}
-                        <div className="cell-divisi-kode">
-                          <button
-                            type="button"
-                            className="btn-row-toggle"
-                            aria-label="Toggle aksi divisi"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              toggleRowAccordion(d.id);
-                            }}
-                          >
-                            {isExpanded ? (
-                              <IconCircleRedDown size={16} />
-                            ) : (
-                              <IconCircleBlue size={16} />
-                            )}
-                          </button>
-                          <span className="divisi-kode-text">{d.code}</span>
-                        </div>
+                  <div
+                    key={d.id}
+                    className={`divisi-row-item-wrapper ${
+                      isExpanded ? 'is-expanded-card' : ''
+                    }`}
+                  >
+                    {/* Baris Utama Divisi */}
+                    <div
+                      className="divisi-row-main-line"
+                      onClick={() => toggleRowAccordion(d.id)}
+                    >
+                      {/* Kolom 1: Kode dengan Dot Indikator Dropdown */}
+                      <div className="cell-divisi-kode">
+                        <button
+                          type="button"
+                          className="btn-divisi-dot-toggle"
+                          aria-label="Toggle aksi divisi"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            toggleRowAccordion(d.id);
+                          }}
+                        >
+                          {isExpanded ? (
+                            <IconDotRedDown size={18} />
+                          ) : (
+                            <IconDotBlue size={18} />
+                          )}
+                        </button>
+                        <strong className="divisi-code-text">{d.code}</strong>
+                      </div>
 
-                        {/* Kolom 2: Divisi */}
-                        <div className="cell-divisi-nama">
-                          <span className="divisi-nama-text">{d.name}</span>
-                        </div>
+                      {/* Kolom 2: Divisi */}
+                      <div className="cell-divisi-nama">
+                        <span className="divisi-name-text">{d.name}</span>
+                      </div>
 
-                        {/* Kolom 3: Karyawan */}
-                        <div className="cell-divisi-karyawan">
-                          <span className="divisi-karyawan-text">
-                            {d.users_count ?? 0} orang
+                      {/* Kolom 3: Karyawan */}
+                      <div className="cell-divisi-karyawan">
+                        <span className="divisi-users-text">
+                          {d.users_count ?? 0} Orang
+                        </span>
+                      </div>
+
+                      {/* Kolom 4: Status */}
+                      <div className="cell-divisi-status">
+                        {isExpanded ? (
+                          <span className="divisi-status-text-expanded">
+                            {d.is_active ? 'Aktif' : 'Nonaktif'}
                           </span>
-                        </div>
-
-                        {/* Kolom 4: Status (Hijau Aktif / Merah Nonaktif) */}
-                        <div className="cell-divisi-status">
+                        ) : (
                           <span
-                            className={`badge-status-pill ${
-                              d.is_active ? 'status-aktif' : 'status-nonaktif'
+                            className={`divisi-status-badge ${
+                              d.is_active ? 'badge-aktif' : 'badge-nonaktif'
                             }`}
                           >
                             {d.is_active ? 'Aktif' : 'Nonaktif'}
                           </span>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Accordion Aksi saat Baris Dibuka */}
+                    {isExpanded && (
+                      <div className="divisi-row-accordion-detail">
+                        <span className="divisi-action-label">Aksi</span>
+                        <div className="divisi-action-btn-group">
+                          <button
+                            type="button"
+                            className="btn-divisi-edit-blue"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              openModal(d);
+                            }}
+                          >
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            className="btn-divisi-delete-red"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleDelete(d.id, d.name);
+                            }}
+                          >
+                            Hapus
+                          </button>
                         </div>
                       </div>
-
-                      {/* Accordion Aksi saat Baris di-klik */}
-                      {isExpanded && (
-                        <div className="divisi-accordion-panel">
-                          <div className="divisi-accordion-actions">
-                            <span className="divisi-accordion-label">Aksi</span>
-                            <div className="divisi-accordion-buttons">
-                              <button
-                                type="button"
-                                className="btn-divisi-action-edit"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  openModal(d);
-                                }}
-                              >
-                                Edit
-                              </button>
-                              <button
-                                type="button"
-                                className="btn-divisi-action-delete"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleDelete(d.id, d.name);
-                                }}
-                              >
-                                Hapus
-                              </button>
-                            </div>
-                          </div>
-                        </div>
-                      )}
-                    </td>
-                  </tr>
+                    )}
+                  </div>
                 );
               })
             )}
-          </tbody>
-        </table>
+          </div>
+        </div>
       </div>
 
-      {/* Paginasi 10 Baris per Halaman */}
-      {divisions.length > 0 && (
-        <div className="pagination-pill-container">
+      {/* Paginasi Bulat / Circular Sesuai Mockup Baru */}
+      {totalPages > 1 && (
+        <div className="circular-pagination-container">
           <button
             type="button"
-            className="btn-pagination-nav"
+            className="btn-circular-nav"
             disabled={currentPage === 1}
             onClick={() => setCurrentPage(1)}
             aria-label="Halaman pertama"
@@ -271,7 +272,7 @@ export const DivisionTab = () => {
 
           <button
             type="button"
-            className="btn-pagination-nav"
+            className="btn-circular-nav"
             disabled={currentPage === 1}
             onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
             aria-label="Halaman sebelumnya"
@@ -279,12 +280,12 @@ export const DivisionTab = () => {
             <IconChevronLeft size={13} />
           </button>
 
-          <div className="pagination-numbers-list">
+          <div className="pagination-numbers-wrap">
             {pageNumbers.map((num) => (
               <button
                 key={num}
                 type="button"
-                className={`btn-pagination-page ${
+                className={`btn-circular-page ${
                   currentPage === num ? 'active' : ''
                 }`}
                 onClick={() => setCurrentPage(num)}
@@ -296,7 +297,7 @@ export const DivisionTab = () => {
 
           <button
             type="button"
-            className="btn-pagination-nav"
+            className="btn-circular-nav"
             disabled={currentPage === totalPages}
             onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
             aria-label="Halaman berikutnya"
@@ -306,7 +307,7 @@ export const DivisionTab = () => {
 
           <button
             type="button"
-            className="btn-pagination-nav"
+            className="btn-circular-nav"
             disabled={currentPage === totalPages}
             onClick={() => setCurrentPage(totalPages)}
             aria-label="Halaman terakhir"
@@ -316,24 +317,25 @@ export const DivisionTab = () => {
         </div>
       )}
 
-      {/* Modal Popup Form Divisi Sesuai create_edit_divisi_remake.png */}
+      {/* Modal Popup Form Divisi Sesuai Gambar 3 */}
       {isModalOpen && (
         <div className="modal-backdrop" onClick={closeModal}>
           <div
             className="modal-dialog-divisi"
             onClick={(e) => e.stopPropagation()}
           >
+            {/* Header Modal Banner Biru */}
             <div className="modal-divisi-header">
-              <h4 className="modal-divisi-title">
+              <h3 className="modal-divisi-title">
                 {editingItem ? 'Edit Divisi' : 'Tambah Divisi Baru'}
-              </h4>
+              </h3>
               <button
                 type="button"
                 className="btn-modal-close"
                 onClick={closeModal}
                 aria-label="Tutup form"
               >
-                <IconClose size={16} color="#ffffff" />
+                <IconClose size={18} color="#ffffff" />
               </button>
             </div>
 

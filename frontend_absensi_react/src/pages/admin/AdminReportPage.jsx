@@ -4,15 +4,12 @@ import adminApi from '../../api/admin';
 import {
   IconCalendarPicker,
   IconChevronDown,
-  IconDownload,
-  IconStatTerjadwal,
-  IconStatTepat,
-  IconStatTelat,
-  IconStatAlpa,
-  IconStatLainnya,
-  IconStatBelumAbsen,
-  IconCircleBlue,
-  IconCircleRedDown,
+  IconUsers,
+  IconMetricTepat,
+  IconMetricTelat,
+  IconMetricAlpa,
+  IconDotBlue,
+  IconDotRedDown,
   IconChevronDoubleLeft,
   IconChevronLeft,
   IconChevronRight,
@@ -53,6 +50,13 @@ export const AdminReportPage = () => {
     const date = new Date(parseInt(year, 10), parseInt(month, 10) - 1, 1);
     return date.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
   };
+
+  // Label divisi aktif
+  const selectedDivisionName = useMemo(() => {
+    if (!selectedDivision) return 'Semua Divisi';
+    const found = divisions.find((d) => String(d.id) === String(selectedDivision));
+    return found ? found.name : 'Semua Divisi';
+  }, [selectedDivision, divisions]);
 
   // Muat data laporan absensi bulanan secara reaktif
   const fetchReport = useCallback(async () => {
@@ -111,7 +115,7 @@ export const AdminReportPage = () => {
     }
   };
 
-  // Hitung akumulasi statistik ringkasan 6 kartu
+  // Hitung akumulasi statistik ringkasan 4 kartu
   const totals = useMemo(() => {
     return reportRows.reduce(
       (acc, row) => ({
@@ -149,287 +153,269 @@ export const AdminReportPage = () => {
   }, [totalPages]);
 
   return (
-    <AppLayout title="Laporan Presensi">
+    <AppLayout>
       <div className="report-page-container">
-        <div className="report-main-card">
+        {/* Header Halaman: Judul & Sub-judul */}
+        <div className="report-header-section">
           <h1 className="report-header-title">Laporan Presensi</h1>
+        </div>
 
-          {successMsg && <div className="alert-box-success">{successMsg}</div>}
-          {errorMsg && <div className="alert-box-error">{errorMsg}</div>}
+        {successMsg && <div className="alert-box-success">{successMsg}</div>}
+        {errorMsg && <div className="alert-box-error">{errorMsg}</div>}
 
-          {/* Kotak Filter Rounded dengan 3 Tombol Simetris Sesuai Laporan_presensi_remake_1.png */}
-          <div className="report-filter-box">
-            <div className="report-filter-grid">
-              {/* Tombol 1: Bulan (Pill dengan tanggal & ikon kalender) */}
-              <div className="report-pill-btn-wrap report-cell-month">
-                <div className="report-pill-display">
-                  <span className="report-pill-text">{formatMonthDisplay(selectedMonth)}</span>
-                  <IconCalendarPicker size={15} className="report-pill-icon pointer-events-none" />
-                </div>
-                <input
-                  type="month"
-                  className="report-native-month-input"
-                  aria-label="Pilih Bulan Presensi"
-                  value={selectedMonth}
-                  onChange={(e) => setSelectedMonth(e.target.value)}
-                />
+        {/* Card Filter & Unduh CSV Sesuai Tampilan Baru */}
+        <div className="report-filter-card">
+          <div className="report-filter-inputs-grid">
+            {/* Input 1: Periode Bulan */}
+            <div className="report-filter-box-item">
+              <div className="report-box-icon-wrap badge-purple">
+                <IconCalendarPicker size={18} className="report-box-icon" />
               </div>
-
-              {/* Tombol 2: Divisi (Dropdown pill dengan ikon chevron) */}
-              <div className="report-pill-btn-wrap report-cell-division">
-                <select
-                  className="report-pill-select"
-                  aria-label="Pilih Divisi"
-                  value={selectedDivision}
-                  onChange={(e) => setSelectedDivision(e.target.value)}
-                >
-                  <option value="">Semua Divisi</option>
-                  {divisions.map((div) => (
-                    <option key={div.id} value={div.id}>
-                      {div.name}
-                    </option>
-                  ))}
-                </select>
-                <IconChevronDown size={14} className="report-pill-icon pointer-events-none" />
+              <div className="report-box-text-group">
+                <span className="report-box-label">Periode</span>
+                <strong className="report-box-value">
+                  {formatMonthDisplay(selectedMonth)}
+                </strong>
               </div>
+              <IconChevronDown size={16} className="report-box-chevron pointer-events-none" />
+              <input
+                type="month"
+                className="report-hidden-month-input"
+                aria-label="Pilih Periode Bulan"
+                value={selectedMonth}
+                onChange={(e) => setSelectedMonth(e.target.value)}
+              />
+            </div>
 
-              {/* Tombol 3: Unduh CSV (Pill hijau emerald simetris) */}
-              <div className="report-pill-btn-wrap report-cell-unduh">
-                <button
-                  type="button"
-                  className="report-btn-unduh-csv"
-                  onClick={handleExportCsv}
-                  disabled={exporting || reportRows.length === 0}
-                  aria-label="Unduh Laporan CSV"
-                >
-                  <IconDownload size={14} className="report-unduh-icon" />
-                  <span className="report-unduh-text">
-                    {exporting ? 'Mengunduh...' : 'Unduh CSV'}
-                  </span>
-                </button>
+            {/* Input 2: Divisi */}
+            <div className="report-filter-box-item">
+              <div className="report-box-icon-wrap badge-slate">
+                <IconUsers size={18} className="report-box-icon" />
               </div>
+              <div className="report-box-text-group">
+                <span className="report-box-label">Divisi</span>
+                <strong className="report-box-value">
+                  {selectedDivisionName}
+                </strong>
+              </div>
+              <IconChevronDown size={16} className="report-box-chevron pointer-events-none" />
+              <select
+                className="report-hidden-select-input"
+                aria-label="Pilih Divisi"
+                value={selectedDivision}
+                onChange={(e) => setSelectedDivision(e.target.value)}
+              >
+                <option value="">Semua Divisi</option>
+                {divisions.map((div) => (
+                  <option key={div.id} value={div.id}>
+                    {div.name}
+                  </option>
+                ))}
+              </select>
             </div>
           </div>
 
-          {/* 6 Kartu Ringkasan Metrik (Karyawan, Tepat, Telat, Alpa, Lainnya, Total telat) */}
-          <div className="report-metrics-grid">
-            {/* 1. Karyawan */}
-            <div className="report-metric-card">
-              <div className="report-metric-header">
-                <div className="report-icon-badge badge-blue">
-                  <IconStatTerjadwal size={14} />
-                </div>
-                <span className="report-metric-title">Karyawan</span>
-              </div>
-              <div className="report-metric-value">{reportRows.length}</div>
-            </div>
+          {/* Baris Tombol Unduh CSV Rata Kanan */}
+          <div className="report-filter-action-row">
+            <button
+              type="button"
+              className="btn-unduh-csv-dark"
+              onClick={handleExportCsv}
+              disabled={exporting || reportRows.length === 0}
+              aria-label="Unduh Laporan CSV"
+            >
+              {exporting ? 'Mengunduh...' : 'Unduh CSV'}
+            </button>
+          </div>
+        </div>
 
-            {/* 2. Tepat */}
-            <div className="report-metric-card">
-              <div className="report-metric-header">
-                <div className="report-icon-badge badge-green">
-                  <IconStatTepat size={14} />
-                </div>
-                <span className="report-metric-title">Tepat</span>
-              </div>
-              <div className="report-metric-value">{totals.hadir}</div>
+        {/* 4 Kartu Metrik Ringkasan: Karyawan, Tepat, Telat, Alpa (1 Baris 4 Kolom) */}
+        <div className="report-metrics-grid-four">
+          {/* 1. Karyawan */}
+          <div className="report-metric-card-modern">
+            <div className="report-metric-icon-badge badge-metric-blue">
+              <IconUsers size={18} />
             </div>
-
-            {/* 3. Telat */}
-            <div className="report-metric-card">
-              <div className="report-metric-header">
-                <div className="report-icon-badge badge-amber">
-                  <IconStatTelat size={14} />
-                </div>
-                <span className="report-metric-title">Telat</span>
-              </div>
-              <div className="report-metric-value">{totals.telat}</div>
-            </div>
-
-            {/* 4. Alpa */}
-            <div className="report-metric-card">
-              <div className="report-metric-header">
-                <div className="report-icon-badge badge-red">
-                  <IconStatAlpa size={14} />
-                </div>
-                <span className="report-metric-title">Alpa</span>
-              </div>
-              <div className="report-metric-value">{totals.alpa}</div>
-            </div>
-
-            {/* 5. Lainnya */}
-            <div className="report-metric-card">
-              <div className="report-metric-header">
-                <div className="report-icon-badge badge-olive">
-                  <IconStatLainnya size={14} />
-                </div>
-                <span className="report-metric-title">Lainnya</span>
-              </div>
-              <div className="report-metric-value">
-                {totals.izin + totals.sakit + totals.cuti}
-              </div>
-            </div>
-
-            {/* 6. Total Telat (Menit) */}
-            <div className="report-metric-card">
-              <div className="report-metric-header">
-                <div className="report-icon-badge badge-amber">
-                  <IconStatBelumAbsen size={14} />
-                </div>
-                <span className="report-metric-title">Total telat</span>
-              </div>
-              <div className="report-metric-value value-minutes">
-                {totals.late_minutes} menit
-              </div>
-            </div>
+            <span className="report-metric-label">Karyawan</span>
+            <div className="report-metric-num">{reportRows.length}</div>
           </div>
 
-          {/* Tabel Rekapitulasi Presensi 4 Kolom: NIK, Nama, Divisi, Terlambat */}
+          {/* 2. Tepat */}
+          <div className="report-metric-card-modern">
+            <div className="report-metric-icon-badge badge-metric-green">
+              <IconMetricTepat size={18} />
+            </div>
+            <span className="report-metric-label">Tepat</span>
+            <div className="report-metric-num">{totals.hadir}</div>
+          </div>
+
+          {/* 3. Telat */}
+          <div className="report-metric-card-modern">
+            <div className="report-metric-icon-badge badge-metric-amber">
+              <IconMetricTelat size={18} />
+            </div>
+            <span className="report-metric-label">Telat</span>
+            <div className="report-metric-num">{totals.telat}</div>
+          </div>
+
+          {/* 4. Alpa */}
+          <div className="report-metric-card-modern">
+            <div className="report-metric-icon-badge badge-metric-red">
+              <IconMetricAlpa size={18} />
+            </div>
+            <span className="report-metric-label">Alpa</span>
+            <div className="report-metric-num">{totals.alpa}</div>
+          </div>
+        </div>
+
+        {/* Card Tabel Rekapitulasi Presensi */}
+        <div className="report-table-card">
+          {/* Scrollable Wrapper untuk Tampilan Mobile */}
           <div className="report-table-scroll-wrapper">
-            <table className="remake-report-table">
-              <thead>
-                <tr>
-                  <th className="th-report-nik">NIK</th>
-                  <th className="th-report-nama">Nama</th>
-                  <th className="th-report-divisi">Divisi</th>
-                  <th className="th-report-terlambat">Terlambat</th>
-                </tr>
-              </thead>
-              <tbody>
+            <div className="report-table-scroll-content">
+              {/* Header Banner Kolom Tabel Lembut (Biru Pastel) */}
+              <div className="report-table-header-banner">
+                <div className="col-header-nik">NIK</div>
+                <div className="col-header-nama">Nama</div>
+                <div className="col-header-divisi">Divisi</div>
+                <div className="col-header-terlambat">Terlambat</div>
+              </div>
+
+              {/* Daftar Baris Karyawan (Kartu Terpisah) */}
+              <div className="report-table-rows-container">
                 {loading ? (
-                  <tr>
-                    <td colSpan={4} className="table-empty-cell">
-                      Memuat data rekapitulasi laporan...
-                    </td>
-                  </tr>
+                  <div className="table-empty-box">
+                    Memuat data rekapitulasi laporan...
+                  </div>
                 ) : displayedRows.length === 0 ? (
-                  <tr>
-                    <td colSpan={4} className="table-empty-cell">
-                      Tidak ada data absensi pada periode bulan ini.
-                    </td>
-                  </tr>
+                  <div className="table-empty-box">
+                    Tidak ada data absensi pada periode bulan ini.
+                  </div>
                 ) : (
                   displayedRows.map((row) => {
                     const isExpanded = expandedRowId === row.user_id;
                     const isLate = (row.total_late_minutes || 0) > 0;
 
                     return (
-                      <tr key={row.user_id} className="report-row-group">
-                        <td colSpan={4} className="report-row-wrapper-td">
-                          <div
-                            className={`report-main-row ${isExpanded ? 'row-expanded' : ''}`}
-                            onClick={() => toggleRowAccordion(row.user_id)}
-                          >
-                            {/* Kolom 1: NIK dengan Indikator Circle (Biru Putih / Merah Segitiga) */}
-                            <div className="cell-report-nik">
-                              <button
-                                type="button"
-                                className="btn-report-toggle"
-                                aria-label="Toggle rincian kehadiran"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  toggleRowAccordion(row.user_id);
-                                }}
-                              >
-                                {isExpanded ? (
-                                  <IconCircleRedDown size={16} />
-                                ) : (
-                                  <IconCircleBlue size={16} />
-                                )}
-                              </button>
-                              <span className="report-nik-text">{row.employee_id}</span>
-                            </div>
+                      <div
+                        key={row.user_id}
+                        className={`report-employee-row-card ${
+                          isExpanded ? 'row-expanded' : ''
+                        }`}
+                      >
+                        {/* Baris Utama Karyawan */}
+                        <div
+                          className="report-employee-main-line"
+                          onClick={() => toggleRowAccordion(row.user_id)}
+                        >
+                          {/* Kolom 1: NIK dengan Titik Indikator Dropdown */}
+                          <div className="cell-nik-group">
+                            <button
+                              type="button"
+                              className="btn-report-dot-toggle"
+                              aria-label="Toggle rincian kehadiran"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                toggleRowAccordion(row.user_id);
+                              }}
+                            >
+                              {isExpanded ? (
+                                <IconDotRedDown size={18} />
+                              ) : (
+                                <IconDotBlue size={18} />
+                              )}
+                            </button>
+                            <span className="report-nik-text">{row.employee_id}</span>
+                          </div>
 
-                            {/* Kolom 2: Nama Karyawan (~10 karakter, scrollable ke samping tanpa titik-titik) */}
-                            <div className="cell-report-nama">
-                              <div className="employee-name-scroll">{row.name}</div>
-                            </div>
-
-                            {/* Kolom 3: Divisi */}
-                            <div className="cell-report-divisi">
-                              <span className="report-divisi-text">
-                                {row.division_name || '-'}
-                              </span>
-                            </div>
-
-                            {/* Kolom 4: Terlambat (dalam menit) */}
-                            <div className="cell-report-terlambat">
-                              <span
-                                className={`report-terlambat-text ${
-                                  isLate ? 'text-late' : ''
-                                }`}
-                              >
-                                {isLate ? `${row.total_late_minutes} menit` : '-'}
-                              </span>
+                          {/* Kolom 2: Nama Karyawan (~10 karakter, scrollable di mobile) */}
+                          <div className="cell-nama-group">
+                            <div className="report-employee-name-scroll">
+                              {row.name}
                             </div>
                           </div>
 
-                          {/* Accordion Rincian Kehadiran saat Baris di-klik */}
-                          {isExpanded && (
-                            <div className="report-accordion-panel">
-                              <div className="report-accordion-content">
-                                <div className="report-accordion-row">
-                                  <div className="report-accordion-item">
-                                    <span className="accordion-label">Hadir</span>
-                                    <span className="accordion-val">{row.hadir ?? 0}</span>
-                                  </div>
-                                  <div className="report-accordion-item">
-                                    <span className="accordion-label">Izin</span>
-                                    <span className="accordion-val">{row.izin ?? 0}</span>
-                                  </div>
-                                </div>
+                          {/* Kolom 3: Divisi */}
+                          <div className="cell-divisi-group">
+                            <span className="report-divisi-text">
+                              {row.division_name || '-'}
+                            </span>
+                          </div>
 
-                                <div className="report-accordion-row">
-                                  <div className="report-accordion-item">
-                                    <span className="accordion-label">Telat</span>
-                                    <span
-                                      className={`accordion-val ${
-                                        (row.telat || 0) > 0 ? 'text-val-red' : ''
-                                      }`}
-                                    >
-                                      {row.telat ?? 0}
-                                    </span>
-                                  </div>
-                                  <div className="report-accordion-item">
-                                    <span className="accordion-label">Sakit</span>
-                                    <span className="accordion-val">{row.sakit ?? 0}</span>
-                                  </div>
-                                </div>
+                          {/* Kolom 4: Terlambat */}
+                          <div className="cell-terlambat-group">
+                            {isLate ? (
+                              <span className="report-terlambat-badge-red">
+                                {row.total_late_minutes} menit
+                              </span>
+                            ) : (
+                              <span className="report-terlambat-badge-normal">-</span>
+                            )}
+                          </div>
+                        </div>
 
-                                <div className="report-accordion-row">
-                                  <div className="report-accordion-item">
-                                    <span className="accordion-label">Alpa</span>
-                                    <span
-                                      className={`accordion-val ${
-                                        (row.alpa || 0) > 0 ? 'text-val-red' : ''
-                                      }`}
-                                    >
-                                      {row.alpa ?? 0}
-                                    </span>
-                                  </div>
-                                  <div className="report-accordion-item">
-                                    <span className="accordion-label">Cuti</span>
-                                    <span className="accordion-val">{row.cuti ?? 0}</span>
-                                  </div>
-                                </div>
+                        {/* Accordion Rincian Kehadiran saat Baris di-klik */}
+                        {isExpanded && (
+                          <div className="report-detail-accordion-panel">
+                            <div className="report-accordion-stats-list">
+                              <div className="accordion-stat-row">
+                                <span className="stat-label">Tepat Waktu</span>
+                                <strong className="stat-val">{row.hadir ?? 0}</strong>
+                              </div>
+
+                              <div className="accordion-stat-row">
+                                <span className="stat-label">Izin</span>
+                                <strong className="stat-val">{row.izin ?? 0}</strong>
+                              </div>
+
+                              <div className="accordion-stat-row">
+                                <span className="stat-label">Telat</span>
+                                <strong
+                                  className={`stat-val ${
+                                    (row.telat || 0) > 0 ? 'text-stat-red' : ''
+                                  }`}
+                                >
+                                  {row.telat ?? 0}
+                                </strong>
+                              </div>
+
+                              <div className="accordion-stat-row">
+                                <span className="stat-label">Sakit</span>
+                                <strong className="stat-val">{row.sakit ?? 0}</strong>
+                              </div>
+
+                              <div className="accordion-stat-row">
+                                <span className="stat-label">Alpa</span>
+                                <strong
+                                  className={`stat-val ${
+                                    (row.alpa || 0) > 0 ? 'text-stat-red' : ''
+                                  }`}
+                                >
+                                  {row.alpa ?? 0}
+                                </strong>
+                              </div>
+
+                              <div className="accordion-stat-row">
+                                <span className="stat-label">Cuti</span>
+                                <strong className="stat-val">{row.cuti ?? 0}</strong>
                               </div>
                             </div>
-                          )}
-                        </td>
-                      </tr>
+                          </div>
+                        )}
+                      </div>
                     );
                   })
                 )}
-              </tbody>
-            </table>
+              </div>
+            </div>
           </div>
 
-          {/* Paginasi 10 Baris per Halaman */}
-          {reportRows.length > 0 && (
-            <div className="pagination-pill-container">
+          {/* Paginasi Bulat / Circular Sesuai Mockup Baru */}
+          {totalPages > 1 && (
+            <div className="circular-pagination-container">
               <button
                 type="button"
-                className="btn-pagination-nav"
+                className="btn-circular-nav"
                 disabled={currentPage === 1}
                 onClick={() => setCurrentPage(1)}
                 aria-label="Halaman pertama"
@@ -439,7 +425,7 @@ export const AdminReportPage = () => {
 
               <button
                 type="button"
-                className="btn-pagination-nav"
+                className="btn-circular-nav"
                 disabled={currentPage === 1}
                 onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                 aria-label="Halaman sebelumnya"
@@ -447,12 +433,12 @@ export const AdminReportPage = () => {
                 <IconChevronLeft size={13} />
               </button>
 
-              <div className="pagination-numbers-list">
+              <div className="pagination-numbers-wrap">
                 {pageNumbers.map((num) => (
                   <button
                     key={num}
                     type="button"
-                    className={`btn-pagination-page ${
+                    className={`btn-circular-page ${
                       currentPage === num ? 'active' : ''
                     }`}
                     onClick={() => setCurrentPage(num)}
@@ -464,7 +450,7 @@ export const AdminReportPage = () => {
 
               <button
                 type="button"
-                className="btn-pagination-nav"
+                className="btn-circular-nav"
                 disabled={currentPage === totalPages}
                 onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
                 aria-label="Halaman berikutnya"
@@ -474,7 +460,7 @@ export const AdminReportPage = () => {
 
               <button
                 type="button"
-                className="btn-pagination-nav"
+                className="btn-circular-nav"
                 disabled={currentPage === totalPages}
                 onClick={() => setCurrentPage(totalPages)}
                 aria-label="Halaman terakhir"

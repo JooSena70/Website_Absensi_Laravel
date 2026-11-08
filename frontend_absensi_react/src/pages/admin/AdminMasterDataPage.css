@@ -43,140 +43,155 @@
 }
 
 /* ============================================================
-   Panel Utama Divisi Sesuai master_data_divisi_remake.png
+   Panel Utama Divisi Sesuai Desain Baru (Gambar 2)
    ============================================================ */
 
 .divisi-main-panel {
   background-color: #ffffff;
   border-radius: 20px;
   border: 1px solid #e2e8f0;
-  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
-  padding: 14px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.02);
+  padding: 18px 16px 22px;
   display: flex;
   flex-direction: column;
-  gap: 0;
+  gap: 12px;
   width: 100%;
   box-sizing: border-box;
 }
 
-/* Banner Abu-Abu di Bagian Atas Panel */
-.divisi-panel-banner {
-  background-color: #d8dee8;
-  border-radius: 8px 8px 0 0;
-  padding: 8px 12px;
+/* Header Panel: Judul "Daftar Divisi" & Tombol Biru "Tambah Divisi" */
+.divisi-card-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  margin-bottom: 4px;
+  padding: 0 4px;
 }
 
-.divisi-banner-title {
-  font-size: 13px;
-  font-weight: 700;
-  color: #1e293b;
+.divisi-card-title {
+  font-size: 18px;
+  font-weight: 800;
+  color: #0f172a;
+  margin: 0;
+  letter-spacing: -0.2px;
 }
 
-/* Tombol Tambah Divisi (Pill Biru) */
-.btn-tambah-divisi-pill {
-  background-color: #284b9f;
+.btn-tambah-divisi-modern {
+  background-color: #2563eb;
   color: #ffffff;
   border: none;
-  border-radius: 6px;
-  padding: 4px 12px;
-  font-size: 11.5px;
-  font-weight: 600;
+  border-radius: 10px;
+  padding: 8px 18px;
+  font-size: 13px;
+  font-weight: 700;
   cursor: pointer;
-  transition: background-color 0.15s ease;
+  transition: background-color 0.15s ease, transform 0.1s ease;
+  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.25);
 }
 
-.btn-tambah-divisi-pill:hover {
-  background-color: #1e3a8a;
+.btn-tambah-divisi-modern:hover {
+  background-color: #1d4ed8;
+  transform: translateY(-1px);
 }
 
-/* Wrapper Tabel */
-.divisi-table-wrapper {
+/* Scroll Wrapper agar tabel di smartphone nyaman di-scroll */
+.divisi-table-scroll-wrapper {
   width: 100%;
   overflow-x: auto;
-  background-color: #ffffff;
   -webkit-overflow-scrolling: touch;
+  padding-bottom: 6px;
+  scrollbar-width: thin;
 }
 
-.remake-divisi-table {
+.divisi-table-scroll-wrapper::-webkit-scrollbar {
+  height: 5px;
+}
+
+.divisi-table-scroll-wrapper::-webkit-scrollbar-thumb {
+  background-color: #cbd5e1;
+  border-radius: 4px;
+}
+
+.divisi-table-scroll-content {
+  min-width: 480px;
   width: 100%;
-  border-collapse: collapse;
-  min-width: 320px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
-/* Header Tabel (Biru Dongker) */
-.remake-divisi-table thead tr {
-  background-color: #284b9f;
-}
-
-.remake-divisi-table th {
-  padding: 9px 8px;
-  text-align: left;
+/* Header Kolom Tabel: Baris Abu-Abu Membulat */
+.divisi-table-header-pill {
+  background-color: #f1f5f9;
+  border-radius: 9999px;
+  padding: 8px 16px;
+  display: grid;
+  grid-template-columns: 20% 36% 26% 18%;
+  align-items: center;
   font-size: 12px;
   font-weight: 700;
-  color: #ffffff;
+  color: #475569;
 }
 
-.th-divisi-kode {
-  width: 20%;
-  padding-left: 10px;
-}
-
-.th-divisi-nama {
-  width: 38%;
-}
-
-.th-divisi-karyawan {
-  width: 24%;
-}
-
-.th-divisi-status {
-  width: 18%;
+.col-divisi-status {
   text-align: center;
-  padding-right: 8px;
 }
 
-/* Baris Data Tabel */
-.divisi-row-group {
-  border-bottom: 1px solid #e2e8f0;
+/* Daftar Baris Divisi */
+.divisi-table-rows-container {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
 }
 
-.divisi-row-td {
-  padding: 0;
+.divisi-row-item-wrapper {
+  background-color: #ffffff;
+  border-radius: 12px;
+  border-bottom: 1px solid #f1f5f9;
+  transition: all 0.15s ease;
+  box-sizing: border-box;
 }
 
-.divisi-main-row {
+.divisi-row-item-wrapper:hover {
+  background-color: #fafbfc;
+}
+
+/* Kartu Biru saat Baris Dibuka (Sesuai Gambar 2) */
+.divisi-row-item-wrapper.is-expanded-card {
+  background-color: #f0f7ff;
+  border: 1.5px solid #bfdbfe;
+  border-radius: 16px;
+  padding: 12px 14px;
+  margin: 6px 0;
+}
+
+.divisi-row-main-line {
   display: grid;
-  grid-template-columns: 20% 38% 24% 18%;
+  grid-template-columns: 20% 36% 26% 18%;
   align-items: center;
-  padding: 8px 0;
+  padding: 12px 8px;
   cursor: pointer;
-  transition: background-color 0.15s ease;
 }
 
-.divisi-main-row:hover {
-  background-color: #f8fafc;
+.is-expanded-card .divisi-row-main-line {
+  padding: 2px 4px 10px;
+  border-bottom: 1px dashed #bfdbfe;
 }
 
-.divisi-main-row.row-expanded {
-  background-color: #f8fafc;
-}
-
-/* Kolom 1: Kode dengan Indikator Circle */
+/* Kolom 1: Kode dengan Dot Indikator */
 .cell-divisi-kode {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding-left: 8px;
+  gap: 8px;
   overflow: hidden;
 }
 
-.btn-row-toggle {
+.btn-divisi-dot-toggle {
   background: none;
   border: none;
   padding: 0;
+  margin: 0;
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -184,129 +199,139 @@
   flex-shrink: 0;
 }
 
-.divisi-kode-text {
-  font-size: 11.5px;
-  font-weight: 600;
-  color: #1e293b;
-  white-space: nowrap;
+.divisi-code-text {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #0f172a;
 }
 
 /* Kolom 2: Divisi */
 .cell-divisi-nama {
-  font-size: 11.5px;
+  font-size: 12.5px;
   font-weight: 500;
-  color: #0f172a;
+  color: #334155;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  padding-right: 4px;
+  padding-right: 6px;
 }
 
-.divisi-nama-text {
+.divisi-name-text {
   display: block;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* Kolom 3: Karyawan */
 .cell-divisi-karyawan {
-  font-size: 11.5px;
+  font-size: 12.5px;
+  font-weight: 500;
   color: #334155;
   white-space: nowrap;
-  padding-right: 4px;
+  padding-right: 6px;
 }
 
-.divisi-karyawan-text {
+.divisi-users-text {
   display: block;
 }
 
-/* Kolom 4: Status (Pill Hijau / Merah) */
+/* Kolom 4: Status */
 .cell-divisi-status {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding-right: 6px;
+  text-align: center;
 }
 
-.badge-status-pill {
+.divisi-status-badge {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 2.5px 12px;
+  padding: 3.5px 14px;
   border-radius: 9999px;
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
-  color: #ffffff;
-  min-width: 48px;
+  min-width: 50px;
 }
 
-.badge-status-pill.status-aktif {
-  background-color: #059669; /* Hijau emerald aktif */
+.badge-aktif {
+  background-color: #eff6ff;
+  color: #2563eb;
 }
 
-.badge-status-pill.status-nonaktif {
-  background-color: #dc2626; /* Merah nonaktif */
+.badge-nonaktif {
+  background-color: #fee2e2;
+  color: #dc2626;
+}
+
+.divisi-status-text-expanded {
+  font-size: 12px;
+  font-weight: 700;
+  color: #2563eb;
 }
 
 /* Accordion Aksi saat Baris Dibuka */
-.divisi-accordion-panel {
-  background-color: #ffffff;
-  padding: 6px 10px 8px 10px;
-  border-top: 1px dashed #e2e8f0;
-}
-
-.divisi-accordion-actions {
+.divisi-row-accordion-detail {
   display: flex;
   align-items: center;
   gap: 16px;
-  padding-left: 4px;
+  padding: 10px 4px 2px 26px;
 }
 
-.divisi-accordion-label {
-  font-size: 11.5px;
+.divisi-action-label {
+  font-size: 12px;
   font-weight: 600;
-  color: #0f172a;
-  min-width: 32px;
+  color: #64748b;
+  min-width: 30px;
 }
 
-.divisi-accordion-buttons {
+.divisi-action-btn-group {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
 }
 
-/* Tombol Edit (Kuning Cerah dengan Border Sesuai Mockup) */
-.btn-divisi-action-edit {
-  background-color: #e6ef28;
-  color: #000000;
-  border: 1px solid #9ca3af;
-  border-radius: 6px;
-  padding: 3px 18px;
-  font-size: 11px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: background-color 0.15s ease;
-}
-
-.btn-divisi-action-edit:hover {
-  background-color: #d7e01b;
-}
-
-/* Tombol Hapus (Merah Sesuai Mockup) */
-.btn-divisi-action-delete {
-  background-color: #dc2626;
+/* Tombol Edit Biru */
+.btn-divisi-edit-blue {
+  background-color: #2563eb;
   color: #ffffff;
   border: none;
-  border-radius: 6px;
-  padding: 3px 18px;
-  font-size: 11px;
+  border-radius: 8px;
+  padding: 5px 18px;
+  font-size: 11.5px;
   font-weight: 700;
   cursor: pointer;
   transition: background-color 0.15s ease;
 }
 
-.btn-divisi-action-delete:hover {
-  background-color: #b91c1c;
+.btn-divisi-edit-blue:hover {
+  background-color: #1d4ed8;
+}
+
+/* Tombol Hapus Pink/Merah Lembut */
+.btn-divisi-delete-red {
+  background-color: #fee2e2;
+  color: #dc2626;
+  border: none;
+  border-radius: 8px;
+  padding: 5px 18px;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.btn-divisi-delete-red:hover {
+  background-color: #fecaca;
+}
+
+.divisi-empty-box {
+  text-align: center;
+  padding: 32px 14px;
+  color: #64748b;
+  font-size: 13px;
+  font-weight: 500;
 }
 
 /* ============================================================
@@ -784,8 +809,9 @@
 
 /* Banner Biru Header Modal */
 .modal-divisi-header {
-  background-color: #3b82f6; /* Biru cerah sesuai create_edit_divisi_remake.png */
-  padding: 12px 18px;
+  background-color: #2563eb; /* Biru vibrant sesuai Gambar 3 */
+  border-radius: 16px 16px 0 0;
+  padding: 14px 20px;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -793,7 +819,7 @@
 
 .modal-divisi-title {
   margin: 0;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 700;
   color: #ffffff;
 }
@@ -811,7 +837,7 @@
 
 /* Isi Body Form Modal */
 .modal-divisi-body {
-  padding: 18px 20px 14px 20px;
+  padding: 20px 22px 16px;
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -824,16 +850,16 @@
 }
 
 .field-label-divisi {
-  font-size: 12.5px;
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 700;
   color: #1e293b;
 }
 
 /* Input Rounded dengan Border Gelap Tipis */
 .field-input-rounded {
   width: 100%;
-  padding: 8px 14px;
-  border: 1.5px solid #1e293b;
+  padding: 9px 14px;
+  border: 1.5px solid #475569;
   border-radius: 8px;
   font-size: 13px;
   color: #0f172a;
@@ -843,8 +869,8 @@
 }
 
 .field-input-rounded:focus {
-  border-color: #3b82f6;
-  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.15);
+  border-color: #2563eb;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
 }
 
 .field-input-rounded:disabled {
@@ -879,24 +905,24 @@
 .modal-divisi-footer {
   background-color: #e2e8f0;
   border-radius: 0 0 16px 16px;
-  padding: 12px 20px;
+  padding: 14px 22px;
   display: flex;
   justify-content: center;
   align-items: center;
-  gap: 12px;
+  gap: 16px;
 }
 
 /* Tombol Batal (Pill Putih Border Hitam) */
 .btn-modal-batal {
-  padding: 6px 24px;
+  padding: 8px 26px;
   background-color: #ffffff;
-  border: 1.5px solid #000000;
-  color: #000000;
+  border: 1.5px solid #0f172a;
+  color: #0f172a;
   border-radius: 9999px;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 700;
   cursor: pointer;
-  min-width: 85px;
+  min-width: 90px;
   transition: background-color 0.15s ease;
 }
 
@@ -906,20 +932,20 @@
 
 /* Tombol Simpan (Pill Biru) */
 .btn-modal-simpan {
-  padding: 6px 24px;
-  background-color: #3b82f6;
+  padding: 8px 30px;
+  background-color: #2563eb;
   border: none;
   color: #ffffff;
   border-radius: 9999px;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 700;
   cursor: pointer;
-  min-width: 85px;
+  min-width: 90px;
   transition: background-color 0.15s ease;
 }
 
 .btn-modal-simpan:hover {
-  background-color: #2563eb;
+  background-color: #1d4ed8;
 }
 
 /* Paginasi Pill di Bagian Bawah */
@@ -1330,41 +1356,67 @@
 /* Responsif Desktop (min-width: 768px) */
 @media (min-width: 768px) {
   .divisi-main-panel {
-    padding: 20px;
+    padding: 24px 28px;
   }
 
-  .divisi-panel-banner {
-    padding: 10px 16px;
+  .divisi-card-header {
+    margin-bottom: 8px;
+    padding: 0;
   }
 
-  .divisi-banner-title {
-    font-size: 15px;
+  .divisi-card-title {
+    font-size: 20px;
   }
 
-  .btn-tambah-divisi-pill {
-    padding: 6px 16px;
-    font-size: 12.5px;
+  .btn-tambah-divisi-modern {
+    padding: 9px 22px;
+    font-size: 13.5px;
   }
 
-  .th-divisi-kode {
-    width: 18%;
+  .divisi-table-scroll-wrapper {
+    overflow-x: visible;
+    padding-bottom: 0;
   }
 
-  .th-divisi-nama {
-    width: 42%;
+  .divisi-table-scroll-content {
+    min-width: 0;
+    width: 100%;
   }
 
-  .th-divisi-karyawan {
-    width: 25%;
+  .divisi-table-header-pill {
+    padding: 10px 20px;
+    font-size: 13px;
+    grid-template-columns: 18% 40% 24% 18%;
   }
 
-  .th-divisi-status {
-    width: 15%;
+  .divisi-row-main-line {
+    grid-template-columns: 18% 40% 24% 18%;
+    padding: 14px 12px;
   }
 
-  .divisi-main-row {
-    grid-template-columns: 18% 42% 25% 15%;
-    padding: 10px 0;
+  .divisi-code-text {
+    font-size: 13.5px;
+  }
+
+  .divisi-name-text,
+  .divisi-users-text {
+    font-size: 13.5px;
+  }
+
+  .divisi-status-badge {
+    font-size: 12px;
+    padding: 4px 16px;
+  }
+
+  .divisi-row-accordion-detail {
+    padding: 12px 12px 4px 32px;
+    gap: 20px;
+  }
+
+  .btn-divisi-edit-blue,
+  .btn-divisi-delete-red {
+    padding: 6px 22px;
+    font-size: 12px;
   }
 
   .kantor-main-panel {

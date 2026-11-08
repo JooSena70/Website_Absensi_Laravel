@@ -232,8 +232,8 @@ export const AdminCalendarPage = () => {
         <div className="calendar-view-card">
           <div className="calendar-scroll-wrapper">
             <div className="calendar-grid-content">
-              {/* Header Nama Hari */}
-              <div className={`calendar-days-header ${mode === 'employee' ? 'header-blue-banner' : 'header-minimal-text'}`}>
+              {/* Header Nama Hari Banner Biru */}
+              <div className="calendar-days-header header-blue-banner">
                 {dayNames.map((name, i) => (
                   <div key={i} className="calendar-head-col">
                     {name}
