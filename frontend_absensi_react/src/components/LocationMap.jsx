@@ -46,6 +46,7 @@ export const LocationMap = ({
   officeRadius = 50,
   distanceMeters,
   accuracy,
+  hideLegend = false,
 }) => {
   const hasAttendanceCoord = attendanceLat !== null && attendanceLat !== undefined && attendanceLng !== null && attendanceLng !== undefined;
   const hasOfficeCoord = officeLat !== null && officeLat !== undefined && officeLng !== null && officeLng !== undefined;
@@ -121,21 +122,23 @@ export const LocationMap = ({
       </div>
 
       {/* Keterangan & Link Google Maps Sesuai Mockup */}
-      <div className="map-legend-bar">
-        <div className="map-legend-item">
-          <IconOfficeRadius size={16} />
-          <span>Kantor radius ({officeRadius}m)</span>
+      {!hideLegend && (
+        <div className="map-legend-bar">
+          <div className="map-legend-item">
+            <IconOfficeRadius size={16} />
+            <span>Kantor radius ({officeRadius}m)</span>
+          </div>
+          <a
+            href={googleMapsUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="map-external-link"
+          >
+            <IconGoogleMapsPin size={16} />
+            <span>Buka Google Maps</span>
+          </a>
         </div>
-        <a
-          href={googleMapsUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="map-external-link"
-        >
-          <IconGoogleMapsPin size={16} />
-          <span>Buka Google Maps</span>
-        </a>
-      </div>
+      )}
     </div>
   );
 };

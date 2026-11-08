@@ -6,14 +6,12 @@ import {
   IconSearch,
   IconCalendarPicker,
   IconChevronDown,
-  IconStatTerjadwal,
-  IconStatTepat,
-  IconStatTelat,
-  IconStatAlpa,
-  IconStatBelumAbsen,
-  IconStatLainnya,
-  IconCircleBlue,
-  IconCircleRedDown,
+  IconMetricTerjadwal,
+  IconMetricTepat,
+  IconMetricAlpa,
+  IconMetricTelat,
+  IconDotBlue,
+  IconDotRedDown,
   IconChevronDoubleLeft,
   IconChevronLeft,
   IconChevronRight,
@@ -99,6 +97,16 @@ export const SupervisorDashboardPage = () => {
     return item.status || '-';
   };
 
+  // Format tampilan tanggal input DD/MM/YYYY (contoh: 20/10/2026)
+  const formatDateDisplay = (dateStr) => {
+    if (!dateStr) return '';
+    const parts = dateStr.split('-');
+    if (parts.length === 3) {
+      return `${parts[2]}/${parts[1]}/${parts[0]}`;
+    }
+    return dateStr;
+  };
+
   // Buat array nomor halaman untuk paginasi
   const pageNumbers = useMemo(() => {
     const pages = [];
@@ -110,32 +118,32 @@ export const SupervisorDashboardPage = () => {
 
   return (
     <AppLayout>
-      <div className="monitoring-main-card">
+      <div className="supervisor-page-container">
         {/* Judul Halaman: Monitoring Tim */}
-        <h1 className="monitoring-header-title">Monitoring Tim</h1>
+        <h1 className="supervisor-header-title">Monitoring Tim</h1>
 
-        {/* Kotak Filter Rounded: Tanggal (atas kiri), Status (atas kanan), Cari (bawah kiri) */}
-        <div className="monitoring-filter-box">
-          {/* Baris 1: Tanggal di kiri, Status di kanan */}
+        {/* 1. Kotak Filter Rounded Sesuai Desain Baru (Tanggal, Status, Cari) */}
+        <div className="supervisor-filter-card">
           <div className="filter-grid-row">
-            {/* Tanggal (Atas Kiri) */}
-            <div className="filter-pill-wrap">
+            {/* Filter Tanggal (Ikon Kalender di Kiri, Format 20/10/2026) */}
+            <div className="filter-input-box filter-date-box">
+              <IconCalendarPicker size={17} className="filter-icon-left" />
+              <span className="filter-date-text">{formatDateDisplay(selectedDate)}</span>
               <input
                 id="filter-date"
                 type="date"
-                className="filter-pill-input"
+                className="filter-date-native-input"
                 aria-label="Filter Tanggal"
                 value={selectedDate}
                 onChange={(e) => setSelectedDate(e.target.value)}
               />
-              <IconCalendarPicker size={16} className="filter-input-icon" />
             </div>
 
-            {/* Status (Atas Kanan) */}
-            <div className="filter-pill-wrap">
+            {/* Filter Status (Semua Status dengan Chevron di Kanan) */}
+            <div className="filter-input-box">
               <select
                 id="filter-status"
-                className="filter-pill-select"
+                className="filter-select-field"
                 aria-label="Filter Status"
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
@@ -148,126 +156,88 @@ export const SupervisorDashboardPage = () => {
                 <option value="sakit">Sakit</option>
                 <option value="cuti">Cuti</option>
               </select>
-              <IconChevronDown size={14} className="filter-input-icon pointer-events-none" />
+              <IconChevronDown size={14} className="filter-icon-right pointer-events-none" />
             </div>
           </div>
 
-          {/* Baris 2: Cari di kiri, Sisi kanan kosong (simetris) */}
           <div className="filter-grid-row">
-            {/* Cari (Bawah Kiri) */}
-            <div className="filter-pill-wrap">
+            {/* Pencarian (Ikon Kaca Pembesar di Kiri - Menempati Baris Penuh) */}
+            <div className="filter-input-box filter-search-span-all">
+              <IconSearch size={16} className="filter-icon-left pointer-events-none" />
               <input
                 id="filter-search"
                 type="text"
-                className="filter-pill-input pr-search"
-                placeholder="Cari..."
+                className="filter-text-field filter-field-with-left-icon"
+                placeholder=""
                 aria-label="Pencarian Nama atau NIK"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
               />
-              <IconSearch size={15} className="filter-input-icon pointer-events-none" />
-            </div>
-
-            {/* Placeholder kosong agar ukuran kolom tetap simetris */}
-            <div className="filter-pill-empty" />
-          </div>
-        </div>
-
-        {/* 6 Kartu Ringkasan (Terjadwal, Tepat, Telat, Alpa, Belum Absen, Lainnya) */}
-        <div className="metrics-cards-grid">
-          {/* 1. Terjadwal */}
-          <div className="metric-box-card">
-            <div className="metric-box-header">
-              <div className="metric-icon-badge badge-blue">
-                <IconStatTerjadwal size={14} />
-              </div>
-              <span className="metric-box-label">Terjadwal</span>
-            </div>
-            <div className="metric-box-value">{summary.total_scheduled ?? 0}</div>
-          </div>
-
-          {/* 2. Tepat */}
-          <div className="metric-box-card">
-            <div className="metric-box-header">
-              <div className="metric-icon-badge badge-green">
-                <IconStatTepat size={14} />
-              </div>
-              <span className="metric-box-label">Tepat</span>
-            </div>
-            <div className="metric-box-value">{summary.hadir ?? 0}</div>
-          </div>
-
-          {/* 3. Telat */}
-          <div className="metric-box-card">
-            <div className="metric-box-header">
-              <div className="metric-icon-badge badge-amber">
-                <IconStatTelat size={14} />
-              </div>
-              <span className="metric-box-label">Telat</span>
-            </div>
-            <div className="metric-box-value">{summary.telat ?? 0}</div>
-          </div>
-
-          {/* 4. Alpa */}
-          <div className="metric-box-card">
-            <div className="metric-box-header">
-              <div className="metric-icon-badge badge-red">
-                <IconStatAlpa size={14} />
-              </div>
-              <span className="metric-box-label">Alpa</span>
-            </div>
-            <div className="metric-box-value">{summary.alpa ?? 0}</div>
-          </div>
-
-          {/* 5. Belum Absen */}
-          <div className="metric-box-card">
-            <div className="metric-box-header">
-              <div className="metric-icon-badge badge-red-dark">
-                <IconStatBelumAbsen size={14} />
-              </div>
-              <span className="metric-box-label">Belum Absen</span>
-            </div>
-            <div className="metric-box-value">{summary.belum_absen ?? 0}</div>
-          </div>
-
-          {/* 6. Lainnya */}
-          <div className="metric-box-card">
-            <div className="metric-box-header">
-              <div className="metric-icon-badge badge-olive">
-                <IconStatLainnya size={14} />
-              </div>
-              <span className="metric-box-label">Lainnya</span>
-            </div>
-            <div className="metric-box-value">
-              {(summary.izin || 0) + (summary.sakit || 0) + (summary.cuti || 0)}
             </div>
           </div>
         </div>
 
-        {/* Tabel Data Absensi Tim */}
-        <div className="table-scroll-wrapper">
-          <table className="remake-monitoring-table">
-            <thead>
-              <tr>
-                <th className="th-waktu">Waktu</th>
-                <th className="th-nama">Nama</th>
-                <th className="th-divisi">Divisi</th>
-                <th className="th-shift">Shift</th>
-              </tr>
-            </thead>
-            <tbody>
+        {/* 2. 4 Kartu Metrik Ringkasan: Terjadwal, Tepat Waktu, Alpa, Telat */}
+        <div className="metrics-summary-grid">
+          {/* Terjadwal */}
+          <div className="metric-summary-card card-terjadwal">
+            <div className="metric-badge-circle badge-blue-soft">
+              <IconMetricTerjadwal size={18} color="#2563eb" />
+            </div>
+            <div className="metric-card-number text-blue-dark">{summary.total_scheduled ?? 0}</div>
+            <div className="metric-card-label text-blue-muted">Terjadwal</div>
+          </div>
+
+          {/* Tepat Waktu */}
+          <div className="metric-summary-card card-tepat">
+            <div className="metric-badge-circle badge-green-soft">
+              <IconMetricTepat size={18} color="#059669" />
+            </div>
+            <div className="metric-card-number text-green-dark">{summary.hadir ?? 0}</div>
+            <div className="metric-card-label text-green-muted">Tepat Waktu</div>
+          </div>
+
+          {/* Alpa */}
+          <div className="metric-summary-card card-alpa">
+            <div className="metric-badge-circle badge-red-soft">
+              <IconMetricAlpa size={18} color="#dc2626" />
+            </div>
+            <div className="metric-card-number text-red-dark">{summary.alpa ?? 0}</div>
+            <div className="metric-card-label text-red-muted">Alpa</div>
+          </div>
+
+          {/* Telat */}
+          <div className="metric-summary-card card-telat">
+            <div className="metric-badge-circle badge-amber-soft">
+              <IconMetricTelat size={18} color="#d97706" />
+            </div>
+            <div className="metric-card-number text-amber-dark">{summary.telat ?? 0}</div>
+            <div className="metric-card-label text-amber-muted">Telat</div>
+          </div>
+        </div>
+
+        {/* 3. Card Daftar Karyawan Tim & Tabel Absensi */}
+        <div className="employee-list-card">
+          <div className="employee-list-header">
+            <h2 className="employee-list-title">Daftar Karyawan</h2>
+            <span className="employee-count-pill">{attendanceList.length} Karyawan</span>
+          </div>
+
+          <div className="employee-table-wrapper">
+            {/* Header Kolom */}
+            <div className="employee-table-head">
+              <div className="col-waktu">Waktu</div>
+              <div className="col-nama">Nama</div>
+              <div className="col-divisi">Divisi</div>
+              <div className="col-shift">Shift</div>
+            </div>
+
+            {/* Isi Baris Data */}
+            <div className="employee-table-body">
               {loading ? (
-                <tr>
-                  <td colSpan="4" className="table-empty-cell">
-                    Memuat data absensi...
-                  </td>
-                </tr>
+                <div className="table-state-empty">Memuat data absensi...</div>
               ) : displayedAttendances.length === 0 ? (
-                <tr>
-                  <td colSpan="4" className="table-empty-cell">
-                    Tidak ada catatan absensi yang sesuai filter.
-                  </td>
-                </tr>
+                <div className="table-state-empty">Tidak ada catatan absensi yang sesuai filter.</div>
               ) : (
                 displayedAttendances.map((item) => {
                   const checkInTime = item.checked_in_at
@@ -280,119 +250,122 @@ export const SupervisorDashboardPage = () => {
                     : '-';
 
                   const isLate = item.late_minutes > 0 || item.status === 'telat';
+                  const isOnTime = item.status === 'hadir' && (!item.late_minutes || item.late_minutes === 0);
                   const isExpanded = expandedRowId === item.id;
                   const officeLoc = item.office_location || item.officeLocation;
                   const distanceVal = item.distance_m ?? item.distance_meters;
 
                   return (
-                    <tr key={item.id} className="table-row-group">
-                      <td colSpan="4" className="table-row-wrapper-td">
-                        <div
-                          className={`table-main-row ${isExpanded ? 'row-expanded' : ''}`}
-                          onClick={() => toggleRowAccordion(item.id)}
-                        >
-                          {/* Kolom Waktu dengan Tombol Titik Indikator */}
-                          <div className="cell-waktu">
-                            <button
-                              type="button"
-                              className="btn-row-toggle"
-                              aria-label="Toggle dropdown detail"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                toggleRowAccordion(item.id);
-                              }}
-                            >
-                              {isExpanded ? (
-                                <IconCircleRedDown size={17} />
-                              ) : (
-                                <IconCircleBlue size={17} />
-                              )}
-                            </button>
-                            <span
-                              className={`time-text ${isLate ? 'time-late' : 'time-ontime'}`}
-                            >
-                              {checkInTime}
-                            </span>
-                          </div>
-
-                          {/* Kolom Nama & NIK */}
-                          <div className="cell-nama">
-                            <div className="employee-name-scroll">
-                              {item.user?.name || '-'}
-                            </div>
-                            <span className="employee-nik">
-                              {item.user?.employee_id || '-'}
-                            </span>
-                          </div>
-
-                          {/* Kolom Divisi */}
-                          <div className="cell-divisi">
-                            <span className="cell-text">
-                              {item.user?.division?.name || '-'}
-                            </span>
-                          </div>
-
-                          {/* Kolom Shift */}
-                          <div className="cell-shift">
-                            <span className="cell-text">
-                              {item.schedule?.shift?.name || '-'}
-                            </span>
-                          </div>
+                    <div key={item.id} className="employee-row-container">
+                      {/* Baris Utama */}
+                      <div
+                        className={`employee-main-row ${isExpanded ? 'row-expanded' : ''}`}
+                        onClick={() => toggleRowAccordion(item.id)}
+                      >
+                        {/* Kolom Waktu: Dot Indikator + Jam */}
+                        <div className="col-waktu cell-waktu-content">
+                          <button
+                            type="button"
+                            className="btn-toggle-dot"
+                            aria-label="Toggle detail"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              toggleRowAccordion(item.id);
+                            }}
+                          >
+                            {isExpanded ? (
+                              <IconDotRedDown size={18} />
+                            ) : (
+                              <IconDotBlue size={18} />
+                            )}
+                          </button>
+                          <span className={`time-badge ${isLate ? 'time-late' : 'time-normal'}`}>
+                            {checkInTime}
+                          </span>
                         </div>
 
-                        {/* Accordion Dropdown saat Baris Diklik */}
-                        {isExpanded && (
-                          <div className="table-accordion-panel">
-                            {/* Baris Status */}
-                            <div className="accordion-info-row">
-                              <span className="accordion-label">Status</span>
-                              <span className="accordion-value-highlight">
-                                {getStatusLabel(item)}
-                              </span>
-                            </div>
-
-                            {/* Baris Lokasi */}
-                            <div className="accordion-info-row">
-                              <span className="accordion-label">Lokasi</span>
-                              <span className="accordion-value">
-                                {officeLoc?.name || '-'}
-                                {distanceVal != null ? ` (${Math.round(distanceVal)} m)` : ''}
-                              </span>
-                            </div>
-
-                            {/* Baris Aksi */}
-                            <div className="accordion-info-row accordion-action-row">
-                              <span className="accordion-label">Aksi</span>
-                              <div className="accordion-buttons-wrap">
-                                <button
-                                  type="button"
-                                  className="btn-pill-action"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    setDetailItem(item);
-                                  }}
-                                >
-                                  Detail
-                                </button>
-                              </div>
-                            </div>
+                        {/* Kolom Nama (~10 karakter, scrollable horizontal tanpa elipsis) & NIK */}
+                        <div className="col-nama cell-nama-content">
+                          <div className="employee-name-scrollable">
+                            {item.user?.name || '-'}
                           </div>
-                        )}
-                      </td>
-                    </tr>
+                          <span className="employee-nip-sub">
+                            {item.user?.employee_id || '-'}
+                          </span>
+                        </div>
+
+                        {/* Kolom Divisi */}
+                        <div className="col-divisi cell-divisi-content">
+                          <span className="text-secondary-cell">
+                            {item.user?.division?.name || '-'}
+                          </span>
+                        </div>
+
+                        {/* Kolom Shift */}
+                        <div className="col-shift cell-shift-content">
+                          <span className="text-secondary-cell">
+                            {item.schedule?.shift?.name || '-'}
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Accordion Detail saat Baris Terbuka */}
+                      {isExpanded && (
+                        <div className="employee-detail-accordion">
+                          {/* Baris Status */}
+                          <div className="accordion-data-row">
+                            <span className="accordion-field-label">Status</span>
+                            <span
+                              className={`accordion-field-value ${
+                                isLate
+                                  ? 'status-highlight-late'
+                                  : isOnTime
+                                  ? 'status-highlight-ontime'
+                                  : 'status-highlight-default'
+                              }`}
+                            >
+                              {getStatusLabel(item)}
+                            </span>
+                          </div>
+
+                          {/* Baris Lokasi */}
+                          <div className="accordion-data-row">
+                            <span className="accordion-field-label">Lokasi</span>
+                            <span className="accordion-field-value location-highlight">
+                              {officeLoc?.name || '-'}
+                              {distanceVal != null ? ` (${Math.round(distanceVal)} m)` : ''}
+                            </span>
+                          </div>
+
+                          {/* Tombol Aksi: Hanya Detail (Tanpa Koreksi) */}
+                          <div className="accordion-buttons-container">
+                            <button
+                              type="button"
+                              className="btn-action-detail"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setDetailItem(item);
+                              }}
+                            >
+                              Detail
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
                   );
                 })
               )}
-            </tbody>
-          </table>
+            </div>
+          </div>
         </div>
 
-        {/* Paginasi 10 Baris Sesuai Mockup */}
+        {/* 4. Paginasi Bulat / Circular Sesuai Mockup Baru */}
         {totalPages > 1 && (
-          <div className="pagination-pill-container">
+          <div className="circular-pagination-container">
             <button
               type="button"
-              className="btn-pagination-nav"
+              className="btn-circular-nav"
               disabled={currentPage === 1}
               onClick={() => setCurrentPage(1)}
               aria-label="Halaman pertama"
@@ -402,7 +375,7 @@ export const SupervisorDashboardPage = () => {
 
             <button
               type="button"
-              className="btn-pagination-nav"
+              className="btn-circular-nav"
               disabled={currentPage === 1}
               onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
               aria-label="Halaman sebelumnya"
@@ -410,12 +383,12 @@ export const SupervisorDashboardPage = () => {
               <IconChevronLeft size={13} />
             </button>
 
-            <div className="pagination-numbers-list">
+            <div className="pagination-numbers-wrap">
               {pageNumbers.map((num) => (
                 <button
                   key={num}
                   type="button"
-                  className={`btn-pagination-page ${currentPage === num ? 'active' : ''}`}
+                  className={`btn-circular-page ${currentPage === num ? 'active' : ''}`}
                   onClick={() => setCurrentPage(num)}
                 >
                   {num}
@@ -425,7 +398,7 @@ export const SupervisorDashboardPage = () => {
 
             <button
               type="button"
-              className="btn-pagination-nav"
+              className="btn-circular-nav"
               disabled={currentPage === totalPages}
               onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
               aria-label="Halaman berikutnya"
@@ -435,7 +408,7 @@ export const SupervisorDashboardPage = () => {
 
             <button
               type="button"
-              className="btn-pagination-nav"
+              className="btn-circular-nav"
               disabled={currentPage === totalPages}
               onClick={() => setCurrentPage(totalPages)}
               aria-label="Halaman terakhir"
@@ -445,7 +418,7 @@ export const SupervisorDashboardPage = () => {
           </div>
         )}
 
-        {/* Modal Detail Absensi Lengkap (GPS & Foto) */}
+        {/* Modal Detail Absensi Lengkap (Menggunakan Desain Baru AttendanceDetailModal) */}
         {detailItem && (
           <AttendanceDetailModal
             item={detailItem}
