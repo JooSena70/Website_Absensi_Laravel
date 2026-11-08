@@ -1,7 +1,8 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import adminApi from '../../api/admin';
 import {
-  IconCircleBlue,
+  IconDotBlue,
+  IconDotRed,
   IconClose,
   IconCalendarPicker,
   IconChevronDoubleLeft,
@@ -17,7 +18,8 @@ export const HolidayTab = () => {
   const [loading, setLoading] = useState(false);
   const [feedback, setFeedback] = useState({ type: '', message: '' });
 
-  // State Pagination
+  // State Accordion & Pagination
+  const [expandedRowId, setExpandedRowId] = useState(null);
   const [currentPage, setCurrentPage] = useState(1);
 
   // State Modal Form
@@ -46,7 +48,11 @@ export const HolidayTab = () => {
     loadHolidays();
   }, [loadHolidays]);
 
-  // Format tanggal ke DD-MM-YYYY (contoh: 28-10-2026)
+  const toggleRowAccordion = (id) => {
+    setExpandedRowId((prev) => (prev === id ? null : id));
+  };
+
+  // Format tanggal ke DD-MM-YYYY (contoh: 25-12-2026)
   const formatDateDisplay = (dateStr) => {
     if (!dateStr) return '-';
     const cleanDate = dateStr.includes('T')
@@ -145,100 +151,121 @@ export const HolidayTab = () => {
         </div>
       )}
 
-      {/* Banner Abu-Abu Sesuai master_data_libur_remake.png */}
-      <div className="libur-panel-banner">
-        <span className="libur-banner-title">Daftar Hari Libur</span>
+      {/* Header Panel: Judul "Daftar Hari Libur" & Tombol Biru "Tambah Hari" */}
+      <div className="libur-card-header">
+        <h2 className="libur-card-title">Daftar Hari Libur</h2>
         <button
           type="button"
-          className="btn-tambah-libur-pill"
+          className="btn-tambah-libur-modern"
           onClick={() => openModal()}
         >
           Tambah Hari
         </button>
       </div>
 
-      {/* Tabel 3 Kolom: Tanggal, Keterangan, Aksi */}
-      <div className="libur-table-wrapper">
-        <table className="remake-libur-table">
-          <thead>
-            <tr>
-              <th className="th-libur-tanggal">Tanggal</th>
-              <th className="th-libur-keterangan">Keterangan</th>
-              <th className="th-libur-aksi">Aksi</th>
-            </tr>
-          </thead>
-          <tbody>
+      {/* Kontainer Tabel dengan Dukungan Scroll Horizontal di Mobile */}
+      <div className="libur-table-scroll-wrapper">
+        <div className="libur-table-scroll-content">
+          {/* Header Kolom Tabel Berbentuk Baris Abu-Abu Membulat */}
+          <div className="libur-table-header-pill">
+            <div className="col-libur-tanggal">Tanggal</div>
+            <div className="col-libur-keterangan">Keterangan</div>
+          </div>
+
+          {/* Daftar Baris Hari Libur */}
+          <div className="libur-table-rows-container">
             {loading ? (
-              <tr>
-                <td colSpan={3} className="table-empty-cell">
-                  Memuat data hari libur...
-                </td>
-              </tr>
+              <div className="libur-empty-box">Memuat data hari libur...</div>
             ) : displayedHolidays.length === 0 ? (
-              <tr>
-                <td colSpan={3} className="table-empty-cell">
-                  Belum ada data hari libur.
-                </td>
-              </tr>
+              <div className="libur-empty-box">Belum ada data hari libur.</div>
             ) : (
-              displayedHolidays.map((h) => (
-                <tr key={h.id} className="libur-row-group">
-                  {/* Kolom 1: Tanggal dengan Indikator Circle */}
-                  <td className="cell-libur-tanggal">
-                    <div className="libur-tanggal-wrap">
-                      <span className="libur-indicator-dot">
-                        <IconCircleBlue size={16} />
-                      </span>
-                      <span className="libur-tanggal-text">
-                        {formatDateDisplay(h.date)}
-                      </span>
-                    </div>
-                  </td>
+              displayedHolidays.map((h) => {
+                const isExpanded = expandedRowId === h.id;
 
-                  {/* Kolom 2: Keterangan (10 karakter, scrollable ke samping tanpa titik-titik) */}
-                  <td className="cell-libur-keterangan">
+                return (
+                  <div
+                    key={h.id}
+                    className={`libur-row-item-wrapper ${
+                      isExpanded ? 'is-expanded-card' : ''
+                    }`}
+                  >
+                    {/* Baris Utama Hari Libur */}
                     <div
-                      className="libur-keterangan-scroll"
-                      title={h.name || h.description || '-'}
+                      className="libur-row-main-line"
+                      onClick={() => toggleRowAccordion(h.id)}
                     >
-                      {h.name || h.description || '-'}
-                    </div>
-                  </td>
+                      {/* Kolom 1: Tanggal dengan Dot Indikator Dropdown */}
+                      <div className="cell-libur-tanggal">
+                        <button
+                          type="button"
+                          className="btn-libur-dot-toggle"
+                          aria-label="Toggle aksi hari libur"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            toggleRowAccordion(h.id);
+                          }}
+                        >
+                          {isExpanded ? (
+                            <IconDotRed size={18} />
+                          ) : (
+                            <IconDotBlue size={18} />
+                          )}
+                        </button>
+                        <strong className="libur-tanggal-text">
+                          {formatDateDisplay(h.date)}
+                        </strong>
+                      </div>
 
-                  {/* Kolom 3: Aksi (Edit & Hapus) */}
-                  <td className="cell-libur-aksi">
-                    <div className="libur-aksi-buttons">
-                      <button
-                        type="button"
-                        className="btn-libur-action-edit"
-                        onClick={() => openModal(h)}
-                      >
-                        Edit
-                      </button>
-                      <button
-                        type="button"
-                        className="btn-libur-action-delete"
-                        onClick={() =>
-                          handleDelete(h.id, h.name || h.description)
-                        }
-                      >
-                        Hapus
-                      </button>
+                      {/* Kolom 2: Keterangan Hari Libur */}
+                      <div className="cell-libur-keterangan">
+                        <span className="libur-keterangan-text">
+                          {h.name || h.description || '-'}
+                        </span>
+                      </div>
                     </div>
-                  </td>
-                </tr>
-              ))
+
+                    {/* Accordion Detail Hari Libur (Aksi: Edit, Hapus) saat Baris Dibuka */}
+                    {isExpanded && (
+                      <div className="libur-row-accordion-detail">
+                        <span className="libur-accordion-label">Aksi</span>
+                        <div className="libur-action-btn-group">
+                          <button
+                            type="button"
+                            className="btn-libur-edit-blue"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              openModal(h);
+                            }}
+                          >
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            className="btn-libur-delete-red"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleDelete(h.id, h.name || h.description);
+                            }}
+                          >
+                            Hapus
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })
             )}
-          </tbody>
-        </table>
+          </div>
+        </div>
       </div>
 
-      {/* Paginasi 10 Baris per Halaman */}
-      {holidays.length > 0 && (
-        <div className="pagination-pill-container">
+      {/* Paginasi Bulat / Circular Sesuai Mockup Baru */}
+      {totalPages > 1 && (
+        <div className="circular-pagination-container">
           <button
             type="button"
-            className="btn-pagination-nav"
+            className="btn-circular-nav"
             disabled={currentPage === 1}
             onClick={() => setCurrentPage(1)}
             aria-label="Halaman pertama"
@@ -248,7 +275,7 @@ export const HolidayTab = () => {
 
           <button
             type="button"
-            className="btn-pagination-nav"
+            className="btn-circular-nav"
             disabled={currentPage === 1}
             onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
             aria-label="Halaman sebelumnya"
@@ -256,12 +283,12 @@ export const HolidayTab = () => {
             <IconChevronLeft size={13} />
           </button>
 
-          <div className="pagination-numbers-list">
+          <div className="pagination-numbers-wrap">
             {pageNumbers.map((num) => (
               <button
                 key={num}
                 type="button"
-                className={`btn-pagination-page ${
+                className={`btn-circular-page ${
                   currentPage === num ? 'active' : ''
                 }`}
                 onClick={() => setCurrentPage(num)}
@@ -273,7 +300,7 @@ export const HolidayTab = () => {
 
           <button
             type="button"
-            className="btn-pagination-nav"
+            className="btn-circular-nav"
             disabled={currentPage === totalPages}
             onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
             aria-label="Halaman berikutnya"
@@ -283,7 +310,7 @@ export const HolidayTab = () => {
 
           <button
             type="button"
-            className="btn-pagination-nav"
+            className="btn-circular-nav"
             disabled={currentPage === totalPages}
             onClick={() => setCurrentPage(totalPages)}
             aria-label="Halaman terakhir"
@@ -293,24 +320,25 @@ export const HolidayTab = () => {
         </div>
       )}
 
-      {/* Modal Popup Form Tambah/Edit Hari Libur Sesuai create_edit_libur_remake.png */}
+      {/* Modal Popup Form Tambah/Edit Hari Libur */}
       {isModalOpen && (
         <div className="modal-backdrop" onClick={closeModal}>
           <div
             className="modal-dialog-divisi"
             onClick={(e) => e.stopPropagation()}
           >
+            {/* Header Modal Banner Biru */}
             <div className="modal-divisi-header">
-              <h4 className="modal-divisi-title">
+              <h3 className="modal-divisi-title">
                 {editingItem ? 'Edit Hari Libur' : 'Tambah Hari Libur'}
-              </h4>
+              </h3>
               <button
                 type="button"
                 className="btn-modal-close"
                 onClick={closeModal}
                 aria-label="Tutup form"
               >
-                <IconClose size={16} color="#ffffff" />
+                <IconClose size={18} color="#ffffff" />
               </button>
             </div>
 
@@ -348,7 +376,7 @@ export const HolidayTab = () => {
                     onChange={(e) =>
                       setFormData({ ...formData, name: e.target.value })
                     }
-                    placeholder="Contoh: Hari kemerdekaan"
+                    placeholder="Contoh: Hari Kemerdekaan"
                     required
                   />
                 </div>

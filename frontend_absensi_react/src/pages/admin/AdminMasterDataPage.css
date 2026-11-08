@@ -335,130 +335,164 @@
 }
 
 /* ============================================================
-   Panel Utama Lokasi Kantor Sesuai master_data_kantor_remake_1.png
+   Panel Utama Master Data Kantor Sesuai Desain Baru (Gambar 2)
    ============================================================ */
 
 .kantor-main-panel {
   background-color: #ffffff;
   border-radius: 20px;
   border: 1px solid #e2e8f0;
-  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
-  padding: 14px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.02);
+  padding: 18px 16px 22px;
   display: flex;
   flex-direction: column;
-  gap: 0;
+  gap: 12px;
   width: 100%;
   box-sizing: border-box;
 }
 
-.kantor-panel-banner {
-  background-color: #d8dee8;
-  border-radius: 8px 8px 0 0;
-  padding: 8px 12px;
+/* Header Panel: Judul "Daftar Kantor" & Tombol Biru "Tambah Kantor" */
+.kantor-card-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  margin-bottom: 4px;
+  padding: 0 4px;
 }
 
-.kantor-banner-title {
-  font-size: 13px;
-  font-weight: 700;
-  color: #1e293b;
+.kantor-card-title {
+  font-size: 18px;
+  font-weight: 800;
+  color: #0f172a;
+  margin: 0;
+  letter-spacing: -0.2px;
 }
 
-.btn-tambah-kantor-pill {
-  background-color: #284b9f;
+.btn-tambah-kantor-modern {
+  background-color: #2563eb;
   color: #ffffff;
   border: none;
-  border-radius: 6px;
-  padding: 4px 12px;
-  font-size: 11.5px;
-  font-weight: 600;
+  border-radius: 10px;
+  padding: 8px 18px;
+  font-size: 13px;
+  font-weight: 700;
   cursor: pointer;
-  transition: background-color 0.15s ease;
+  transition: background-color 0.15s ease, transform 0.1s ease;
+  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.25);
 }
 
-.btn-tambah-kantor-pill:hover {
-  background-color: #1e3a8a;
+.btn-tambah-kantor-modern:hover {
+  background-color: #1d4ed8;
+  transform: translateY(-1px);
 }
 
-.kantor-table-wrapper {
+/* Scroll Wrapper agar tabel kantor di smartphone nyaman di-scroll */
+.kantor-table-scroll-wrapper {
   width: 100%;
   overflow-x: auto;
-  background-color: #ffffff;
   -webkit-overflow-scrolling: touch;
+  padding-bottom: 6px;
+  scrollbar-width: thin;
 }
 
-.remake-kantor-table {
+.kantor-table-scroll-wrapper::-webkit-scrollbar {
+  height: 5px;
+}
+
+.kantor-table-scroll-wrapper::-webkit-scrollbar-thumb {
+  background-color: #cbd5e1;
+  border-radius: 4px;
+}
+
+.kantor-table-scroll-content {
+  min-width: 440px;
   width: 100%;
-  border-collapse: collapse;
-  min-width: 320px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
-.remake-kantor-table thead tr {
-  background-color: #284b9f;
-}
-
-.remake-kantor-table th {
-  padding: 9px 8px;
-  text-align: left;
+/* Header Kolom Tabel: Baris Abu-Abu Membulat */
+.kantor-table-header-pill {
+  background-color: #f1f5f9;
+  border-radius: 9999px;
+  padding: 8px 16px;
+  display: grid;
+  grid-template-columns: 50% 30% 20%;
+  align-items: center;
   font-size: 12px;
   font-weight: 700;
-  color: #ffffff;
+  color: #475569;
 }
 
-.th-kantor-nama {
-  width: 48%;
-  padding-left: 10px;
-}
-
-.th-kantor-radius {
-  width: 32%;
-}
-
-.th-kantor-status {
-  width: 20%;
+.col-kantor-status {
   text-align: center;
-  padding-right: 8px;
 }
 
-.kantor-row-group {
-  border-bottom: 1px solid #e2e8f0;
+/* Daftar Baris Lokasi Kantor */
+.kantor-table-rows-container {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
 }
 
-.kantor-row-td {
-  padding: 0;
+.kantor-row-item-wrapper {
+  background-color: #ffffff;
+  border-radius: 12px;
+  border-bottom: 1px solid #f1f5f9;
+  transition: all 0.15s ease;
+  box-sizing: border-box;
 }
 
-.kantor-main-row {
+.kantor-row-item-wrapper:hover {
+  background-color: #fafbfc;
+}
+
+/* Kartu Biru saat Baris Kantor Dibuka Sesuai Desain Baru */
+.kantor-row-item-wrapper.is-expanded-card {
+  background-color: #f0f7ff;
+  border: 1.5px solid #bfdbfe;
+  border-radius: 16px;
+  padding: 12px 14px;
+  margin: 6px 0;
+}
+
+.kantor-row-main-line {
   display: grid;
-  grid-template-columns: 48% 32% 20%;
+  grid-template-columns: 50% 30% 20%;
   align-items: center;
-  padding: 8px 0;
+  padding: 12px 8px;
   cursor: pointer;
-  transition: background-color 0.15s ease;
 }
 
-.kantor-main-row:hover {
-  background-color: #f8fafc;
+.is-expanded-card .kantor-row-main-line {
+  padding: 2px 4px 10px;
 }
 
-.kantor-main-row.row-expanded {
-  background-color: #f8fafc;
-}
-
-/* Kolom 1: Kantor dengan Indikator Circle */
+/* Kolom 1: Nama Kantor dengan Dot Indikator */
 .cell-kantor-nama {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding-left: 8px;
+  gap: 8px;
   overflow: hidden;
 }
 
+.btn-kantor-dot-toggle {
+  background: none;
+  border: none;
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
 .kantor-nama-text {
-  font-size: 11.5px;
-  font-weight: 500;
+  font-size: 12.5px;
+  font-weight: 700;
   color: #0f172a;
   white-space: nowrap;
   overflow: hidden;
@@ -467,10 +501,11 @@
 
 /* Kolom 2: Radius Valid */
 .cell-kantor-radius {
-  font-size: 11.5px;
+  font-size: 12.5px;
+  font-weight: 500;
   color: #334155;
   white-space: nowrap;
-  padding-right: 4px;
+  padding-right: 6px;
 }
 
 .kantor-radius-text {
@@ -482,191 +517,273 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding-right: 6px;
+  text-align: center;
 }
 
-/* Accordion Detail Kantor (Aksi, Latitude, Longitude) */
-.kantor-accordion-panel {
-  background-color: #ffffff;
-  padding: 6px 10px 8px 10px;
-  border-top: 1px dashed #e2e8f0;
+.kantor-status-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3.5px 14px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 700;
+  min-width: 50px;
+}
+
+.kantor-status-text-expanded {
+  font-size: 12px;
+  font-weight: 700;
+  color: #2563eb;
+}
+
+/* Detail Kantor saat Kartu Terbuka (Aksi, Latitude, Longitude) */
+.kantor-row-accordion-detail {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 8px;
+  padding: 4px 4px 4px 26px;
 }
 
-.kantor-accordion-row {
+.kantor-accordion-detail-row {
   display: flex;
   align-items: center;
   gap: 16px;
-  padding: 3px 4px 4px 4px;
-  border-bottom: 1px solid #e2e8f0;
-  max-width: 280px;
 }
 
 .kantor-accordion-label {
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
-  color: #0f172a;
-  min-width: 68px;
+  color: #64748b;
+  min-width: 70px;
 }
 
-.kantor-accordion-buttons {
+.kantor-action-btn-group {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
 }
 
-.kantor-accordion-val {
+/* Tombol Edit Biru */
+.btn-kantor-edit-blue {
+  background-color: #2563eb;
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  padding: 5px 18px;
   font-size: 11.5px;
-  color: #334155;
-  font-weight: 500;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.btn-kantor-edit-blue:hover {
+  background-color: #1d4ed8;
+}
+
+/* Tombol Hapus Pink/Merah Lembut */
+.btn-kantor-delete-red {
+  background-color: #fee2e2;
+  color: #dc2626;
+  border: none;
+  border-radius: 8px;
+  padding: 5px 18px;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.btn-kantor-delete-red:hover {
+  background-color: #fecaca;
+}
+
+.kantor-coord-val {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.kantor-empty-box {
+  text-align: center;
+  padding: 28px 16px;
+  color: #64748b;
+  font-size: 13px;
 }
 
 /* ============================================================
-   Panel Utama Shift Kerja Sesuai master_data_shift_remake.png
+   Panel Utama Shift Kerja Sesuai Desain Baru (Gambar 2)
    ============================================================ */
 
 .shift-main-panel {
   background-color: #ffffff;
   border-radius: 20px;
   border: 1px solid #e2e8f0;
-  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
-  padding: 14px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.02);
+  padding: 18px 16px 22px;
   display: flex;
   flex-direction: column;
-  gap: 0;
+  gap: 12px;
   width: 100%;
   box-sizing: border-box;
 }
 
-.shift-panel-banner {
-  background-color: #d8dee8;
-  border-radius: 8px 8px 0 0;
-  padding: 8px 12px;
+/* Header Panel: Judul "Daftar Shift" & Tombol Biru "Tambah Shift" */
+.shift-card-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  margin-bottom: 4px;
+  padding: 0 4px;
 }
 
-.shift-banner-title {
-  font-size: 13px;
-  font-weight: 700;
-  color: #1e293b;
+.shift-card-title {
+  font-size: 18px;
+  font-weight: 800;
+  color: #0f172a;
+  margin: 0;
+  letter-spacing: -0.2px;
 }
 
-.btn-tambah-shift-pill {
-  background-color: #284b9f;
+.btn-tambah-shift-modern {
+  background-color: #2563eb;
   color: #ffffff;
   border: none;
-  border-radius: 6px;
-  padding: 4px 12px;
-  font-size: 11.5px;
-  font-weight: 600;
+  border-radius: 10px;
+  padding: 8px 18px;
+  font-size: 13px;
+  font-weight: 700;
   cursor: pointer;
-  transition: background-color 0.15s ease;
+  transition: background-color 0.15s ease, transform 0.1s ease;
+  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.25);
 }
 
-.btn-tambah-shift-pill:hover {
-  background-color: #1e3a8a;
+.btn-tambah-shift-modern:hover {
+  background-color: #1d4ed8;
+  transform: translateY(-1px);
 }
 
-.shift-table-wrapper {
+/* Scroll Wrapper agar tabel shift di smartphone nyaman di-scroll */
+.shift-table-scroll-wrapper {
   width: 100%;
   overflow-x: auto;
-  background-color: #ffffff;
   -webkit-overflow-scrolling: touch;
+  padding-bottom: 6px;
+  scrollbar-width: thin;
 }
 
-.remake-shift-table {
+.shift-table-scroll-wrapper::-webkit-scrollbar {
+  height: 5px;
+}
+
+.shift-table-scroll-wrapper::-webkit-scrollbar-thumb {
+  background-color: #cbd5e1;
+  border-radius: 4px;
+}
+
+.shift-table-scroll-content {
+  min-width: 520px;
   width: 100%;
-  border-collapse: collapse;
-  min-width: 320px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
-.remake-shift-table thead tr {
-  background-color: #284b9f;
-}
-
-.remake-shift-table th {
-  padding: 9px 6px;
-  text-align: left;
-  font-size: 11.5px;
-  font-weight: 700;
-  color: #ffffff;
-}
-
-.th-shift-nama {
-  width: 22%;
-  padding-left: 8px;
-}
-
-.th-shift-mulai {
-  width: 23%;
-}
-
-.th-shift-selesai {
-  width: 23%;
-}
-
-.th-shift-toleransi {
-  width: 18%;
-}
-
-.th-shift-status {
-  width: 14%;
-  text-align: center;
-  padding-right: 6px;
-}
-
-.shift-row-group {
-  border-bottom: 1px solid #e2e8f0;
-}
-
-.shift-row-td {
-  padding: 0;
-}
-
-.shift-main-row {
+/* Header Kolom Tabel: Baris Abu-Abu Membulat */
+.shift-table-header-pill {
+  background-color: #f1f5f9;
+  border-radius: 9999px;
+  padding: 8px 16px;
   display: grid;
-  grid-template-columns: 22% 23% 23% 18% 14%;
+  grid-template-columns: 18% 22% 22% 20% 18%;
   align-items: center;
-  padding: 8px 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: #475569;
+}
+
+.col-shift-status {
+  text-align: center;
+}
+
+/* Daftar Baris Shift */
+.shift-table-rows-container {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+}
+
+.shift-row-item-wrapper {
+  background-color: #ffffff;
+  border-radius: 12px;
+  border-bottom: 1px solid #f1f5f9;
+  transition: all 0.15s ease;
+  box-sizing: border-box;
+}
+
+.shift-row-item-wrapper:hover {
+  background-color: #fafbfc;
+}
+
+/* Kartu Biru saat Baris Shift Dibuka Sesuai Desain Baru */
+.shift-row-item-wrapper.is-expanded-card {
+  background-color: #f0f7ff;
+  border: 1.5px solid #bfdbfe;
+  border-radius: 16px;
+  padding: 12px 14px;
+  margin: 6px 0;
+}
+
+.shift-row-main-line {
+  display: grid;
+  grid-template-columns: 18% 22% 22% 20% 18%;
+  align-items: center;
+  padding: 12px 8px;
   cursor: pointer;
-  transition: background-color 0.15s ease;
 }
 
-.shift-main-row:hover {
-  background-color: #f8fafc;
+.is-expanded-card .shift-row-main-line {
+  padding: 2px 4px 10px;
 }
 
-.shift-main-row.row-expanded {
-  background-color: #f8fafc;
-}
-
-/* Kolom 1: Shift dengan Indikator Circle */
+/* Kolom 1: Shift dengan Dot Indikator */
 .cell-shift-nama {
   display: flex;
   align-items: center;
-  gap: 5px;
-  padding-left: 6px;
+  gap: 8px;
   overflow: hidden;
 }
 
+.btn-shift-dot-toggle {
+  background: none;
+  border: none;
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
 .shift-nama-text {
-  font-size: 11px;
-  font-weight: 600;
+  font-size: 12.5px;
+  font-weight: 700;
   color: #0f172a;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* Kolom 2 & 3: Jam Mulai & Selesai */
 .cell-shift-mulai,
 .cell-shift-selesai {
-  font-size: 11px;
+  font-size: 12.5px;
+  font-weight: 500;
   color: #334155;
   white-space: nowrap;
-  padding-right: 2px;
+  padding-right: 6px;
 }
 
 .shift-time-text {
@@ -675,10 +792,11 @@
 
 /* Kolom 4: Toleransi */
 .cell-shift-toleransi {
-  font-size: 11px;
+  font-size: 12.5px;
+  font-weight: 500;
   color: #334155;
   white-space: nowrap;
-  padding-right: 2px;
+  padding-right: 6px;
 }
 
 .shift-toleransi-text {
@@ -690,39 +808,86 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding-right: 4px;
+  text-align: center;
 }
 
-/* Accordion Detail Shift (Aksi: Edit, Hapus) */
-.shift-accordion-panel {
-  background-color: #ffffff;
-  padding: 6px 10px 8px 10px;
-  border-top: 1px dashed #e2e8f0;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+.shift-status-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3.5px 14px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 700;
+  min-width: 50px;
 }
 
-.shift-accordion-row {
+.shift-status-text-expanded {
+  font-size: 12px;
+  font-weight: 700;
+  color: #2563eb;
+}
+
+/* Detail Shift saat Kartu Terbuka (Aksi: Edit, Hapus) */
+.shift-row-accordion-detail {
   display: flex;
   align-items: center;
   gap: 16px;
-  padding: 3px 4px 4px 4px;
-  border-bottom: 1px solid #e2e8f0;
-  max-width: 280px;
+  padding: 4px 4px 4px 26px;
 }
 
 .shift-accordion-label {
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
-  color: #0f172a;
+  color: #64748b;
   min-width: 40px;
 }
 
-.shift-accordion-buttons {
+.shift-action-btn-group {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
+}
+
+/* Tombol Edit Biru */
+.btn-shift-edit-blue {
+  background-color: #2563eb;
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  padding: 5px 18px;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.btn-shift-edit-blue:hover {
+  background-color: #1d4ed8;
+}
+
+/* Tombol Hapus Pink/Merah Lembut */
+.btn-shift-delete-red {
+  background-color: #fee2e2;
+  color: #dc2626;
+  border: none;
+  border-radius: 8px;
+  padding: 5px 18px;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.btn-shift-delete-red:hover {
+  background-color: #fecaca;
+}
+
+.shift-empty-box {
+  text-align: center;
+  padding: 28px 16px;
+  color: #64748b;
+  font-size: 13px;
 }
 
 /* Wrapper Dropdown Select dan Input Jam Sesuai Mockup */
@@ -1026,203 +1191,242 @@
 }
 
 /* ============================================================
-   Panel Utama Hari Libur Sesuai master_data_libur_remake.png
+   Panel Utama Master Data Hari Libur Sesuai Desain Baru
    ============================================================ */
 
 .libur-main-panel {
   background-color: #ffffff;
   border-radius: 20px;
   border: 1px solid #e2e8f0;
-  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
-  padding: 14px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.02);
+  padding: 18px 16px 22px;
   display: flex;
   flex-direction: column;
-  gap: 0;
+  gap: 12px;
   width: 100%;
   box-sizing: border-box;
 }
 
-.libur-panel-banner {
-  background-color: #d8dee8;
-  border-radius: 8px 8px 0 0;
-  padding: 8px 12px;
+/* Header Panel: Judul "Daftar Hari Libur" & Tombol Biru "Tambah Hari" */
+.libur-card-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  margin-bottom: 4px;
+  padding: 0 4px;
 }
 
-.libur-banner-title {
-  font-size: 13px;
-  font-weight: 700;
-  color: #1e293b;
+.libur-card-title {
+  font-size: 18px;
+  font-weight: 800;
+  color: #0f172a;
+  margin: 0;
+  letter-spacing: -0.2px;
 }
 
-.btn-tambah-libur-pill {
-  background-color: #284b9f;
+.btn-tambah-libur-modern {
+  background-color: #2563eb;
   color: #ffffff;
   border: none;
-  border-radius: 6px;
-  padding: 4px 12px;
-  font-size: 11.5px;
-  font-weight: 600;
+  border-radius: 10px;
+  padding: 8px 18px;
+  font-size: 13px;
+  font-weight: 700;
   cursor: pointer;
-  transition: background-color 0.15s ease;
+  transition: background-color 0.15s ease, transform 0.1s ease;
+  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.25);
 }
 
-.btn-tambah-libur-pill:hover {
-  background-color: #1e3a8a;
+.btn-tambah-libur-modern:hover {
+  background-color: #1d4ed8;
+  transform: translateY(-1px);
 }
 
-/* Wrapper Tabel Libur */
-.libur-table-wrapper {
+/* Scroll Wrapper agar tabel libur di smartphone nyaman di-scroll */
+.libur-table-scroll-wrapper {
   width: 100%;
   overflow-x: auto;
-  background-color: #ffffff;
   -webkit-overflow-scrolling: touch;
+  padding-bottom: 6px;
+  scrollbar-width: thin;
 }
 
-.remake-libur-table {
+.libur-table-scroll-wrapper::-webkit-scrollbar {
+  height: 5px;
+}
+
+.libur-table-scroll-wrapper::-webkit-scrollbar-thumb {
+  background-color: #cbd5e1;
+  border-radius: 4px;
+}
+
+.libur-table-scroll-content {
+  min-width: 420px;
   width: 100%;
-  border-collapse: collapse;
-  min-width: 320px;
-}
-
-.remake-libur-table thead tr {
-  background-color: #284b9f;
-}
-
-.remake-libur-table th {
-  padding: 9px 8px;
-  text-align: left;
-  font-size: 12px;
-  font-weight: 700;
-  color: #ffffff;
-}
-
-.th-libur-tanggal {
-  width: 35%;
-  padding-left: 10px;
-}
-
-.th-libur-keterangan {
-  width: 33%;
-}
-
-.th-libur-aksi {
-  width: 32%;
-  padding-left: 6px;
-}
-
-.libur-row-group {
-  border-bottom: 1px solid #e2e8f0;
-}
-
-.libur-row-group td {
-  padding: 9px 8px;
-  vertical-align: middle;
-}
-
-/* Kolom 1: Tanggal dengan Indikator Circle */
-.cell-libur-tanggal {
-  padding-left: 10px;
-}
-
-.libur-tanggal-wrap {
   display: flex;
-  align-items: center;
+  flex-direction: column;
   gap: 8px;
 }
 
-.libur-indicator-dot {
-  display: inline-flex;
+/* Header Kolom Tabel: Baris Abu-Abu Membulat */
+.libur-table-header-pill {
+  background-color: #f1f5f9;
+  border-radius: 9999px;
+  padding: 8px 16px;
+  display: grid;
+  grid-template-columns: 42% 58%;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: #475569;
+}
+
+/* Daftar Baris Hari Libur */
+.libur-table-rows-container {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+}
+
+.libur-row-item-wrapper {
+  background-color: #ffffff;
+  border-radius: 12px;
+  border-bottom: 1px solid #f1f5f9;
+  transition: all 0.15s ease;
+  box-sizing: border-box;
+}
+
+.libur-row-item-wrapper:hover {
+  background-color: #fafbfc;
+}
+
+/* Kartu Biru saat Baris Hari Libur Dibuka Sesuai Desain Baru */
+.libur-row-item-wrapper.is-expanded-card {
+  background-color: #f0f7ff;
+  border: 1.5px solid #bfdbfe;
+  border-radius: 16px;
+  padding: 12px 14px;
+  margin: 6px 0;
+}
+
+.libur-row-main-line {
+  display: grid;
+  grid-template-columns: 42% 58%;
+  align-items: center;
+  padding: 12px 8px;
+  cursor: pointer;
+}
+
+.is-expanded-card .libur-row-main-line {
+  padding: 2px 4px 10px;
+}
+
+/* Kolom 1: Tanggal dengan Dot Indikator */
+.cell-libur-tanggal {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow: hidden;
+}
+
+.btn-libur-dot-toggle {
+  background: none;
+  border: none;
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
+  display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
 }
 
 .libur-tanggal-text {
-  font-size: 11.5px;
-  font-weight: 600;
+  font-size: 12.5px;
+  font-weight: 700;
   color: #0f172a;
   white-space: nowrap;
 }
 
-/* Kolom 2: Keterangan (Maksimal 10 Karakter, scrollable ke samping agar tetap dapat membaca karakter yang panjang) */
+/* Kolom 2: Keterangan Hari Libur */
 .cell-libur-keterangan {
-  padding: 9px 4px;
-}
-
-.libur-keterangan-scroll {
-  font-size: 11.5px;
+  font-size: 12.5px;
   font-weight: 500;
-  color: #0f172a;
+  color: #334155;
   white-space: nowrap;
-  max-width: 10ch;
-  width: 10ch;
-  overflow-x: auto;
-  overflow-y: hidden;
-  -webkit-overflow-scrolling: touch;
-  scrollbar-width: thin;
-  scrollbar-color: #cbd5e1 transparent;
-  padding-bottom: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding-right: 6px;
 }
 
-.libur-keterangan-scroll::-webkit-scrollbar {
-  height: 3px;
+.libur-keterangan-text {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.libur-keterangan-scroll::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.libur-keterangan-scroll::-webkit-scrollbar-thumb {
-  background-color: #cbd5e1;
-  border-radius: 4px;
-}
-
-/* Kolom 3: Aksi Buttons (Edit & Hapus) */
-.cell-libur-aksi {
-  padding-right: 8px;
-}
-
-.libur-aksi-buttons {
+/* Detail Hari Libur saat Kartu Terbuka (Aksi: Edit, Hapus) */
+.libur-row-accordion-detail {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 16px;
+  padding: 4px 4px 4px 26px;
 }
 
-.btn-libur-action-edit {
-  background-color: #e6ef28;
-  color: #ffffff;
-  border: 1px solid #71717a;
-  border-radius: 6px;
-  padding: 3px 14px;
-  font-size: 11px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: background-color 0.15s ease;
-  line-height: 1.2;
+.libur-accordion-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #64748b;
+  min-width: 40px;
 }
 
-.btn-libur-action-edit:hover {
-  background-color: #d7e01b;
+.libur-action-btn-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 
-.btn-libur-action-delete {
-  background-color: #dc2626;
+/* Tombol Edit Biru */
+.btn-libur-edit-blue {
+  background-color: #2563eb;
   color: #ffffff;
   border: none;
-  border-radius: 6px;
-  padding: 3px 14px;
-  font-size: 11px;
+  border-radius: 8px;
+  padding: 5px 18px;
+  font-size: 11.5px;
   font-weight: 700;
   cursor: pointer;
   transition: background-color 0.15s ease;
-  line-height: 1.2;
 }
 
-.btn-libur-action-delete:hover {
-  background-color: #b91c1c;
+.btn-libur-edit-blue:hover {
+  background-color: #1d4ed8;
+}
+
+/* Tombol Hapus Pink/Merah Lembut */
+.btn-libur-delete-red {
+  background-color: #fee2e2;
+  color: #dc2626;
+  border: none;
+  border-radius: 8px;
+  padding: 5px 18px;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.btn-libur-delete-red:hover {
+  background-color: #fecaca;
+}
+
+.libur-empty-box {
+  text-align: center;
+  padding: 28px 16px;
+  color: #64748b;
+  font-size: 13px;
 }
 
 /* Date Field Input dengan Calendar Icon di Modal */
@@ -1420,118 +1624,183 @@
   }
 
   .kantor-main-panel {
-    padding: 20px;
+    padding: 24px 28px;
   }
 
-  .kantor-panel-banner {
-    padding: 10px 16px;
+  .kantor-card-header {
+    margin-bottom: 8px;
+    padding: 0;
   }
 
-  .kantor-banner-title {
-    font-size: 15px;
+  .kantor-card-title {
+    font-size: 20px;
   }
 
-  .btn-tambah-kantor-pill {
-    padding: 6px 16px;
-    font-size: 12.5px;
+  .btn-tambah-kantor-modern {
+    padding: 9px 22px;
+    font-size: 13.5px;
   }
 
-  .th-kantor-nama {
-    width: 48%;
+  .kantor-table-scroll-wrapper {
+    overflow-x: visible;
+    padding-bottom: 0;
   }
 
-  .th-kantor-radius {
-    width: 32%;
+  .kantor-table-scroll-content {
+    min-width: 0;
+    width: 100%;
   }
 
-  .th-kantor-status {
-    width: 20%;
+  .kantor-table-header-pill {
+    padding: 10px 20px;
+    font-size: 13px;
+    grid-template-columns: 50% 30% 20%;
   }
 
-  .kantor-main-row {
-    grid-template-columns: 48% 32% 20%;
-    padding: 10px 0;
+  .kantor-row-main-line {
+    grid-template-columns: 50% 30% 20%;
+    padding: 14px 12px;
   }
 
-  .kantor-accordion-row {
-    max-width: 420px;
+  .kantor-nama-text,
+  .kantor-radius-text {
+    font-size: 13.5px;
+  }
+
+  .kantor-status-badge {
+    font-size: 12px;
+    padding: 4px 16px;
+  }
+
+  .kantor-row-accordion-detail {
+    padding: 8px 12px 6px 32px;
+    gap: 10px;
+  }
+
+  .btn-kantor-edit-blue,
+  .btn-kantor-delete-red {
+    padding: 6px 22px;
+    font-size: 12px;
+  }
+
+  .kantor-coord-val {
+    font-size: 13px;
   }
 
   .shift-main-panel {
-    padding: 20px;
+    padding: 24px 28px;
   }
 
-  .shift-panel-banner {
-    padding: 10px 16px;
+  .shift-card-header {
+    margin-bottom: 8px;
+    padding: 0;
   }
 
-  .shift-banner-title {
-    font-size: 15px;
+  .shift-card-title {
+    font-size: 20px;
   }
 
-  .btn-tambah-shift-pill {
-    padding: 6px 16px;
-    font-size: 12.5px;
+  .btn-tambah-shift-modern {
+    padding: 9px 22px;
+    font-size: 13.5px;
   }
 
-  .th-shift-nama {
-    width: 20%;
+  .shift-table-scroll-wrapper {
+    overflow-x: visible;
+    padding-bottom: 0;
   }
 
-  .th-shift-mulai {
-    width: 25%;
+  .shift-table-scroll-content {
+    min-width: 0;
+    width: 100%;
   }
 
-  .th-shift-selesai {
-    width: 25%;
+  .shift-table-header-pill {
+    padding: 10px 20px;
+    font-size: 13px;
+    grid-template-columns: 18% 22% 22% 20% 18%;
   }
 
-  .th-shift-toleransi {
-    width: 18%;
+  .shift-row-main-line {
+    grid-template-columns: 18% 22% 22% 20% 18%;
+    padding: 14px 12px;
   }
 
-  .th-shift-status {
-    width: 12%;
+  .shift-nama-text,
+  .shift-time-text,
+  .shift-toleransi-text {
+    font-size: 13.5px;
   }
 
-  .shift-main-row {
-    grid-template-columns: 20% 25% 25% 18% 12%;
-    padding: 10px 0;
+  .shift-status-badge {
+    font-size: 12px;
+    padding: 4px 16px;
+  }
+
+  .shift-row-accordion-detail {
+    padding: 8px 12px 6px 32px;
+    gap: 16px;
+  }
+
+  .btn-shift-edit-blue,
+  .btn-shift-delete-red {
+    padding: 6px 22px;
+    font-size: 12px;
   }
 
   .libur-main-panel {
-    padding: 20px;
+    padding: 24px 28px;
   }
 
-  .libur-panel-banner {
-    padding: 10px 16px;
+  .libur-card-header {
+    margin-bottom: 8px;
+    padding: 0;
   }
 
-  .libur-banner-title {
-    font-size: 15px;
+  .libur-card-title {
+    font-size: 20px;
   }
 
-  .btn-tambah-libur-pill {
-    padding: 6px 16px;
-    font-size: 12.5px;
+  .btn-tambah-libur-modern {
+    padding: 9px 22px;
+    font-size: 13.5px;
   }
 
-  .th-libur-tanggal {
-    width: 32%;
+  .libur-table-scroll-wrapper {
+    overflow-x: visible;
+    padding-bottom: 0;
   }
 
-  .th-libur-keterangan {
-    width: 40%;
+  .libur-table-scroll-content {
+    min-width: 0;
+    width: 100%;
   }
 
-  .th-libur-aksi {
-    width: 28%;
+  .libur-table-header-pill {
+    padding: 10px 20px;
+    font-size: 13px;
+    grid-template-columns: 35% 65%;
   }
 
-  .btn-libur-action-edit,
-  .btn-libur-action-delete {
-    padding: 4px 18px;
-    font-size: 11.5px;
+  .libur-row-main-line {
+    grid-template-columns: 35% 65%;
+    padding: 14px 12px;
+  }
+
+  .libur-tanggal-text,
+  .libur-keterangan-text {
+    font-size: 13.5px;
+  }
+
+  .libur-row-accordion-detail {
+    padding: 8px 12px 6px 32px;
+    gap: 16px;
+  }
+
+  .btn-libur-edit-blue,
+  .btn-libur-delete-red {
+    padding: 6px 22px;
+    font-size: 12px;
   }
 
   .settings-main-panel {
