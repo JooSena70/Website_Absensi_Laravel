@@ -333,7 +333,7 @@
 @media (min-width: 768px) {
   .app-topbar {
     width: 100%;
-    max-width: 1120px;
+    max-width: 1160px;
     margin: 0 auto;
     padding: 16px 20px 8px;
   }
@@ -349,12 +349,34 @@
 
   .app-main-content {
     width: 100%;
-    max-width: 1120px;
+    max-width: 1160px;
     margin: 0 auto;
     padding: 12px 20px 48px;
   }
 
   .app-sidebar-drawer {
     width: 290px;
+  }
+}
+
+@media (min-width: 1200px) {
+  .app-topbar {
+    max-width: 1320px;
+    padding: 18px 24px 8px;
+  }
+
+  .app-main-content {
+    max-width: 1320px;
+    padding: 14px 24px 48px;
+  }
+}
+
+@media (min-width: 1440px) {
+  .app-topbar {
+    max-width: 1440px;
+  }
+
+  .app-main-content {
+    max-width: 1440px;
   }
 }

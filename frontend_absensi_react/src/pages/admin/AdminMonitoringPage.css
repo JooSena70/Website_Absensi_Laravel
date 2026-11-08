@@ -396,7 +396,7 @@
   color: #dc2626;
 }
 
-/* Kolom Nama & NIP (Rule 5: Scrollable horizontal tanpa elipsis) */
+/* Kolom Nama & NIP (Rule 5: Scrollable horizontal tanpa elipsis di mobile) */
 .cell-nama-content {
   display: flex;
   flex-direction: column;
@@ -409,7 +409,7 @@
   font-weight: 700;
   color: #0f172a;
   white-space: nowrap;
-  max-width: 90px; /* ~10 karakter */
+  max-width: 90px; /* ~10 karakter di mobile */
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: thin;
@@ -616,10 +616,135 @@
 }
 
 /* ============================================================
-   Responsif Tablet & Desktop
+   5. Responsif Desktop Diperbesar & Proporsional (@media min-width: 768px & 1024px)
    ============================================================ */
-@media (min-width: 640px) {
+@media (min-width: 768px) {
+  .monitoring-header-title {
+    font-size: 28px;
+    margin: 6px 0 20px;
+  }
+
+  .monitoring-filter-card {
+    padding: 18px 20px;
+    gap: 16px;
+    border-radius: 22px;
+  }
+
+  .filter-input-box {
+    height: 46px;
+    border-radius: 14px;
+  }
+
+  .filter-date-text,
+  .filter-select-field,
+  .filter-text-field {
+    font-size: 14px;
+  }
+
+  .metrics-summary-grid {
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+
+  .metric-summary-card {
+    padding: 22px 18px 20px;
+    border-radius: 20px;
+    gap: 8px;
+  }
+
+  .metric-badge-circle {
+    width: 44px;
+    height: 44px;
+    margin-bottom: 6px;
+  }
+
+  .metric-card-number {
+    font-size: 32px;
+  }
+
+  .metric-card-label {
+    font-size: 14px;
+    font-weight: 700;
+  }
+
+  .employee-list-card {
+    padding: 22px 20px;
+    border-radius: 22px;
+  }
+
+  .employee-list-title {
+    font-size: 18px;
+  }
+
+  .employee-count-pill {
+    font-size: 13px;
+    padding: 6px 16px;
+  }
+
+  .employee-table-head {
+    font-size: 13.5px;
+    padding: 10px 8px 14px;
+  }
+
+  .employee-main-row {
+    padding: 16px 8px;
+  }
+
+  .time-badge {
+    font-size: 14px;
+  }
+
+  /* Di desktop, tampilkan nama secara penuh */
   .employee-name-scrollable {
-    max-width: 140px;
+    font-size: 14px;
+    max-width: none;
+    overflow-x: visible;
+  }
+
+  .employee-nip-sub {
+    font-size: 11.5px;
+  }
+
+  .text-secondary-cell {
+    font-size: 13px;
+  }
+
+  .employee-detail-accordion {
+    padding: 12px 14px 18px 40px;
+    gap: 12px;
+  }
+
+  .accordion-field-label {
+    font-size: 13px;
+  }
+
+  .accordion-field-value {
+    font-size: 13.5px;
+  }
+
+  .btn-action-detail,
+  .btn-action-koreksi {
+    padding: 8px 22px;
+    font-size: 12.5px;
+    border-radius: 10px;
+  }
+
+  .btn-circular-nav,
+  .btn-circular-page {
+    width: 40px;
+    height: 40px;
+    font-size: 14px;
+  }
+
+  .circular-pagination-container {
+    gap: 10px;
+    margin: 18px auto 28px;
+  }
+}
+
+@media (min-width: 1024px) {
+  /* 4 Kartu Metrik Membentang Bersih dalam 1 Baris di Layar Luas */
+  .metrics-summary-grid {
+    grid-template-columns: repeat(4, 1fr);
   }
 }
