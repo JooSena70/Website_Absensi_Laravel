@@ -98,6 +98,15 @@
   z-index: 2;
 }
 
+.filter-date-native-input::-webkit-calendar-picker-indicator {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
 /* Ikon di Kiri & Kanan Input */
 .filter-icon-left {
   color: #64748b;

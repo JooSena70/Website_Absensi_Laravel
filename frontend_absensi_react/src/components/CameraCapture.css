@@ -6,7 +6,6 @@
   width: 100%;
   display: flex;
   flex-direction: column;
-  align-items: center;
 }
 
 .camera-hidden-canvas {
@@ -22,36 +21,32 @@
   border-radius: 8px;
   font-size: 12px;
   text-align: center;
-  margin-bottom: 10px;
+  margin-top: 10px;
+  box-sizing: border-box;
 }
 
-/* State 1: Kamera Ditutup (Tombol Buka Kamera) */
+/* State 1: Kamera Ditutup (Default jika tanpa renderHeader) */
 .camera-closed-container {
   width: 100%;
   display: flex;
   justify-content: center;
-  padding: 8px 0 4px;
+  padding: 4px 0;
 }
 
 .btn-open-camera-pill {
-  background-color: #2563eb;
-  color: #ffffff;
-  border: none;
-  border-radius: 9999px;
-  padding: 9px 28px;
-  font-size: 13px;
-  font-weight: 600;
+  background-color: #f0f7ff;
+  border: 1px solid #bfdbfe;
+  color: #2563eb;
+  border-radius: 10px;
+  padding: 6px 14px;
+  font-size: 12px;
+  font-weight: 700;
   cursor: pointer;
-  transition: background-color 0.15s ease, transform 0.1s ease;
-  box-shadow: 0 2px 4px rgba(37, 99, 235, 0.2);
+  transition: all 0.15s ease;
 }
 
 .btn-open-camera-pill:hover {
-  background-color: #1d4ed8;
-}
-
-.btn-open-camera-pill:active {
-  transform: scale(0.98);
+  background-color: #dbeafe;
 }
 
 /* State 2: Kamera Aktif / Preview Foto */
@@ -60,18 +55,23 @@
   display: flex;
   flex-direction: column;
   align-items: center;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px dashed #cbd5e1;
 }
 
 .camera-viewfinder-box {
   width: 100%;
+  max-width: 340px;
   aspect-ratio: 4 / 3;
-  background-color: #243348;
+  background-color: #0f172a;
   border-radius: 12px;
   overflow: hidden;
   position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.1);
 }
 
 .camera-video-feed {
@@ -90,72 +90,73 @@
 .camera-action-buttons-row {
   display: flex;
   gap: 12px;
-  margin-top: 14px;
+  margin-top: 12px;
   width: 100%;
+  max-width: 340px;
+  box-sizing: border-box;
 }
 
 .btn-camera-capture-pill {
   flex: 1;
-  background-color: #10b981;
+  background-color: #2563eb;
   color: #ffffff;
   border: none;
-  border-radius: 9999px;
-  padding: 10px 16px;
-  font-size: 14px;
-  font-weight: 600;
+  border-radius: 10px;
+  padding: 9px 16px;
+  font-size: 13px;
+  font-weight: 700;
   cursor: pointer;
   transition: background-color 0.15s ease, transform 0.1s ease;
-  box-shadow: 0 2px 4px rgba(16, 185, 129, 0.2);
+  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.25);
 }
 
 .btn-camera-capture-pill:hover {
-  background-color: #059669;
+  background-color: #1d4ed8;
 }
 
 .btn-camera-capture-pill:active {
   transform: scale(0.98);
 }
 
-.btn-camera-cancel-pill {
-  flex: 1;
-  background-color: #cbd5e1;
-  color: #334155;
-  border: none;
-  border-radius: 9999px;
-  padding: 10px 16px;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background-color 0.15s ease, transform 0.1s ease;
-}
-
-.btn-camera-cancel-pill:hover {
-  background-color: #94a3b8;
-  color: #0f172a;
-}
-
-.btn-camera-cancel-pill:active {
-  transform: scale(0.98);
-}
-
 .btn-camera-retake-pill {
   flex: 1;
-  background-color: #10b981;
+  background-color: #2563eb;
   color: #ffffff;
   border: none;
-  border-radius: 9999px;
-  padding: 10px 16px;
-  font-size: 14px;
-  font-weight: 600;
+  border-radius: 10px;
+  padding: 9px 16px;
+  font-size: 13px;
+  font-weight: 700;
   cursor: pointer;
   transition: background-color 0.15s ease, transform 0.1s ease;
-  box-shadow: 0 2px 4px rgba(16, 185, 129, 0.2);
+  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.25);
 }
 
 .btn-camera-retake-pill:hover {
-  background-color: #059669;
+  background-color: #1d4ed8;
 }
 
 .btn-camera-retake-pill:active {
+  transform: scale(0.98);
+}
+
+.btn-camera-cancel-pill {
+  flex: 1;
+  background-color: #fee2e2;
+  color: #dc2626;
+  border: 1px solid #fecaca;
+  border-radius: 10px;
+  padding: 9px 16px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.btn-camera-cancel-pill:hover {
+  background-color: #fecaca;
+}
+
+.btn-camera-cancel-pill:active {
   transform: scale(0.98);
 }

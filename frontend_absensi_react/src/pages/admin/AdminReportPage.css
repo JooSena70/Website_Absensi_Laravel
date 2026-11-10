@@ -162,6 +162,18 @@
   opacity: 0;
   cursor: pointer;
   z-index: 2;
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+}
+
+.report-hidden-month-input::-webkit-calendar-picker-indicator {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
 }
 
 /* Tombol Unduh CSV Rata Kanan */

@@ -7,7 +7,7 @@ import './CameraCapture.css';
  * - onPhotoCaptured: function(blob) -> callback mengirim file foto yang diambil
  * - onPhotoReset: function() -> callback saat foto di-reset/dibatalkan
  */
-export const CameraCapture = ({ onPhotoCaptured, onPhotoReset }) => {
+export const CameraCapture = ({ onPhotoCaptured, onPhotoReset, renderHeader }) => {
   const [stream, setStream] = useState(null);
   const [isCameraActive, setIsCameraActive] = useState(false);
   const [previewUrl, setPreviewUrl] = useState(null);
@@ -140,10 +140,29 @@ export const CameraCapture = ({ onPhotoCaptured, onPhotoReset }) => {
     <div className="camera-section-inner">
       <canvas ref={canvasRef} className="camera-hidden-canvas" />
 
+      {renderHeader ? (
+        renderHeader({
+          isOpen: isCameraActive || Boolean(previewUrl),
+          isCameraActive,
+          hasPreview: Boolean(previewUrl),
+          startCamera,
+          handleCancel,
+          handleRetake,
+        })
+      ) : (
+        !(isCameraActive || previewUrl) && (
+          <div className="camera-closed-container">
+            <button type="button" onClick={startCamera} className="btn-open-camera-pill">
+              Buka Kamera
+            </button>
+          </div>
+        )
+      )}
+
       {cameraError && <div className="camera-error-badge">{cameraError}</div>}
 
       {/* Jika kamera aktif atau foto sudah diambil, tampilkan viewfinder */}
-      {(isCameraActive || previewUrl) ? (
+      {(isCameraActive || previewUrl) && (
         <div className="camera-active-container">
           <div className="camera-viewfinder-box">
             {previewUrl ? (
@@ -174,13 +193,6 @@ export const CameraCapture = ({ onPhotoCaptured, onPhotoReset }) => {
               </>
             )}
           </div>
-        </div>
-      ) : (
-        /* Default: hanya tampil tombol Buka Kamera */
-        <div className="camera-closed-container">
-          <button type="button" onClick={startCamera} className="btn-open-camera-pill">
-            Buka Kamera
-          </button>
         </div>
       )}
     </div>
