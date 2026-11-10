@@ -1462,70 +1462,84 @@
 }
 
 /* ============================================================
-   Panel Setting Presensi Sesuai setting_presensi_remake.png
+   Panel Setting Presensi - Modern Card UI
    ============================================================ */
 
 .settings-main-panel {
   background-color: #ffffff;
   border-radius: 20px;
   border: 1px solid #e2e8f0;
-  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
-  padding: 16px;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+  padding: 20px 18px 24px;
   width: 100%;
+  max-width: 620px;
   box-sizing: border-box;
 }
 
-/* Kotak Pengaturan Berborder dengan Sudut Melengkung */
-.settings-box-panel {
-  border: 1.5px solid #1e293b;
-  border-radius: 12px;
-  overflow: hidden;
-  background-color: #e2ebfc;
-  box-sizing: border-box;
-}
-
-/* Header Banner Abu-Abu Sesuai Mockup */
-.settings-panel-banner {
-  background-color: #d8dee8;
-  border-bottom: 1.5px solid #1e293b;
-  padding: 10px 14px;
-  display: flex;
-  align-items: center;
-}
-
-.settings-banner-title {
-  font-size: 13.5px;
-  font-weight: 700;
-  color: #1e293b;
-}
-
-/* Body Form Berwarna Biru Pastel */
-.settings-panel-body {
-  padding: 16px 14px 20px 14px;
+.settings-card-wrapper {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
+  width: 100%;
+}
+
+.settings-card-header {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 2px;
+}
+
+.settings-card-title {
+  font-size: 18px;
+  font-weight: 800;
+  color: #0f172a;
+  margin: 0;
+  letter-spacing: -0.2px;
+}
+
+.settings-card-desc {
+  font-size: 13px;
+  font-weight: 500;
+  color: #64748b;
+  margin: 0;
+  line-height: 1.4;
+}
+
+.settings-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
 }
 
 .settings-field-group {
   display: flex;
   flex-direction: column;
   gap: 6px;
+  width: 100%;
 }
 
 .settings-field-label {
-  font-size: 12.5px;
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 700;
   color: #1e293b;
+}
+
+.settings-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
 }
 
 .settings-field-input {
   width: 100%;
   background-color: #ffffff;
-  border: 1.5px solid #1e293b;
-  border-radius: 8px;
-  padding: 8px 12px;
-  font-size: 13px;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 12px;
+  padding: 10px 70px 10px 14px;
+  font-size: 13.5px;
   font-weight: 600;
   color: #0f172a;
   box-sizing: border-box;
@@ -1534,27 +1548,52 @@
 }
 
 .settings-field-input:focus {
-  border-color: #3b82f6;
-  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2);
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
 }
 
-/* Tombol Simpan Pengaturan (Biru dengan border gelap tipis di kiri) */
+.settings-input-unit {
+  position: absolute;
+  right: 14px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #64748b;
+  pointer-events: none;
+}
+
+.settings-field-hint {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: #64748b;
+  line-height: 1.3;
+}
+
+.settings-action-row {
+  margin-top: 6px;
+  display: flex;
+  justify-content: flex-start;
+}
+
 .btn-simpan-settings {
-  align-self: flex-start;
-  background-color: #3b82f6;
-  border: 1.5px solid #1e293b;
-  border-radius: 6px;
-  padding: 6px 16px;
+  background-color: #2563eb;
   color: #ffffff;
-  font-size: 12px;
+  border: none;
+  border-radius: 10px;
+  padding: 10px 24px;
+  font-size: 13.5px;
   font-weight: 700;
   cursor: pointer;
-  margin-top: 4px;
-  transition: background-color 0.15s ease;
+  transition: background-color 0.15s ease, transform 0.1s ease;
+  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.25);
 }
 
 .btn-simpan-settings:hover {
-  background-color: #2563eb;
+  background-color: #1d4ed8;
+  transform: translateY(-1px);
+}
+
+.btn-simpan-settings:active {
+  transform: translateY(0);
 }
 
 /* Responsif Desktop (min-width: 768px) */
@@ -1804,37 +1843,29 @@
   }
 
   .settings-main-panel {
-    padding: 24px;
+    padding: 24px 28px;
+    max-width: 640px;
   }
 
-  .settings-box-panel {
-    max-width: 580px;
+  .settings-card-title {
+    font-size: 20px;
   }
 
-  .settings-panel-banner {
-    padding: 12px 18px;
-  }
-
-  .settings-banner-title {
-    font-size: 15px;
-  }
-
-  .settings-panel-body {
-    padding: 20px 18px 24px 18px;
-    gap: 16px;
+  .settings-card-desc {
+    font-size: 13.5px;
   }
 
   .settings-field-label {
-    font-size: 13px;
+    font-size: 13.5px;
   }
 
   .settings-field-input {
-    font-size: 13.5px;
-    padding: 9px 14px;
+    font-size: 14px;
+    padding: 11px 75px 11px 16px;
   }
 
   .btn-simpan-settings {
-    padding: 8px 20px;
-    font-size: 12.5px;
+    padding: 10px 28px;
+    font-size: 14px;
   }
 }

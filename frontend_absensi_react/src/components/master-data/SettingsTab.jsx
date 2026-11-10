@@ -63,16 +63,19 @@ export const SettingsTab = () => {
       {loading ? (
         <div className="table-empty-cell">Memuat pengaturan presensi...</div>
       ) : (
-        <div className="settings-box-panel">
-          {/* Header Banner Abu-Abu Sesuai setting_presensi_remake.png */}
-          <div className="settings-panel-banner">
-            <span className="settings-banner-title">
+        <div className="settings-card-wrapper">
+          {/* Header Seksi Pengaturan */}
+          <div className="settings-card-header">
+            <h2 className="settings-card-title">
               Pengaturan Validasi Presensi
-            </span>
+            </h2>
+            <p className="settings-card-desc">
+              Konfigurasi aturan pembukaan waktu check-in dan batas toleransi akurasi GPS untuk presensi karyawan.
+            </p>
           </div>
 
-          {/* Form Isi Berwarna Biru Muda Lembut Sesuai setting_presensi_remake.png */}
-          <form onSubmit={handleSaveSettings} className="settings-panel-body">
+          {/* Form Pengaturan Modern */}
+          <form onSubmit={handleSaveSettings} className="settings-form">
             {/* Field 1: Jendela check-in dibuka sebelum (menit) */}
             <div className="settings-field-group">
               <label
@@ -81,22 +84,28 @@ export const SettingsTab = () => {
               >
                 Jendela check-in dibuka sebelum (menit)
               </label>
-              <input
-                id="checkin-open-before"
-                type="number"
-                min="0"
-                max="240"
-                className="settings-field-input"
-                value={settings.checkin_open_before_min ?? ''}
-                onChange={(e) =>
-                  setSettings({
-                    ...settings,
-                    checkin_open_before_min: e.target.value,
-                  })
-                }
-                title="Waktu presensi dibuka sebelum jam mulai shift karyawan (menit)"
-                required
-              />
+              <div className="settings-input-wrap">
+                <input
+                  id="checkin-open-before"
+                  type="number"
+                  min="0"
+                  max="240"
+                  className="settings-field-input"
+                  value={settings.checkin_open_before_min ?? ''}
+                  onChange={(e) =>
+                    setSettings({
+                      ...settings,
+                      checkin_open_before_min: e.target.value,
+                    })
+                  }
+                  title="Waktu presensi dibuka sebelum jam mulai shift karyawan (menit)"
+                  required
+                />
+                <span className="settings-input-unit">Menit</span>
+              </div>
+              <span className="settings-field-hint">
+                Waktu presensi dibuka sebelum jam mulai shift karyawan (0–240 menit).
+              </span>
             </div>
 
             {/* Field 2: Batas akurasi GPS Maksimal (meter) */}
@@ -104,28 +113,36 @@ export const SettingsTab = () => {
               <label htmlFor="max-accuracy-m" className="settings-field-label">
                 Batas akurasi GPS Maksimal (meter)
               </label>
-              <input
-                id="max-accuracy-m"
-                type="number"
-                min="10"
-                max="1000"
-                className="settings-field-input"
-                value={settings.max_accuracy_m ?? ''}
-                onChange={(e) =>
-                  setSettings({
-                    ...settings,
-                    max_accuracy_m: e.target.value,
-                  })
-                }
-                title="Toleransi radius akurasi sensor perangkat (meter)"
-                required
-              />
+              <div className="settings-input-wrap">
+                <input
+                  id="max-accuracy-m"
+                  type="number"
+                  min="10"
+                  max="1000"
+                  className="settings-field-input"
+                  value={settings.max_accuracy_m ?? ''}
+                  onChange={(e) =>
+                    setSettings({
+                      ...settings,
+                      max_accuracy_m: e.target.value,
+                    })
+                  }
+                  title="Toleransi radius akurasi sensor perangkat (meter)"
+                  required
+                />
+                <span className="settings-input-unit">Meter</span>
+              </div>
+              <span className="settings-field-hint">
+                Toleransi radius akurasi sensor perangkat pengguna (10–1000 meter).
+              </span>
             </div>
 
             {/* Tombol Simpan Pengaturan */}
-            <button type="submit" className="btn-simpan-settings">
-              Simpan Pengaturan
-            </button>
+            <div className="settings-action-row">
+              <button type="submit" className="btn-simpan-settings">
+                Simpan Pengaturan
+              </button>
+            </div>
           </form>
         </div>
       )}
