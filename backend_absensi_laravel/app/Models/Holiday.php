@@ -12,9 +12,13 @@ class Holiday extends Model
     protected $fillable = [
         'date',
         'name',
+        'type',
     ];
 
-    protected $casts = [
-        'date' => 'date:Y-m-d',
-    ];
+    protected function casts(): array
+    {
+        return [
+            'date' => 'date',
+        ];
+    }
 }

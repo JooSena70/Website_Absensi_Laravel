@@ -1,5 +1,4 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
-import './CameraCapture.css';
 
 /**
  * Komponen Kamera Swafoto (Selfie) Kehadiran

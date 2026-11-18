@@ -9,7 +9,6 @@ import {
   IconChevronLeft,
   IconChevronRight,
 } from '../../components/Icons';
-import './AdminCalendarPage.css';
 
 export const AdminCalendarPage = () => {
   // Bulan aktif (default bulan sekarang YYYY-MM)

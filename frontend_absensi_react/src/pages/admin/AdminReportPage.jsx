@@ -15,7 +15,6 @@ import {
   IconChevronRight,
   IconChevronDoubleRight,
 } from '../../components/Icons';
-import './AdminReportPage.css';
 
 const ITEMS_PER_PAGE = 10;
 

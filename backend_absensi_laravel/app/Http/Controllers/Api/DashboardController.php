@@ -4,132 +4,202 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Attendance;
-use App\Models\Holiday;
-use App\Models\Schedule;
+use App\Models\Division;
+use App\Models\LeaveRequest;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
+use OpenApi\Attributes as OA;
 
 class DashboardController extends Controller
 {
-    /**
-     * Ringkasan angka dashboard sesuai role (GET /api/dashboard/summary?date=YYYY-MM-DD).
-     */
+    #[OA\Get(
+        path: "/api/dashboard/summary",
+        summary: "Agregasi Ringkasan Data Beranda Dashboard",
+        description: "Menampilkan Action Center To-Do, 6 KPI Harian, Grafik Tahunan, dan Status Karyawan. Mendukung filter tanggal & divisi (terisolasi otomatis untuk Atasan).",
+        security: [["bearerAuth" => []]],
+        tags: ["Dashboard"],
+        parameters: [
+            new OA\Parameter(
+                name: "date",
+                in: "query",
+                description: "Tanggal ringkasan (YYYY-MM-DD)",
+                required: false,
+                schema: new OA\Schema(type: "string", format: "date", example: "2026-11-18")
+            ),
+            new OA\Parameter(
+                name: "division_id",
+                in: "query",
+                description: "Filter Divisi (Hanya Super Admin & Admin)",
+                required: false,
+                schema: new OA\Schema(type: "integer", example: 1)
+            ),
+        ],
+        responses: [
+            new OA\Response(
+                response: 200,
+                description: "Data ringkasan dashboard berhasil didapatkan",
+                content: new OA\JsonContent(
+                    properties: [
+                        new OA\Property(property: "success", type: "boolean", example: true),
+                        new OA\Property(property: "data", type: "object")
+                    ]
+                )
+            ),
+            new OA\Response(response: 401, description: "Unauthenticated")
+        ]
+    )]
     public function summary(Request $request): JsonResponse
     {
-        $user = $request->user();
+        $currentUser = $request->user();
         $dateStr = $request->filled('date') ? $request->date : Carbon::now('Asia/Jakarta')->toDateString();
         $carbonDate = Carbon::parse($dateStr, 'Asia/Jakarta');
+        $year = $carbonDate->year;
 
-        $isHoliday = Holiday::where('date', $dateStr)->exists();
-        $holiday = $isHoliday ? Holiday::where('date', $dateStr)->first() : null;
-
-        // 1. Dashboard Karyawan: Ringkasan hari ini dan rekap bulanan pribadi (PRD 5.14)
-        if ($user->role === 'karyawan') {
-            $todaySchedule = Schedule::with('shift')
-                ->where('user_id', $user->id)
-                ->where('date', $dateStr)
-                ->first();
-
-            $todayAttendance = Attendance::with(['officeLocation', 'schedule.shift'])
-                ->where('user_id', $user->id)
-                ->where('date', $dateStr)
-                ->first();
-
-            // Hitung status tampilan hari ini
-            if ($todayAttendance) {
-                $displayStatus = $todayAttendance->status;
-            } elseif ($isHoliday) {
-                $displayStatus = 'libur';
-            } elseif (!$todaySchedule) {
-                $displayStatus = 'tidak ada jadwal';
-            } else {
-                $displayStatus = 'belum absen';
-            }
-
-            // Rekap bulan berjalan untuk karyawan
-            $monthlyStats = Attendance::where('user_id', $user->id)
-                ->whereYear('date', $carbonDate->year)
-                ->whereMonth('date', $carbonDate->month)
-                ->select('status', DB::raw('count(*) as count'), DB::raw('sum(late_minutes) as total_late_minutes'))
-                ->groupBy('status')
-                ->get();
-
-            $monthlyRecap = [
-                'month' => $carbonDate->format('Y-m'),
-                'hadir' => (int) ($monthlyStats->firstWhere('status', 'hadir')?->count ?? 0),
-                'telat' => (int) ($monthlyStats->firstWhere('status', 'telat')?->count ?? 0),
-                'alpa' => (int) ($monthlyStats->firstWhere('status', 'alpa')?->count ?? 0),
-                'izin' => (int) ($monthlyStats->firstWhere('status', 'izin')?->count ?? 0),
-                'sakit' => (int) ($monthlyStats->firstWhere('status', 'sakit')?->count ?? 0),
-                'cuti' => (int) ($monthlyStats->firstWhere('status', 'cuti')?->count ?? 0),
-                'total_late_minutes' => (int) $monthlyStats->sum('total_late_minutes'),
-            ];
-
-            return response()->json([
-                'role' => 'karyawan',
-                'date' => $dateStr,
-                'is_holiday' => $isHoliday,
-                'holiday' => $holiday,
-                'today' => [
-                    'status' => $displayStatus,
-                    'schedule' => $todaySchedule,
-                    'attendance' => $todayAttendance,
-                ],
-                'monthly_recap' => $monthlyRecap,
-            ]);
+        // Tentukan batasan divisi sesuai role (Atasan terisolasi otomatis)
+        $divisionId = null;
+        if ($currentUser->role === 'atasan') {
+            $divisionId = $currentUser->division_id;
+        } elseif ($request->filled('division_id') && is_numeric($request->division_id)) {
+            $divisionId = (int) $request->division_id;
         }
 
-        // 2. Dashboard Admin & Atasan: Ringkasan tim/seluruh karyawan (PRD 5.14)
-        if ($user->role === 'admin') {
-            $scopedUserIds = User::whereIn('role', ['karyawan', 'atasan'])
-                ->where('is_active', true)
-                ->pluck('id');
-        } else {
-            // Atasan: hanya bawahan langsung
-            $scopedUserIds = User::where('supervisor_id', $user->id)
-                ->where('is_active', true)
-                ->pluck('id');
+        // Kueri dasar pegawai aktif dalam lingkup
+        $usersQuery = User::where('is_active', true);
+        if ($divisionId) {
+            $usersQuery->where('division_id', $divisionId);
         }
+        $scopedUserIds = $usersQuery->pluck('id');
+        $totalAktif = $scopedUserIds->count();
 
-        $totalScheduled = Schedule::where('date', $dateStr)
-            ->whereIn('user_id', $scopedUserIds)
+        // 1. Action Center (4 Kartu Mendesak)
+        $leaveRequestsPending = LeaveRequest::whereIn('user_id', $scopedUserIds)
+            ->where('status', 'menunggu')
             ->count();
 
-        $stats = Attendance::where('date', $dateStr)
-            ->whereIn('user_id', $scopedUserIds)
-            ->select('status', DB::raw('count(*) as count'))
-            ->groupBy('status')
-            ->pluck('count', 'status')
-            ->toArray();
+        $leaveRequestsTotal = LeaveRequest::whereIn('user_id', $scopedUserIds)->count();
+        $leaveRequestsProcessed = LeaveRequest::whereIn('user_id', $scopedUserIds)
+            ->whereIn('status', ['disetujui', 'ditolak'])
+            ->count();
 
-        $hadir = (int) ($stats['hadir'] ?? 0);
-        $telat = (int) ($stats['telat'] ?? 0);
-        $alpa  = (int) ($stats['alpa'] ?? 0);
-        $izin  = (int) ($stats['izin'] ?? 0);
-        $sakit = (int) ($stats['sakit'] ?? 0);
-        $cuti  = (int) ($stats['cuti'] ?? 0);
+        $attendancesToday = Attendance::whereIn('user_id', $scopedUserIds)
+            ->whereDate('date', $dateStr)
+            ->get();
 
-        $totalRecorded = $hadir + $telat + $alpa + $izin + $sakit + $cuti;
-        $belumAbsen = max(0, $totalScheduled - $totalRecorded);
+        $hadirCount = $attendancesToday->whereIn('status', ['hadir', 'telat'])->count();
+        $manualCount = $attendancesToday->where('is_manual', true)->count();
+
+        // Belum absen pulang: sudah check-in (hadir/telat) namun belum check-out
+        $belumPulangCount = $attendancesToday->whereIn('status', ['hadir', 'telat'])
+            ->filter(function ($att) {
+                return $att->checkout_status === 'belum' || ($att->checked_out_at === null && $att->checkout_status !== 'sudah');
+            })
+            ->count();
+
+        $actionCenter = [
+            'perizinan' => [
+                'pending' => $leaveRequestsPending,
+                'total' => $leaveRequestsTotal,
+                'processed' => $leaveRequestsProcessed,
+            ],
+            'presensi_manual' => [
+                'count' => $manualCount,
+                'hadir_count' => $hadirCount,
+            ],
+            'belum_absen_pulang' => [
+                'count' => $belumPulangCount,
+                'hadir_count' => $hadirCount,
+            ],
+            'presensi_mencurigakan' => [
+                'count' => 0, // Placeholder GPS anomali
+                'hadir_count' => $hadirCount,
+            ],
+        ];
+
+        // 2. 6 KPI Ringkasan Harian
+        $kpiAlpha = $attendancesToday->where('status', 'alpha')->count();
+        $kpiHadir = $attendancesToday->where('status', 'hadir')->count();
+        $kpiTelat = $attendancesToday->where('status', 'telat')->count();
+
+        $kpiCuti = LeaveRequest::whereIn('user_id', $scopedUserIds)
+            ->where('type', 'cuti')
+            ->where('status', 'disetujui')
+            ->where('start_date', '<=', $dateStr)
+            ->where('end_date', '>=', $dateStr)
+            ->count();
+
+        $kpiSakit = LeaveRequest::whereIn('user_id', $scopedUserIds)
+            ->where('type', 'sakit')
+            ->where('status', 'disetujui')
+            ->where('start_date', '<=', $dateStr)
+            ->where('end_date', '>=', $dateStr)
+            ->count();
+
+        $kpiDinas = LeaveRequest::whereIn('user_id', $scopedUserIds)
+            ->where('type', 'dinas')
+            ->where('status', 'disetujui')
+            ->where('start_date', '<=', $dateStr)
+            ->where('end_date', '>=', $dateStr)
+            ->count();
+
+        $kpi = [
+            'alpha' => $kpiAlpha,
+            'hadir' => $kpiHadir,
+            'terlambat' => $kpiTelat,
+            'cuti' => $kpiCuti,
+            'sakit' => $kpiSakit,
+            'dinas' => $kpiDinas,
+            'total_aktif' => $totalAktif,
+        ];
+
+        // 3. Grafik Analisis Tahunan (Jan s/d Des)
+        $monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+        $annualAttendances = Attendance::whereIn('user_id', $scopedUserIds)
+            ->whereYear('date', $year)
+            ->select('date', 'status')
+            ->get();
+
+        $groupedByMonth = $annualAttendances->groupBy(function ($att) {
+            return Carbon::parse($att->date)->month;
+        });
+
+        $annualChart = [];
+        for ($m = 1; $m <= 12; $m++) {
+            $monthAtts = $groupedByMonth->get($m, collect());
+            $annualChart[] = [
+                'month_num' => $m,
+                'month' => $monthNames[$m - 1],
+                'tepat_waktu' => $monthAtts->where('status', 'hadir')->count(),
+                'terlambat' => $monthAtts->where('status', 'telat')->count(),
+                'alpha' => $monthAtts->where('status', 'alpha')->count(),
+            ];
+        }
+
+        // 4. Status Karyawan (Tetap vs Kontrak)
+        $tetapCount = User::whereIn('id', $scopedUserIds)->where('employment_status', 'tetap')->count();
+        $kontrakCount = User::whereIn('id', $scopedUserIds)->where('employment_status', 'kontrak')->count();
+        $persenTetap = $totalAktif > 0 ? (int) round(($tetapCount / $totalAktif) * 100) : 0;
+        $persenKontrak = $totalAktif > 0 ? (int) round(($kontrakCount / $totalAktif) * 100) : 0;
+
+        $employeeStatus = [
+            'total_aktif' => $totalAktif,
+            'tetap' => $tetapCount,
+            'kontrak' => $kontrakCount,
+            'persen_tetap' => $persenTetap,
+            'persen_kontrak' => $persenKontrak,
+        ];
 
         return response()->json([
-            'role' => $user->role,
-            'date' => $dateStr,
-            'is_holiday' => $isHoliday,
-            'holiday' => $holiday,
-            'total_team_members' => count($scopedUserIds),
-            'summary' => [
-                'total_scheduled' => $totalScheduled,
-                'hadir' => $hadir,
-                'telat' => $telat,
-                'alpa' => $alpa,
-                'izin' => $izin,
-                'sakit' => $sakit,
-                'cuti' => $cuti,
-                'belum_absen' => $belumAbsen,
+            'success' => true,
+            'message' => 'Ringkasan dashboard berhasil dimuat.',
+            'data' => [
+                'date' => $dateStr,
+                'division_id' => $divisionId,
+                'action_center' => $actionCenter,
+                'kpi' => $kpi,
+                'annual_chart' => $annualChart,
+                'employee_status' => $employeeStatus,
             ],
         ]);
     }

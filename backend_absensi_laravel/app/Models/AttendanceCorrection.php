@@ -17,20 +17,25 @@ class AttendanceCorrection extends Model
         'corrected_by',
         'old_status',
         'new_status',
+        'old_checkout_status',
+        'new_checkout_status',
         'reason',
         'created_at',
     ];
 
-    protected $casts = [
-        'created_at' => 'datetime',
-    ];
+    protected function casts(): array
+    {
+        return [
+            'created_at' => 'datetime',
+        ];
+    }
 
     public function attendance(): BelongsTo
     {
         return $this->belongsTo(Attendance::class);
     }
 
-    public function admin(): BelongsTo
+    public function correctedByUser(): BelongsTo
     {
         return $this->belongsTo(User::class, 'corrected_by');
     }

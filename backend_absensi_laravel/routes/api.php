@@ -18,8 +18,8 @@ use Illuminate\Support\Facades\Route;
 // Waktu server (Publik)
 Route::get('/server-time', [AuthController::class, 'serverTime']);
 
-// Autentikasi Publik (Rate limit: 5/menit)
-Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:5,1');
+// Autentikasi Publik (Rate limit dinamis: 5x gagal terkunci 5 menit)
+Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:login');
 Route::post('/auth/forgot-password', [AuthController::class, 'forgotPassword'])->middleware('throttle:5,1');
 Route::post('/auth/reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:5,1');
 

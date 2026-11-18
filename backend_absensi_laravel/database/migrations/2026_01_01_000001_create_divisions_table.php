@@ -8,16 +8,18 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('holidays', function (Blueprint $table) {
+        Schema::create('divisions', function (Blueprint $table) {
             $table->id();
-            $table->date('date')->unique();
-            $table->string('name', 150);
+            $table->char('code', 2)->unique();
+            $table->string('name', 100);
+            $table->unsignedBigInteger('leader_id')->nullable();
+            $table->boolean('is_active')->default(true);
             $table->timestamps();
         });
     }
 
     public function down(): void
     {
-        Schema::dropIfExists('holidays');
+        Schema::dropIfExists('divisions');
     }
 };

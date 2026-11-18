@@ -19,7 +19,6 @@ import {
   IconChevronRight,
   IconChevronDoubleRight,
 } from '../../components/Icons';
-import './AdminMonitoringPage.css';
 
 export const AdminMonitoringPage = () => {
   const todayStr = new Date().toISOString().slice(0, 10);

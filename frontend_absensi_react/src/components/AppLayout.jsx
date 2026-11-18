@@ -1,283 +1,248 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import {
-  IconMenu,
-  IconUserAvatar,
-  IconMonitoring,
-  IconCalendar,
-  IconReport,
-  IconMasterData,
-  IconShift,
-  IconUsers,
-  IconChevronDown,
-  IconChevronRight,
-  IconLogout,
-} from './Icons';
-import './AppLayout.css';
 
-export const AppLayout = ({ children, title }) => {
+export const AppLayout = ({ children, title = 'Beranda' }) => {
   const { user, logout } = useAuth();
   const location = useLocation();
-  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  const isRole = (roles) => user && roles.includes(user.role);
+  const isAtasan = user?.role === 'atasan';
 
-  const isMasterDataActive = location.pathname.startsWith('/admin/master-data');
-  const [isMasterDataOpen, setIsMasterDataOpen] = useState(isMasterDataActive);
+  const navItems = [
+    {
+      group: 'Monitoring',
+      items: [
+        {
+          name: 'Beranda',
+          path: '/admin/dashboard',
+          icon: (
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <rect x="3" y="3" width="7" height="9" rx="1.5" strokeWidth="2" />
+              <rect x="14" y="3" width="7" height="5" rx="1.5" strokeWidth="2" />
+              <rect x="14" y="12" width="7" height="9" rx="1.5" strokeWidth="2" />
+              <rect x="3" y="16" width="7" height="5" rx="1.5" strokeWidth="2" />
+            </svg>
+          ),
+        },
+        {
+          name: 'Karyawan',
+          path: '/admin/karyawan',
+          icon: (
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+            </svg>
+          ),
+        },
+        {
+          name: 'Kehadiran',
+          path: '/admin/kehadiran',
+          icon: (
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="10" strokeWidth="2" />
+              <polyline points="9 12 11 14 15 10" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          ),
+        },
+      ],
+    },
+    {
+      group: 'Pengajuan',
+      items: [
+        {
+          name: 'Pengajuan',
+          path: '/admin/pengajuan',
+          icon: (
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+          ),
+        },
+      ],
+    },
+    {
+      group: 'Pengumuman',
+      items: [
+        {
+          name: 'Pengumuman',
+          path: '/admin/pengumuman',
+          icon: (
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="9" strokeWidth="2" />
+              <line x1="12" y1="8" x2="12" y2="12" strokeWidth="2" strokeLinecap="round" />
+              <line x1="12" y1="16" x2="12.01" y2="16" strokeWidth="2" strokeLinecap="round" />
+            </svg>
+          ),
+        },
+      ],
+    },
+    // Grup Pengaturan otomatis disembunyikan untuk Atasan per PRD
+    ...(!isAtasan
+      ? [
+          {
+            group: 'Pengaturan',
+            items: [
+              {
+                name: 'Master Data',
+                path: '/admin/master-data',
+                icon: (
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <ellipse cx="12" cy="5" rx="9" ry="3" strokeWidth="2" />
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5" />
+                  </svg>
+                ),
+              },
+              {
+                name: 'Akun dan Akses',
+                path: '/admin/users',
+                icon: (
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                  </svg>
+                ),
+              },
+              {
+                name: 'Pengaturan',
+                path: '/admin/settings',
+                icon: (
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <circle cx="12" cy="12" r="3" strokeWidth="2" />
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09a1.65 1.65 0 00-1-1.51 1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09a1.65 1.65 0 001.51-1 1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06a1.65 1.65 0 001.82.33h0a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51h0a1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82v0a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z" />
+                  </svg>
+                ),
+              },
+            ],
+          },
+        ]
+      : []),
+  ];
 
-  // Buka dropdown Master Data secara otomatis jika sedang berada di rute master-data
-  useEffect(() => {
-    if (location.pathname.startsWith('/admin/master-data')) {
-      setIsMasterDataOpen(true);
+  const getRoleDisplayName = (role) => {
+    switch (role) {
+      case 'super_admin':
+        return 'Super Admin';
+      case 'admin':
+        return 'Admin';
+      case 'atasan':
+        return 'Atasan';
+      default:
+        return 'Karyawan';
     }
-  }, [location.pathname]);
-
-  const searchParams = new URLSearchParams(location.search);
-  const activeMasterTab = location.pathname === '/admin/master-data' ? (searchParams.get('tab') || 'divisions') : '';
-
-  const toggleSidebar = () => {
-    setIsSidebarOpen((prev) => !prev);
-  };
-
-  const closeSidebar = () => {
-    setIsSidebarOpen(false);
-  };
-
-  const toggleMasterDataDropdown = (e) => {
-    e.preventDefault();
-    setIsMasterDataOpen((prev) => !prev);
   };
 
   return (
-    <div className="app-layout-root">
-      {/* Topbar Header */}
-      <header className="app-topbar">
-        <div className="app-topbar-card">
-          <button
-            type="button"
-            className="btn-hamburger"
-            onClick={toggleSidebar}
-            aria-label="Buka menu navigasi"
-          >
-            <IconMenu size={24} />
-          </button>
+    <div className="flex h-screen w-screen overflow-hidden bg-slate-50 font-sans text-slate-800">
+      {/* Mobile Drawer Overlay */}
+      {mobileMenuOpen && (
+        <div
+          className="fixed inset-0 z-40 bg-slate-900/40 backdrop-blur-xs md:hidden transition-opacity"
+          onClick={() => setMobileMenuOpen(false)}
+        />
+      )}
 
-          {user && (
-            <div className="app-topbar-user">
-              <div className="app-topbar-user-text">
-                <span className="app-topbar-user-name">{user.name}</span>
-                <span className="app-topbar-user-role">
-                  {user.role === 'admin' ? 'Admin' : user.role === 'atasan' ? 'Atasan' : 'Karyawan'}
-                </span>
+      {/* Sidebar - FIXED & Non-shrinkable (Sesuai Halaman_Beranda.png) */}
+      <aside
+        className={`fixed md:static inset-y-0 left-0 z-50 w-56 sm:w-60 flex-shrink-0 h-screen bg-white border-r border-slate-200/90 flex flex-col justify-between transition-transform duration-200 ease-in-out md:translate-x-0 ${
+          mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
+        }`}
+      >
+        {/* Brand / Logo Top (Lingkaran abu-abu + Logo) */}
+        <div className="h-14 px-5 border-b border-slate-100 flex items-center gap-3 flex-shrink-0">
+          <div className="w-8 h-8 rounded-full bg-slate-300 flex items-center justify-center text-slate-500 font-bold text-xs shrink-0 shadow-inner" />
+          <span className="font-semibold text-slate-900 text-lg tracking-tight">Logo</span>
+        </div>
+
+        {/* Sidebar Nav Links */}
+        <div className="flex-1 overflow-y-auto px-3 py-3.5 space-y-3.5">
+          {navItems.map((group) => (
+            <div key={group.group} className="space-y-0.5">
+              <div className="px-3 text-[10.5px] font-medium text-slate-400 mb-1">
+                {group.group}
               </div>
-              <div className="app-topbar-avatar-wrap">
-                <IconUserAvatar size={38} />
+              {group.items.map((item) => {
+                const isActive =
+                  location.pathname === item.path ||
+                  (item.path !== '/admin/dashboard' && location.pathname.startsWith(item.path));
+                return (
+                  <Link
+                    key={item.name}
+                    to={item.path}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className={`flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs sm:text-[13px] transition-all ${
+                      isActive
+                        ? 'bg-blue-100/70 text-blue-700 font-semibold shadow-2xs'
+                        : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50 font-medium'
+                    }`}
+                  >
+                    <span className={isActive ? 'text-blue-700' : 'text-slate-400'}>
+                      {item.icon}
+                    </span>
+                    <span className="truncate">{item.name}</span>
+                  </Link>
+                );
+              })}
+            </div>
+          ))}
+        </div>
+
+        {/* Sidebar Bottom / Logout */}
+        <div className="p-3 border-t border-slate-100">
+          <button
+            onClick={logout}
+            className="w-full flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold text-rose-600 hover:bg-rose-50 transition-colors"
+          >
+            <svg className="w-4 h-4 text-rose-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+            </svg>
+            <span>Keluar Akun</span>
+          </button>
+        </div>
+      </aside>
+
+      {/* Main Container (Topbar + Content) */}
+      <div className="flex-1 flex flex-col h-screen overflow-hidden">
+        {/* Topbar Header - FIXED (Sesuai Halaman_Beranda.png) */}
+        <header className="h-14 flex-shrink-0 bg-white border-b border-slate-200/90 px-4 sm:px-6 flex items-center justify-between z-20">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              className="md:hidden p-1.5 rounded-md text-slate-500 hover:bg-slate-100"
+              onClick={() => setMobileMenuOpen(true)}
+              aria-label="Buka navigasi"
+            >
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 6h16M4 12h16M4 18h16" />
+              </svg>
+            </button>
+          </div>
+
+          {/* User Profile on the Right */}
+          {user && (
+            <div className="flex items-center gap-2.5">
+              <div className="text-right">
+                <div className="text-xs sm:text-[13px] font-bold text-slate-800 leading-tight">
+                  {user.name}
+                </div>
+                <div className="text-[11px] text-slate-400 font-medium">
+                  {getRoleDisplayName(user.role)}
+                </div>
+              </div>
+              <div className="w-7 h-7 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center font-bold text-xs shadow-2xs">
+                <svg className="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                </svg>
               </div>
             </div>
           )}
-        </div>
-      </header>
+        </header>
 
-      {/* Sidebar Backdrop & Drawer */}
-      <div
-        className={`sidebar-backdrop ${isSidebarOpen ? 'open' : ''}`}
-        onClick={closeSidebar}
-        aria-hidden={!isSidebarOpen}
-      />
-
-      <aside className={`app-sidebar-drawer ${isSidebarOpen ? 'open' : ''}`}>
-        <div className="sidebar-top-section">
-          <div className="sidebar-brand-row">
-            <div className="sidebar-logo-circle" />
-            <span className="sidebar-brand-name">Placeholder Logo</span>
+        {/* Content Area - THE ONLY SCROLLABLE AREA (Fluid full-width, minimal side gap) */}
+        <main className="flex-1 overflow-y-auto px-4 py-4 sm:px-6 sm:py-5 bg-slate-50/70">
+          <div className="w-full">
+            {children}
           </div>
-          <div className="sidebar-brand-sub">PRESENSI BY ALLIN</div>
-
-          {/* Navigasi Menu Sesuai sidebar_revisi_3.png */}
-          <nav className="sidebar-nav-list">
-            {/* Menu Admin */}
-            {isRole(['admin']) && (
-              <>
-                {/* 1. Monitoring */}
-                <Link
-                  to="/admin/monitoring"
-                  onClick={closeSidebar}
-                  className={`sidebar-nav-item ${location.pathname === '/admin/monitoring' ? 'active' : ''}`}
-                >
-                  <IconMonitoring size={20} className="sidebar-nav-icon" />
-                  <span>Monitoring</span>
-                </Link>
-
-                {/* 2. Kalender */}
-                <Link
-                  to="/admin/calendar"
-                  onClick={closeSidebar}
-                  className={`sidebar-nav-item ${location.pathname === '/admin/calendar' ? 'active' : ''}`}
-                >
-                  <IconCalendar size={20} className="sidebar-nav-icon" />
-                  <span>Kalender</span>
-                </Link>
-
-                {/* 3. Laporan */}
-                <Link
-                  to="/admin/reports"
-                  onClick={closeSidebar}
-                  className={`sidebar-nav-item ${location.pathname === '/admin/reports' ? 'active' : ''}`}
-                >
-                  <IconReport size={20} className="sidebar-nav-icon" />
-                  <span>Laporan</span>
-                </Link>
-
-                {/* 4. Master Data (Dropdown Box Sesuai sidebar_revisi_3.png) */}
-                <div className={`sidebar-dropdown-group ${isMasterDataOpen ? 'open' : ''}`}>
-                  <button
-                    type="button"
-                    className={`sidebar-nav-item dropdown-toggle ${isMasterDataOpen ? 'active' : ''}`}
-                    onClick={toggleMasterDataDropdown}
-                  >
-                    <div className="dropdown-toggle-left">
-                      <IconMasterData size={20} className="sidebar-nav-icon" />
-                      <span>Master Data</span>
-                    </div>
-                    <IconChevronDown
-                      size={14}
-                      className={`dropdown-chevron ${isMasterDataOpen ? 'chevron-rotated' : ''}`}
-                    />
-                  </button>
-
-                  {/* Sub-menu Master Data di dalam kotak biru */}
-                  {isMasterDataOpen && (
-                    <div className="sidebar-submenu-list">
-                      <Link
-                        to="/admin/master-data?tab=divisions"
-                        onClick={closeSidebar}
-                        className={`sidebar-submenu-item ${activeMasterTab === 'divisions' ? 'sub-active' : ''}`}
-                      >
-                        <IconChevronRight size={12} className="sidebar-submenu-arrow" />
-                        <span>Divisi</span>
-                      </Link>
-
-                      <Link
-                        to="/admin/master-data?tab=locations"
-                        onClick={closeSidebar}
-                        className={`sidebar-submenu-item ${activeMasterTab === 'locations' ? 'sub-active' : ''}`}
-                      >
-                        <IconChevronRight size={12} className="sidebar-submenu-arrow" />
-                        <span>Lokasi Kantor</span>
-                      </Link>
-
-                      <Link
-                        to="/admin/master-data?tab=shifts"
-                        onClick={closeSidebar}
-                        className={`sidebar-submenu-item ${activeMasterTab === 'shifts' ? 'sub-active' : ''}`}
-                      >
-                        <IconChevronRight size={12} className="sidebar-submenu-arrow" />
-                        <span>Shift Kerja</span>
-                      </Link>
-
-                      <Link
-                        to="/admin/master-data?tab=holidays"
-                        onClick={closeSidebar}
-                        className={`sidebar-submenu-item ${activeMasterTab === 'holidays' ? 'sub-active' : ''}`}
-                      >
-                        <IconChevronRight size={12} className="sidebar-submenu-arrow" />
-                        <span>Hari Libur</span>
-                      </Link>
-
-                      <Link
-                        to="/admin/master-data?tab=settings"
-                        onClick={closeSidebar}
-                        className={`sidebar-submenu-item ${activeMasterTab === 'settings' ? 'sub-active' : ''}`}
-                      >
-                        <IconChevronRight size={12} className="sidebar-submenu-arrow" />
-                        <span>Pengaturan</span>
-                      </Link>
-                    </div>
-                  )}
-                </div>
-
-                {/* 5. Jadwal Shift */}
-                <Link
-                  to="/admin/schedules"
-                  onClick={closeSidebar}
-                  className={`sidebar-nav-item ${location.pathname === '/admin/schedules' ? 'active' : ''}`}
-                >
-                  <IconShift size={20} className="sidebar-nav-icon" />
-                  <span>Jadwal Shift</span>
-                </Link>
-
-                {/* 6. Karyawan */}
-                <Link
-                  to="/admin/users"
-                  onClick={closeSidebar}
-                  className={`sidebar-nav-item ${location.pathname === '/admin/users' ? 'active' : ''}`}
-                >
-                  <IconUsers size={20} className="sidebar-nav-icon" />
-                  <span>Karyawan</span>
-                </Link>
-              </>
-            )}
-
-            {/* Menu Karyawan & Atasan */}
-            {isRole(['karyawan', 'atasan']) && (
-              <>
-                <Link
-                  to="/attendance"
-                  onClick={closeSidebar}
-                  className={`sidebar-nav-item ${location.pathname === '/attendance' ? 'active' : ''}`}
-                >
-                  <IconMonitoring size={20} className="sidebar-nav-icon" />
-                  <span>Presensi</span>
-                </Link>
-                <Link
-                  to="/history"
-                  onClick={closeSidebar}
-                  className={`sidebar-nav-item ${location.pathname === '/history' ? 'active' : ''}`}
-                >
-                  <IconCalendar size={20} className="sidebar-nav-icon" />
-                  <span>Riwayat & Kalender</span>
-                </Link>
-              </>
-            )}
-
-            {/* Menu Atasan Tambahan */}
-            {isRole(['atasan']) && (
-              <Link
-                to="/supervisor/dashboard"
-                onClick={closeSidebar}
-                className={`sidebar-nav-item ${location.pathname === '/supervisor/dashboard' ? 'active' : ''}`}
-              >
-                <IconUsers size={20} className="sidebar-nav-icon" />
-                <span>Monitoring Tim</span>
-              </Link>
-            )}
-          </nav>
-        </div>
-
-        {/* Tombol Logout di Bawah Sidebar */}
-        {user && (
-          <div className="sidebar-bottom-section">
-            <button
-              type="button"
-              onClick={() => {
-                closeSidebar();
-                logout();
-              }}
-              className="btn-sidebar-logout"
-            >
-              <span>Logout</span>
-              <IconLogout size={18} />
-            </button>
-          </div>
-        )}
-      </aside>
-
-      {/* Konten Halaman */}
-      <main className="app-main-content">
-        {title && <h2 className="app-page-title">{title}</h2>}
-        {children}
-      </main>
+        </main>
+      </div>
     </div>
   );
 };

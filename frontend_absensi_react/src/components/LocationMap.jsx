@@ -3,7 +3,6 @@ import { MapContainer, TileLayer, Marker, Circle, Popup, useMap } from 'react-le
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { IconOfficeRadius, IconGoogleMapsPin } from './Icons';
-import './LocationMap.css';
 
 // Fix ikon marker kustom menggunakan divIcon
 const officeIcon = L.divIcon({

@@ -13,45 +13,60 @@ class Attendance extends Model
 
     protected $fillable = [
         'user_id',
-        'schedule_id',
         'date',
+        'shift_id',
         'status',
         'checked_in_at',
         'late_minutes',
-        'latitude',
-        'longitude',
-        'accuracy_m',
-        'distance_m',
-        'office_location_id',
-        'photo_path',
+        'checkin_latitude',
+        'checkin_longitude',
+        'checkin_accuracy_m',
+        'checkin_distance_m',
+        'checkin_photo_path',
+        'checked_out_at',
+        'early_leave_minutes',
+        'checkout_status',
+        'checkout_latitude',
+        'checkout_longitude',
+        'checkout_accuracy_m',
+        'checkout_photo_path',
         'is_manual',
-        'note',
+        'manual_reason',
+        'verified_by',
     ];
 
-    protected $casts = [
-        'date' => 'date',
-        'checked_in_at' => 'datetime',
-        'late_minutes' => 'integer',
-        'latitude' => 'float',
-        'longitude' => 'float',
-        'accuracy_m' => 'float',
-        'distance_m' => 'float',
-        'is_manual' => 'boolean',
-    ];
+    protected function casts(): array
+    {
+        return [
+            'date' => 'date',
+            'checked_in_at' => 'datetime',
+            'checked_out_at' => 'datetime',
+            'late_minutes' => 'integer',
+            'early_leave_minutes' => 'integer',
+            'checkin_latitude' => 'float',
+            'checkin_longitude' => 'float',
+            'checkin_accuracy_m' => 'float',
+            'checkin_distance_m' => 'float',
+            'checkout_latitude' => 'float',
+            'checkout_longitude' => 'float',
+            'checkout_accuracy_m' => 'float',
+            'is_manual' => 'boolean',
+        ];
+    }
 
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
 
-    public function schedule(): BelongsTo
+    public function shift(): BelongsTo
     {
-        return $this->belongsTo(Schedule::class);
+        return $this->belongsTo(Shift::class);
     }
 
-    public function officeLocation(): BelongsTo
+    public function verifier(): BelongsTo
     {
-        return $this->belongsTo(OfficeLocation::class);
+        return $this->belongsTo(User::class, 'verified_by');
     }
 
     public function corrections(): HasMany

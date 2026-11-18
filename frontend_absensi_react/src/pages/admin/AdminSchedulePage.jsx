@@ -13,7 +13,6 @@ import {
   IconChevronDoubleRight,
   IconClose,
 } from '../../components/Icons';
-import './AdminSchedulePage.css';
 
 const ITEMS_PER_PAGE = 10;
 

@@ -8,10 +8,12 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('divisions', function (Blueprint $table) {
+        Schema::create('announcements', function (Blueprint $table) {
             $table->id();
-            $table->char('code', 2)->unique();
-            $table->string('name', 100);
+            $table->string('title', 200);
+            $table->text('content');
+            $table->foreignId('target_division_id')->nullable()->constrained('divisions')->nullOnDelete();
+            $table->foreignId('author_id')->constrained('users')->onDelete('cascade');
             $table->boolean('is_active')->default(true);
             $table->timestamps();
         });
@@ -19,6 +21,6 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::dropIfExists('divisions');
+        Schema::dropIfExists('announcements');
     }
 };
