@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import adminApi from '../api/admin';
 import { IconCircleClose, IconChevronDown } from './Icons';
-import './AttendanceCorrectionModal.css';
 
 export const AttendanceCorrectionModal = ({ item, onClose, onSuccess }) => {
   const [newStatus, setNewStatus] = useState(item?.status || 'hadir');

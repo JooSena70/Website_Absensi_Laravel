@@ -2,7 +2,6 @@ import { useState, useEffect } from 'react';
 import attendanceApi from '../api/attendance';
 import LocationMap from './LocationMap';
 import { IconCircleClose, IconCamera, IconLocationPinOutline } from './Icons';
-import './AttendanceDetailModal.css';
 
 export const AttendanceDetailModal = ({ item, onClose }) => {
   const [photoBlobUrl, setPhotoBlobUrl] = useState(null);

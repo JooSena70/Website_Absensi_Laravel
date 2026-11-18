@@ -1,4 +1,3 @@
-import './MonthCalendar.css';
 
 /**
  * Komponen Kalender Grid Bulanan:

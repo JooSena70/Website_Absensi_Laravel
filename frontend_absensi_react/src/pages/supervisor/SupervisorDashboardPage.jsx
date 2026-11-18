@@ -17,7 +17,6 @@ import {
   IconChevronRight,
   IconChevronDoubleRight,
 } from '../../components/Icons';
-import './SupervisorDashboardPage.css';
 
 export const SupervisorDashboardPage = () => {
   // Tanggal monitoring yang dipilih (default: hari ini YYYY-MM-DD)

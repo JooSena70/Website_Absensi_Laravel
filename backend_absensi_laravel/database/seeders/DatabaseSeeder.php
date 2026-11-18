@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\Division;
+use App\Models\Holiday;
 use App\Models\OfficeLocation;
 use App\Models\Setting;
 use App\Models\Shift;
@@ -17,72 +18,179 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // 1. Divisi Awal: 01 Manajemen
-        $managementDivision = Division::updateOrCreate(
-            ['code' => '01'],
+        // 1. Master Divisi
+        $divisiTU = Division::create([
+            'code' => '01',
+            'name' => 'Sekretariat & Tata Usaha',
+        ]);
+
+        $divisiYanwas = Division::create([
+            'code' => '02',
+            'name' => 'Bidang Pelayanan & Pengawasan',
+        ]);
+
+        $divisiTeknis = Division::create([
+            'code' => '03',
+            'name' => 'Bidang Teknis & Operasional',
+        ]);
+
+        // 2. Master Lokasi Kantor
+        $office = OfficeLocation::create([
+            'name' => 'Kantor Dinas Pusat',
+            'address' => 'Jl. Pemuda No. 10, Jakarta Pusat',
+            'latitude' => -6.1753924,
+            'longitude' => 106.8271528,
+            'radius_m' => 100,
+            'is_active' => true,
+        ]);
+
+        // 3. Master Shift per Divisi
+        Shift::create([
+            'division_id' => $divisiTU->id,
+            'name' => 'Shift Reguler TU',
+            'start_time' => '08:00:00',
+            'end_time' => '17:00:00',
+            'late_tolerance_min' => 15,
+            'work_days' => '1,2,3,4,5',
+            'is_active' => true,
+        ]);
+
+        Shift::create([
+            'division_id' => $divisiYanwas->id,
+            'name' => 'Shift Reguler Yanwas',
+            'start_time' => '08:00:00',
+            'end_time' => '17:00:00',
+            'late_tolerance_min' => 15,
+            'work_days' => '1,2,3,4,5',
+            'is_active' => true,
+        ]);
+
+        Shift::create([
+            'division_id' => $divisiTeknis->id,
+            'name' => 'Shift Operasional Teknis',
+            'start_time' => '07:30:00',
+            'end_time' => '16:30:00',
+            'late_tolerance_min' => 15,
+            'work_days' => '1,2,3,4,5',
+            'is_active' => true,
+        ]);
+
+        // 4. Akun Default (Super Admin, Admin, Atasan, Karyawan)
+        $superAdmin = User::create([
+            'employee_id' => '010126001',
+            'name' => 'Super Administrator',
+            'email' => 'superadmin@absensi.local',
+            'phone' => '081200000001',
+            'password' => Hash::make(env('INITIAL_SUPER_ADMIN_PASSWORD', 'SuperAdmin123!')),
+            'role' => 'super_admin',
+            'employment_status' => 'tetap',
+            'division_id' => $divisiTU->id,
+            'office_location_id' => $office->id,
+            'supervisor_id' => null,
+            'join_date' => '2026-01-01',
+            'annual_leave_balance' => 12,
+            'must_change_password' => false,
+            'is_active' => true,
+        ]);
+
+        $admin = User::create([
+            'employee_id' => '010126002',
+            'name' => 'Administrator Kepegawaian',
+            'email' => 'admin@absensi.local',
+            'phone' => '081200000002',
+            'password' => Hash::make(env('INITIAL_ADMIN_PASSWORD', 'AdminPass123!')),
+            'role' => 'admin',
+            'employment_status' => 'tetap',
+            'division_id' => $divisiTU->id,
+            'office_location_id' => $office->id,
+            'supervisor_id' => null,
+            'join_date' => '2026-01-01',
+            'annual_leave_balance' => 12,
+            'must_change_password' => true,
+            'is_active' => true,
+        ]);
+
+        $atasan = User::create([
+            'employee_id' => '010126003',
+            'name' => 'Kepala Tata Usaha',
+            'email' => 'atasan@absensi.local',
+            'phone' => '081200000003',
+            'password' => Hash::make(env('INITIAL_SUPERVISOR_PASSWORD', 'AtasanPass123!')),
+            'role' => 'atasan',
+            'employment_status' => 'tetap',
+            'division_id' => $divisiTU->id,
+            'office_location_id' => $office->id,
+            'supervisor_id' => null,
+            'join_date' => '2026-01-01',
+            'annual_leave_balance' => 12,
+            'must_change_password' => true,
+            'is_active' => true,
+        ]);
+
+        // Hubungkan Kepala Divisi definitif
+        $divisiTU->update(['leader_id' => $atasan->id]);
+
+        User::create([
+            'employee_id' => '010126004',
+            'name' => 'Budi Pratama',
+            'email' => 'karyawan@absensi.local',
+            'phone' => '081200000004',
+            'password' => Hash::make('KaryawanPass123!'),
+            'role' => 'karyawan',
+            'employment_status' => 'tetap',
+            'division_id' => $divisiTU->id,
+            'office_location_id' => $office->id,
+            'supervisor_id' => $atasan->id,
+            'join_date' => '2026-01-01',
+            'annual_leave_balance' => 12,
+            'must_change_password' => true,
+            'is_active' => true,
+        ]);
+
+        // 5. Hari Libur Awal
+        Holiday::create([
+            'date' => '2026-01-01',
+            'name' => 'Tahun Baru 2026 Masehi',
+            'type' => 'nasional',
+        ]);
+
+        Holiday::create([
+            'date' => '2026-08-17',
+            'name' => 'Hari Kemerdekaan Republik Indonesia ke-81',
+            'type' => 'nasional',
+        ]);
+
+        // 6. Parameter Pengaturan Global (Settings)
+        $settings = [
             [
-                'name' => 'Manajemen',
-                'is_active' => true,
-            ]
-        );
-
-        // 2. Admin Awal (nomor 012026001, password dari .env, wajib ganti)
-        User::updateOrCreate(
-            ['employee_id' => '012026001'],
+                'key' => 'checkin_open_before_min',
+                'value' => '45',
+                'description' => 'Jendela presensi dibuka sebelum shift (menit)',
+            ],
             [
-                'name' => 'Administrator',
-                'email' => 'admin@absensi.local',
-                'password' => Hash::make(env('INITIAL_ADMIN_PASSWORD', 'AdminPass123!')),
-                'role' => 'admin',
-                'division_id' => $managementDivision->id,
-                'supervisor_id' => null,
-                'join_year' => 2026,
-                'must_change_password' => true,
-                'is_active' => true,
-            ]
-        );
-
-        // 3. Contoh Shift (Pagi & Shift Malam melewati tengah malam)
-        Shift::updateOrCreate(
-            ['name' => 'Shift Pagi'],
+                'key' => 'late_tolerance_min',
+                'value' => '15',
+                'description' => 'Toleransi keterlambatan check-in (menit)',
+            ],
             [
-                'start_time' => '07:00:00',
-                'end_time' => '17:00:00',
-                'late_tolerance_min' => 15,
-                'is_active' => true,
-            ]
-        );
-
-        Shift::updateOrCreate(
-            ['name' => 'Shift Malam'],
+                'key' => 'checkout_grace_period_min',
+                'value' => '120',
+                'description' => 'Batas waktu toleransi absen pulang setelah shift berakhir (menit)',
+            ],
             [
-                'start_time' => '22:00:00',
-                'end_time' => '06:00:00',
-                'late_tolerance_min' => 15,
-                'is_active' => true,
-            ]
-        );
-
-        // 4. Satu Lokasi Kantor (Radius 100m)
-        OfficeLocation::updateOrCreate(
-            ['name' => 'Kantor Pusat'],
+                'key' => 'max_login_attempts',
+                'value' => '5',
+                'description' => 'Batas maksimal gagal login sebelum akun dikunci',
+            ],
             [
-                'latitude' => -6.9444025,
-                'longitude' => 107.6633059,
-                'radius_m' => 150,
-                'is_active' => true,
-            ]
-        );
+                'key' => 'login_lockout_min',
+                'value' => '5',
+                'description' => 'Durasi akun terkunci akibat gagal login (menit)',
+            ],
+        ];
 
-        // 5. Pengaturan Awal (Settings)
-        Setting::updateOrCreate(
-            ['key' => 'checkin_open_before_min'],
-            ['value' => '60']
-        );
-
-        Setting::updateOrCreate(
-            ['key' => 'max_accuracy_m'],
-            ['value' => '100']
-        );
+        foreach ($settings as $setting) {
+            Setting::create($setting);
+        }
     }
 }

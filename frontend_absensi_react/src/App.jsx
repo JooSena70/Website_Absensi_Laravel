@@ -4,10 +4,12 @@ import ProtectedRoute from './components/ProtectedRoute';
 import RoleRoute from './components/RoleRoute';
 import LoginPage from './pages/auth/LoginPage';
 import ChangePasswordPage from './pages/auth/ChangePasswordPage';
-import AttendancePage from './pages/employee/AttendancePage';
-import PersonalHistoryPage from './pages/employee/PersonalHistoryPage';
 import ForgotPasswordPage from './pages/auth/ForgotPasswordPage';
 import ResetPasswordPage from './pages/auth/ResetPasswordPage';
+import DashboardPage from './pages/admin/DashboardPage';
+import AppLayout from './components/AppLayout';
+import AttendancePage from './pages/employee/AttendancePage';
+import PersonalHistoryPage from './pages/employee/PersonalHistoryPage';
 import SupervisorDashboardPage from './pages/supervisor/SupervisorDashboardPage';
 import AdminMasterDataPage from './pages/admin/AdminMasterDataPage';
 import AdminUserManagementPage from './pages/admin/AdminUserManagementPage';
@@ -20,14 +22,33 @@ import {
   UnauthorizedPage,
 } from './pages/auth/Placeholders';
 
+// Komponen Pembungkus Halaman Placeholder dengan AppLayout
+const PlaceholderWrapper = ({ title, desc }) => (
+  <AppLayout title={title}>
+    <div className="bg-white rounded-xl shadow-xs border border-slate-200/80 p-8 text-center max-w-lg mx-auto mt-12">
+      <div className="w-16 h-16 bg-blue-50 text-blue-600 rounded-full flex items-center justify-center mx-auto mb-4">
+        <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+        </svg>
+      </div>
+      <h2 className="text-xl font-bold text-slate-800 mb-2">{title}</h2>
+      <p className="text-sm text-slate-500 mb-6">{desc || 'Modul ini siap dikembangkan pada tahapan berikutnya sesuai spesifikasi.'}</p>
+      <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+        Dalam Pengembangan
+      </span>
+    </div>
+  </AppLayout>
+);
+
 // Komponen Pengarah Beranda Berdasarkan Role
 const RoleBasedRedirect = () => {
   const { user, isAuthenticated } = useAuth();
 
   if (!isAuthenticated) return <Navigate to="/login" replace />;
 
-  if (user?.role === 'admin') return <Navigate to="/admin/monitoring" replace />;
-  if (user?.role === 'atasan') return <Navigate to="/supervisor/dashboard" replace />;
+  if (['super_admin', 'admin', 'atasan'].includes(user?.role)) {
+    return <Navigate to="/admin/dashboard" replace />;
+  }
   return <Navigate to="/attendance" replace />;
 };
 
@@ -60,15 +81,20 @@ function App() {
             <Route path="/supervisor/dashboard" element={<SupervisorDashboardPage />} />
           </Route>
 
-          {/* Rute Khusus Admin */}
-          <Route element={<RoleRoute allowedRoles={['admin']} />}>
-            <Route path="/admin/dashboard" element={<Navigate to="/admin/monitoring" replace />} />
+          {/* Rute Admin, Super Admin & Atasan */}
+          <Route element={<RoleRoute allowedRoles={['super_admin', 'admin', 'atasan']} />}>
+            <Route path="/admin/dashboard" element={<DashboardPage />} />
+            <Route path="/admin/karyawan" element={<PlaceholderWrapper title="Manajemen Karyawan" desc="Kelola master data pegawai, NIK 9 digit otomatis, dan kredensial akun." />} />
+            <Route path="/admin/kehadiran" element={<PlaceholderWrapper title="Rekap & Log Kehadiran" desc="Monitoring absensi real-time, verifikasi lokasi GPS & peta, serta koreksi kehadiran." />} />
+            <Route path="/admin/pengajuan" element={<PlaceholderWrapper title="Persetujuan & Pengajuan Izin/Cuti" desc="Verifikasi dan persetujuan pengajuan sakit, cuti tahunan, dan dinas luar." />} />
+            <Route path="/admin/pengumuman" element={<PlaceholderWrapper title="Papan Pengumuman Kedinasan" desc="Kelola maklumat dan pengumuman resmi instansi untuk seluruh pegawai." />} />
             <Route path="/admin/monitoring" element={<AdminMonitoringPage />} />
             <Route path="/admin/master-data" element={<AdminMasterDataPage />} />
             <Route path="/admin/users" element={<AdminUserManagementPage />} />
             <Route path="/admin/schedules" element={<AdminSchedulePage />} />
             <Route path="/admin/calendar" element={<AdminCalendarPage />} />
             <Route path="/admin/reports" element={<AdminReportPage />} />
+            <Route path="/admin/settings" element={<PlaceholderWrapper title="Pengaturan Sistem" desc="Konfigurasi parameter presensi, radius kantor, dan profil instansi." />} />
           </Route>
         </Route>
 

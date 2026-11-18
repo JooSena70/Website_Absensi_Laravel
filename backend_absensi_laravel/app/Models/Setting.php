@@ -2,27 +2,29 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class Setting extends Model
 {
+    use HasFactory;
+
     protected $primaryKey = 'key';
     public $incrementing = false;
     protected $keyType = 'string';
+    public $timestamps = false;
 
     protected $fillable = [
         'key',
         'value',
+        'description',
+        'updated_at',
     ];
 
-    public static function get(string $key, mixed $default = null): mixed
+    protected function casts(): array
     {
-        $setting = static::find($key);
-        return $setting ? $setting->value : $default;
-    }
-
-    public static function set(string $key, mixed $value): void
-    {
-        static::updateOrCreate(['key' => $key], ['value' => (string) $value]);
+        return [
+            'updated_at' => 'datetime',
+        ];
     }
 }

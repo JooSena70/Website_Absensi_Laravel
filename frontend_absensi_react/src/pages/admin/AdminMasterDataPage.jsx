@@ -6,7 +6,6 @@ import LocationTab from '../../components/master-data/LocationTab';
 import ShiftTab from '../../components/master-data/ShiftTab';
 import HolidayTab from '../../components/master-data/HolidayTab';
 import SettingsTab from '../../components/master-data/SettingsTab';
-import './AdminMasterDataPage.css';
 
 export const AdminMasterDataPage = () => {
   const [searchParams, setSearchParams] = useSearchParams();

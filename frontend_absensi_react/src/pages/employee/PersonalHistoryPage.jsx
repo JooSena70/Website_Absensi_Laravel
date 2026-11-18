@@ -13,7 +13,6 @@ import {
   IconChevronRight,
   IconChevronDoubleRight,
 } from '../../components/Icons';
-import './PersonalHistoryPage.css';
 
 export const PersonalHistoryPage = () => {
   const { user: authUser } = useAuth();

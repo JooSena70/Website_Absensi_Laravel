@@ -12,21 +12,25 @@ class OfficeLocation extends Model
 
     protected $fillable = [
         'name',
+        'address',
         'latitude',
         'longitude',
         'radius_m',
         'is_active',
     ];
 
-    protected $casts = [
-        'latitude' => 'float',
-        'longitude' => 'float',
-        'radius_m' => 'integer',
-        'is_active' => 'boolean',
-    ];
-
-    public function attendances(): HasMany
+    protected function casts(): array
     {
-        return $this->hasMany(Attendance::class);
+        return [
+            'latitude' => 'float',
+            'longitude' => 'float',
+            'radius_m' => 'integer',
+            'is_active' => 'boolean',
+        ];
+    }
+
+    public function users(): HasMany
+    {
+        return $this->hasMany(User::class);
     }
 }

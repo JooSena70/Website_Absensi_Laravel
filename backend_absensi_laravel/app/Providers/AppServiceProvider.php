@@ -2,6 +2,10 @@
 
 namespace App\Providers;
 
+use App\Models\Setting;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -19,6 +23,31 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        RateLimiter::for('login', function (Request $request) {
+            $maxAttempts = 5;
+            $decayMinutes = 5;
+
+            try {
+                $maxSetting = Setting::find('max_login_attempts');
+                if ($maxSetting) {
+                    $maxAttempts = (int) $maxSetting->value;
+                }
+                $decaySetting = Setting::find('login_lockout_min');
+                if ($decaySetting) {
+                    $decayMinutes = (int) $decaySetting->value;
+                }
+            } catch (\Throwable $e) {
+                // Gunakan default jika database belum termigrasi
+            }
+
+            $key = ($request->input('employee_id') ?: $request->ip()) . '|' . $request->ip();
+
+            return Limit::perMinutes($decayMinutes, $maxAttempts)->by($key)->response(function () {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Terlalu banyak percobaan login gagal. Akun dikunci sementara. Silakan coba kembali beberapa saat lagi.',
+                ], 429);
+            });
+        });
     }
 }

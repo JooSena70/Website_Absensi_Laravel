@@ -13,7 +13,6 @@ import {
   IconNote,
   IconCheckCircle,
 } from '../../components/Icons';
-import './AttendancePage.css';
 
 export const AttendancePage = () => {
   const { user } = useAuth();

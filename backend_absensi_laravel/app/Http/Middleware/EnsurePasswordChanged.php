@@ -11,8 +11,7 @@ class EnsurePasswordChanged
     public function handle(Request $request, Closure $next): Response
     {
         $user = $request->user();
-        if ($user && $user->must_change_password){
-
+        if ($user && $user->must_change_password) {
             $allowedRoutes = [
                 'api/auth/change-password',
                 'api/auth/me',
@@ -21,6 +20,7 @@ class EnsurePasswordChanged
 
             if (! in_array($request->path(), $allowedRoutes, true)) {
                 return response()->json([
+                    'success' => false,
                     'message' => 'Anda wajib mengganti password sebelum melanjutkan.',
                     'must_change_password' => true,
                 ], 403);

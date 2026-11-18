@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import authApi from '../api/auth';
+import authService from '../api/authService';
 
 const AuthContext = createContext(null);
 
@@ -18,8 +18,9 @@ export const AuthProvider = ({ children }) => {
     }
 
     try {
-      const response = await authApi.getMe();
-      setUser(response.data.user);
+      const response = await authService.getMe();
+      const userData = response.data || response.user || response;
+      setUser(userData);
     } catch (error) {
       console.error('Gagal memuat profil pengguna:', error);
       localStorage.removeItem('token');
@@ -45,20 +46,21 @@ export const AuthProvider = ({ children }) => {
 
   // Aksi Login
   const login = async (employee_id, password) => {
-    const response = await authApi.login({ employee_id, password });
-    const { token: receivedToken, user: receivedUser } = response.data;
+    const response = await authService.login({ employee_id, password });
+    const payload = response.data || response;
+    const { token: receivedToken, user: receivedUser } = payload;
 
     localStorage.setItem('token', receivedToken);
     setToken(receivedToken);
     setUser(receivedUser);
 
-    return response.data;
+    return payload;
   };
 
   // Aksi Logout
   const logout = async () => {
     try {
-      await authApi.logout();
+      await authService.logout();
     } catch (error) {
       console.warn('Gagal memanggil endpoint logout di server:', error);
     } finally {
@@ -91,7 +93,6 @@ export const AuthProvider = ({ children }) => {
   );
 };
 
-// Custom Hook untuk mempermudah pemakaian di komponen
 export const useAuth = () => {
   const context = useContext(AuthContext);
   if (!context) {

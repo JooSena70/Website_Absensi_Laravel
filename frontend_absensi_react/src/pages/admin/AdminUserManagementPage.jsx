@@ -12,7 +12,6 @@ import {
   IconChevronDoubleRight,
   IconClose,
 } from '../../components/Icons';
-import './AdminUserManagementPage.css';
 
 const ITEMS_PER_PAGE = 10;
 
