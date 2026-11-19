@@ -8,12 +8,18 @@ use Illuminate\Support\Str;
 class EmployeeNumberService
 {
     /**
-     * Generate nomor karyawan otomatis dengan lock untuk mencegah nomor ganda.
-     * Format: KodeDivisi(2) + TahunMasuk(4) + NomorUrut(3) -> Contoh: 102026001
+     * Generate Nomor Induk Karyawan (NIK) 9 digit otomatis dengan lock untuk mencegah nomor ganda.
+     * Format PRD 2.0: DD(Kode Divisi 2) + MM(Bulan 2) + YY(Tahun 2) + NNN(Nomor Urut 3) -> Contoh: 010926021
      */
-    public function generate(string $divisionCode, int|string $joinYear): string
+    public function generate(string $divisionCode, int|string $joinYear = null, int|string $joinMonth = null): string
     {
-        $prefix = sprintf('%s%04d', str_pad($divisionCode, 2, '0', STR_PAD_LEFT), (int) $joinYear);
+        $dd = str_pad(substr($divisionCode, 0, 2), 2, '0', STR_PAD_LEFT);
+        $mm = sprintf('%02d', (int) ($joinMonth ?: now()->format('m')));
+        
+        $yearStr = (string) ($joinYear ?: now()->format('Y'));
+        $yy = sprintf('%02d', (int) (strlen($yearStr) >= 2 ? substr($yearStr, -2) : $yearStr));
+
+        $prefix = $dd . $mm . $yy;
 
         // Cari nomor terbesar dengan prefix tersebut dan kunci baris (lockForUpdate)
         $latestUser = User::where('employee_id', 'like', $prefix . '%')

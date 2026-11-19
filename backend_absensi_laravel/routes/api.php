@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\ScheduleController;
 use App\Http\Controllers\Api\AttendanceController;
 use App\Http\Controllers\Api\AttendanceAdminController;
 use App\Http\Controllers\Api\DashboardController;
+use App\Http\Controllers\Api\DashboardUserController;
 use App\Http\Controllers\Api\CalendarController;
 use App\Http\Controllers\Api\ReportController;
 use Illuminate\Support\Facades\Route;
@@ -49,12 +50,14 @@ Route::middleware(['auth:sanctum', 'ensure.password.changed'])->group(function (
     Route::get('/reports/monthly', [ReportController::class, 'monthly']);
     Route::get('/reports/monthly/export', [ReportController::class, 'export']);
 
-// Master Data (Khusus Admin)
-Route::middleware('role:admin')->group(function () {
+// Master Data (Khusus Admin & Super Admin)
+Route::middleware('role:admin,super_admin')->group(function () {
     Route::apiResource('divisions', DivisionController::class);
     Route::apiResource('locations', LocationController::class);
     Route::apiResource('shifts', ShiftController::class);
     Route::apiResource('holidays', HolidayController::class);
+    Route::get('/dashboard-users/leaders', [DashboardUserController::class, 'leaders']);
+    Route::apiResource('dashboard-users', DashboardUserController::class)->parameters(['dashboard-users' => 'user']);
     Route::get('/settings', [SettingController::class, 'index']);
     Route::put('/settings', [SettingController::class, 'update']);
 

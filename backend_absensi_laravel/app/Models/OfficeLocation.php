@@ -33,4 +33,9 @@ class OfficeLocation extends Model
     {
         return $this->hasMany(User::class);
     }
+
+    public function attendances(): HasMany
+    {
+        return $this->hasMany(Attendance::class, 'office_location_id');
+    }
 }

@@ -15,6 +15,7 @@ class LocationRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'max:100'],
+            'address' => ['required', 'string', 'max:255'],
             'latitude' => ['required', 'numeric', 'between:-90,90'],
             'longitude' => ['required', 'numeric', 'between:-180,180'],
             'radius_m' => ['required', 'integer', 'min:10', 'max:10000'],
@@ -26,6 +27,7 @@ class LocationRequest extends FormRequest
     {
         return [
             'name.required' => 'Nama lokasi wajib diisi.',
+            'address.required' => 'Alamat kantor wajib diisi.',
             'latitude.required' => 'Latitude wajib diisi.',
             'latitude.between' => 'Latitude harus bernilai antara -90 sampai 90.',
             'longitude.required' => 'Longitude wajib diisi.',
