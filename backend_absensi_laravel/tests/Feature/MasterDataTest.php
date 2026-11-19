@@ -89,6 +89,25 @@ class MasterDataTest extends TestCase
         ]);
     }
 
+    public function test_can_update_division_without_code_and_code_is_immutable(): void
+    {
+        $response = $this->actingAs($this->superAdmin)
+            ->putJson("/api/divisions/{$this->division->id}", [
+                'name' => 'Teknologi Informasi & Komunikasi',
+                'is_active' => true,
+            ]);
+
+        $response->assertStatus(200)
+            ->assertJsonPath('data.name', 'Teknologi Informasi & Komunikasi')
+            ->assertJsonPath('data.code', '01');
+
+        $this->assertDatabaseHas('divisions', [
+            'id' => $this->division->id,
+            'name' => 'Teknologi Informasi & Komunikasi',
+            'code' => '01',
+        ]);
+    }
+
     public function test_cannot_delete_division_if_has_users(): void
     {
         // $this->division contains $this->superAdmin and $this->admin

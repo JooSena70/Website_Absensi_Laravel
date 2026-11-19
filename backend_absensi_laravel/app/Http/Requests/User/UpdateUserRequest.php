@@ -20,19 +20,23 @@ class UpdateUserRequest extends FormRequest
 
         return [
             'name' => ['required', 'string', 'max:150'],
-            'division_id' => ['required', 'exists:divisions,id'],
-            'role' => ['required', 'in:admin,atasan,karyawan'],
-            'supervisor_id' => [
-                'nullable',
-                'exists:users,id',
-                'different:' . $userId, // User tidak boleh menjadi atasan bagi dirinya sendiri
-            ],
             'email' => [
-                'nullable',
+                'required',
                 'email',
                 'max:255',
                 Rule::unique('users', 'email')->ignore($userId),
             ],
+            'phone' => ['nullable', 'string', 'max:30'],
+            'division_id' => ['required', 'exists:divisions,id'],
+            'office_location_id' => ['nullable', 'exists:office_locations,id'],
+            'supervisor_id' => [
+                'nullable',
+                'exists:users,id',
+                'different:' . $userId,
+            ],
+            'role' => ['nullable', 'in:super_admin,admin,atasan,karyawan'],
+            'employment_status' => ['nullable', 'in:tetap,kontrak'],
+            'join_date' => ['nullable', 'date'],
         ];
     }
 
@@ -40,14 +44,13 @@ class UpdateUserRequest extends FormRequest
     {
         return [
             'name.required' => 'Nama lengkap wajib diisi.',
-            'division_id.required' => 'Divisi wajib dipilih.',
-            'division_id.exists' => 'Divisi yang dipilih tidak valid.',
-            'role.required' => 'Role wajib dipilih.',
-            'role.in' => 'Role harus salah satu dari: admin, atasan, atau karyawan.',
-            'supervisor_id.different' => 'User tidak dapat menjadi atasan bagi dirinya sendiri.',
-            'supervisor_id.exists' => 'Atasan yang dipilih tidak ditemukan.',
+            'email.required' => 'Email wajib diisi.',
             'email.email' => 'Format email tidak valid.',
             'email.unique' => 'Email ini sudah terdaftar.',
+            'division_id.required' => 'Divisi wajib dipilih.',
+            'division_id.exists' => 'Divisi yang dipilih tidak valid.',
+            'supervisor_id.different' => 'User tidak dapat menjadi atasan bagi dirinya sendiri.',
+            'supervisor_id.exists' => 'Atasan yang dipilih tidak ditemukan.',
         ];
     }
 }

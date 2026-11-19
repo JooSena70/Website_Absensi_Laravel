@@ -12,6 +12,7 @@ import AttendancePage from './pages/employee/AttendancePage';
 import PersonalHistoryPage from './pages/employee/PersonalHistoryPage';
 import SupervisorDashboardPage from './pages/supervisor/SupervisorDashboardPage';
 import AdminMasterDataPage from './pages/admin/AdminMasterDataPage';
+import EmployeePage from './pages/admin/EmployeePage';
 import AdminUserManagementPage from './pages/admin/AdminUserManagementPage';
 import AdminSchedulePage from './pages/admin/AdminSchedulePage';
 import AdminMonitoringPage from './pages/admin/AdminMonitoringPage';
@@ -84,7 +85,7 @@ function App() {
           {/* Rute Admin, Super Admin & Atasan */}
           <Route element={<RoleRoute allowedRoles={['super_admin', 'admin', 'atasan']} />}>
             <Route path="/admin/dashboard" element={<DashboardPage />} />
-            <Route path="/admin/karyawan" element={<PlaceholderWrapper title="Manajemen Karyawan" desc="Kelola master data pegawai, NIK 9 digit otomatis, dan kredensial akun." />} />
+            <Route path="/admin/karyawan" element={<EmployeePage />} />
             <Route path="/admin/kehadiran" element={<PlaceholderWrapper title="Rekap & Log Kehadiran" desc="Monitoring absensi real-time, verifikasi lokasi GPS & peta, serta koreksi kehadiran." />} />
             <Route path="/admin/pengajuan" element={<PlaceholderWrapper title="Persetujuan & Pengajuan Izin/Cuti" desc="Verifikasi dan persetujuan pengajuan sakit, cuti tahunan, dan dinas luar." />} />
             <Route path="/admin/pengumuman" element={<PlaceholderWrapper title="Papan Pengumuman Kedinasan" desc="Kelola maklumat dan pengumuman resmi instansi untuk seluruh pegawai." />} />

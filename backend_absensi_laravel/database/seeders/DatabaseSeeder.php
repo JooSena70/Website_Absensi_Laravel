@@ -47,31 +47,31 @@ class DatabaseSeeder extends Seeder
         // 3. Master Shift per Divisi
         Shift::create([
             'division_id' => $divisiTU->id,
-            'name' => 'Shift Reguler TU',
+            'name' => 'Shift Pagi',
             'start_time' => '08:00:00',
-            'end_time' => '17:00:00',
+            'end_time' => '16:00:00',
             'late_tolerance_min' => 15,
-            'work_days' => '1,2,3,4,5',
+            'work_days' => 'Senin - Jumat',
             'is_active' => true,
         ]);
 
         Shift::create([
             'division_id' => $divisiYanwas->id,
-            'name' => 'Shift Reguler Yanwas',
+            'name' => 'Shift Pagi',
             'start_time' => '08:00:00',
-            'end_time' => '17:00:00',
+            'end_time' => '16:00:00',
             'late_tolerance_min' => 15,
-            'work_days' => '1,2,3,4,5',
+            'work_days' => 'Senin - Jumat',
             'is_active' => true,
         ]);
 
         Shift::create([
             'division_id' => $divisiTeknis->id,
-            'name' => 'Shift Operasional Teknis',
-            'start_time' => '07:30:00',
-            'end_time' => '16:30:00',
+            'name' => 'Shift Siang',
+            'start_time' => '13:00:00',
+            'end_time' => '21:00:00',
             'late_tolerance_min' => 15,
-            'work_days' => '1,2,3,4,5',
+            'work_days' => 'Senin - Jumat',
             'is_active' => true,
         ]);
 
