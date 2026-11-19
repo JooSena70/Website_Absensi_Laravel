@@ -115,7 +115,10 @@ class DivisionController extends Controller
      */
     public function update(DivisionRequest $request, Division $division): JsonResponse
     {
-        $division->update($request->validated());
+        $data = $request->validated();
+        unset($data['code']); // Kode divisi permanen karena digunakan untuk pembentukan NIK
+
+        $division->update($data);
 
         return response()->json([
             'message' => 'Divisi berhasil diperbarui.',

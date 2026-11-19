@@ -61,11 +61,15 @@ Route::middleware('role:admin,super_admin')->group(function () {
     Route::get('/settings', [SettingController::class, 'index']);
     Route::put('/settings', [SettingController::class, 'update']);
 
-    // Manajemen User (Admin)
+    // Manajemen User & Karyawan
+    Route::get('/users/export', [UserController::class, 'export']);
+    Route::post('/users/import', [UserController::class, 'import']);
+    Route::get('/users/generate-nik', [UserController::class, 'generateNik']);
     Route::get('/users', [UserController::class, 'index']);
     Route::post('/users', [UserController::class, 'store']);
     Route::get('/users/{user}', [UserController::class, 'show']);
     Route::put('/users/{user}', [UserController::class, 'update']);
+    Route::delete('/users/{user}', [UserController::class, 'destroy']);
     Route::patch('/users/{user}/active', [UserController::class, 'toggleActive']);
     Route::post('/users/{user}/reset-password', [UserController::class, 'resetPassword']);
         

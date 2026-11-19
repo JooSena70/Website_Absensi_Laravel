@@ -16,14 +16,12 @@ class DivisionRequest extends FormRequest
     {
         $division = $this->route('division');
         $divisionId = $division instanceof \App\Models\Division ? $division->id : $division;
+        $isUpdate = $this->isMethod('PUT') || $this->isMethod('PATCH');
 
         return [
-            'code' => [
-                'required',
-                'string',
-                'size:2',
-                Rule::unique('divisions', 'code')->ignore($divisionId),
-            ],
+            'code' => $isUpdate
+                ? ['sometimes', 'string', 'size:2', Rule::unique('divisions', 'code')->ignore($divisionId)]
+                : ['required', 'string', 'size:2', 'unique:divisions,code'],
             'name' => ['required', 'string', 'max:100'],
             'leader_id' => ['nullable', 'exists:users,id'],
             'is_active' => ['sometimes', 'boolean'],

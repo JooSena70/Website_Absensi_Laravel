@@ -35,6 +35,8 @@ class SupervisorScopeTest extends TestCase
             'role' => 'atasan',
             'division_id' => $division->id,
             'join_year' => 2026,
+            'join_date' => '2026-01-01',
+            'employment_status' => 'tetap',
             'must_change_password' => false,
             'is_active' => true,
         ]);
@@ -47,6 +49,8 @@ class SupervisorScopeTest extends TestCase
             'role' => 'atasan',
             'division_id' => $division->id,
             'join_year' => 2026,
+            'join_date' => '2026-01-01',
+            'employment_status' => 'tetap',
             'must_change_password' => false,
             'is_active' => true,
         ]);
@@ -60,6 +64,8 @@ class SupervisorScopeTest extends TestCase
             'supervisor_id' => $this->supervisorA->id,
             'division_id' => $division->id,
             'join_year' => 2026,
+            'join_date' => '2026-01-01',
+            'employment_status' => 'tetap',
             'must_change_password' => false,
             'is_active' => true,
         ]);
@@ -73,15 +79,19 @@ class SupervisorScopeTest extends TestCase
             'supervisor_id' => $this->supervisorB->id,
             'division_id' => $division->id,
             'join_year' => 2026,
+            'join_date' => '2026-01-01',
+            'employment_status' => 'tetap',
             'must_change_password' => false,
             'is_active' => true,
         ]);
 
         $this->shift = Shift::create([
+            'division_id' => $division->id,
             'name' => 'Shift Pagi',
             'start_time' => '08:00:00',
             'end_time' => '17:00:00',
-            'late_tolerance_min' => 15,
+            'late_tolerance_minutes' => 15,
+            'work_days' => 'Senin - Jumat',
             'is_active' => true,
         ]);
     }

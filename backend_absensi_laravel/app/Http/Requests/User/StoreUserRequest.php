@@ -11,15 +11,28 @@ class StoreUserRequest extends FormRequest
         return true;
     }
 
+    protected function prepareForValidation(): void
+    {
+        // Jika join_date ada dan join_year belum ada, ekstrak tahun
+        if ($this->has('join_date') && !$this->has('join_year')) {
+            $year = date('Y', strtotime($this->join_date));
+            $this->merge(['join_year' => (int) $year]);
+        }
+    }
+
     public function rules(): array
     {
         return [
             'name' => ['required', 'string', 'max:150'],
+            'email' => ['required', 'email', 'max:255', 'unique:users,email'],
+            'phone' => ['nullable', 'string', 'max:30'],
             'division_id' => ['required', 'exists:divisions,id'],
-            'join_year' => ['required', 'integer', 'min:2000', 'max:' . (date('Y') + 1)],
-            'role' => ['required', 'in:admin,atasan,karyawan'],
+            'office_location_id' => ['nullable', 'exists:office_locations,id'],
             'supervisor_id' => ['nullable', 'exists:users,id'],
-            'email' => ['nullable', 'email', 'max:255', 'unique:users,email'],
+            'role' => ['nullable', 'in:super_admin,admin,atasan,karyawan'],
+            'employment_status' => ['nullable', 'in:tetap,kontrak'],
+            'join_date' => ['required', 'date'],
+            'join_year' => ['nullable', 'integer'],
         ];
     }
 
@@ -27,15 +40,13 @@ class StoreUserRequest extends FormRequest
     {
         return [
             'name.required' => 'Nama lengkap wajib diisi.',
-            'division_id.required' => 'Divisi wajib dipilih.',
-            'division_id.exists' => 'Divisi yang dipilih tidak valid.',
-            'join_year.required' => 'Tahun masuk wajib diisi.',
-            'join_year.min' => 'Tahun masuk minimal adalah tahun 2000.',
-            'role.required' => 'Role wajib dipilih.',
-            'role.in' => 'Role harus salah satu dari: admin, atasan, atau karyawan.',
-            'supervisor_id.exists' => 'Atasan yang dipilih tidak ditemukan.',
+            'email.required' => 'Email wajib diisi.',
             'email.email' => 'Format email tidak valid.',
             'email.unique' => 'Email ini sudah terdaftar.',
+            'division_id.required' => 'Divisi wajib dipilih.',
+            'division_id.exists' => 'Divisi yang dipilih tidak valid.',
+            'join_date.required' => 'Tanggal bergabung wajib diisi.',
+            'join_date.date' => 'Format tanggal bergabung tidak valid.',
         ];
     }
 }

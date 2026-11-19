@@ -17,6 +17,29 @@ export const formatTruncatedAddress = (addr, max = 30) => {
   return str.length > max ? `${str.slice(0, max)}...` : str;
 };
 
+// Helper pemformat hari kerja (mengubah 1,2,3,4,5 menjadi Senin - Jumat)
+export const formatWorkDays = (workDays) => {
+  if (!workDays) return 'Senin - Jumat';
+  if (/[a-zA-Z]/.test(workDays)) {
+    return workDays;
+  }
+  const dayNames = {
+    '1': 'Senin',
+    '2': 'Selasa',
+    '3': 'Rabu',
+    '4': 'Kamis',
+    '5': 'Jumat',
+    '6': 'Sabtu',
+    '7': 'Minggu',
+  };
+  const parts = String(workDays).split(/[,-]/).map((s) => s.trim()).filter(Boolean);
+  if (parts.length === 0) return 'Senin - Jumat';
+  if (parts.length === 1) return dayNames[parts[0]] || parts[0];
+  const first = dayNames[parts[0]] || parts[0];
+  const last = dayNames[parts[parts.length - 1]] || parts[parts.length - 1];
+  return `${first} - ${last}`;
+};
+
 export const MasterDataPage = () => {
   const { user: currentUser } = useAuth();
   const [activeTab, setActiveTab] = useState('divisions'); // divisions, locations, shifts, holidays, dashboardUsers
@@ -145,9 +168,8 @@ export const MasterDataPage = () => {
       });
       setModalType('location');
     } else if (activeTab === 'shifts') {
-      // Split work days jika ada
-      const workDays = item.work_days || 'Senin - Jumat';
-      const parts = workDays.split('-').map((s) => s.trim());
+      const formattedDays = formatWorkDays(item.work_days || 'Senin - Jumat');
+      const parts = formattedDays.split('-').map((s) => s.trim());
       setFormData({
         division_id: item.division_id,
         division_name: item.division?.name || 'Divisi',
@@ -604,7 +626,7 @@ export const MasterDataPage = () => {
                             {shift.end_time?.slice(0, 5)} WIB
                           </td>
                           <td className="py-3 px-4 text-slate-700">
-                            {shift.work_days || 'Senin - Jumat'}
+                            {formatWorkDays(shift.work_days)}
                           </td>
                           <td className="py-3 px-4">
                             <span className="inline-flex px-2 py-0.5 rounded text-[11px] font-semibold bg-sky-50 text-sky-700 border border-sky-200">
