@@ -14,10 +14,12 @@ class ShiftRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'division_id' => ['sometimes', 'exists:divisions,id'],
             'name' => ['required', 'string', 'max:100'],
             'start_time' => ['required', 'date_format:H:i:s,H:i'],
             'end_time' => ['required', 'date_format:H:i:s,H:i'],
             'late_tolerance_min' => ['sometimes', 'integer', 'min:0'],
+            'work_days' => ['sometimes', 'string', 'max:100'],
             'is_active' => ['sometimes', 'boolean'],
         ];
     }

@@ -14,7 +14,8 @@ class DivisionRequest extends FormRequest
 
     public function rules(): array
     {
-        $divisionId = $this->route('division');
+        $division = $this->route('division');
+        $divisionId = $division instanceof \App\Models\Division ? $division->id : $division;
 
         return [
             'code' => [
@@ -24,6 +25,7 @@ class DivisionRequest extends FormRequest
                 Rule::unique('divisions', 'code')->ignore($divisionId),
             ],
             'name' => ['required', 'string', 'max:100'],
+            'leader_id' => ['nullable', 'exists:users,id'],
             'is_active' => ['sometimes', 'boolean'],
         ];
     }

@@ -1,0 +1,234 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Division;
+use App\Models\Holiday;
+use App\Models\OfficeLocation;
+use App\Models\Shift;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
+use Tests\TestCase;
+
+class MasterDataTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected User $superAdmin;
+    protected User $admin;
+    protected Division $division;
+    protected OfficeLocation $location;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->division = Division::create([
+            'code' => '01',
+            'name' => 'Teknologi Informasi',
+            'is_active' => true,
+        ]);
+
+        $this->location = OfficeLocation::create([
+            'name' => 'Kantor Pusat',
+            'address' => 'Jl. Sumbawa No. 22 Bandung',
+            'latitude' => -6.910372,
+            'longitude' => 107.615727,
+            'radius_m' => 150,
+            'is_active' => true,
+        ]);
+
+        $this->superAdmin = User::create([
+            'employee_id' => '010126001',
+            'name' => 'Super Administrator',
+            'email' => 'superadmin@example.com',
+            'password' => Hash::make('password123'),
+            'role' => 'super_admin',
+            'division_id' => $this->division->id,
+            'join_date' => '2026-01-01',
+            'employment_status' => 'tetap',
+            'is_active' => true,
+            'must_change_password' => false,
+        ]);
+
+        $this->admin = User::create([
+            'employee_id' => '010126002',
+            'name' => 'Admin HRD',
+            'email' => 'admin@example.com',
+            'password' => Hash::make('password123'),
+            'role' => 'admin',
+            'division_id' => $this->division->id,
+            'join_date' => '2026-01-01',
+            'employment_status' => 'tetap',
+            'is_active' => true,
+            'must_change_password' => false,
+        ]);
+    }
+
+    public function test_super_admin_can_list_and_create_division_with_auto_shift(): void
+    {
+        $response = $this->actingAs($this->superAdmin)
+            ->postJson('/api/divisions', [
+                'code' => '02',
+                'name' => 'Keuangan & Akuntansi',
+                'is_active' => true,
+            ]);
+
+        $response->assertStatus(201)
+            ->assertJsonPath('data.code', '02')
+            ->assertJsonPath('data.name', 'Keuangan & Akuntansi');
+
+        $this->assertDatabaseHas('divisions', ['code' => '02']);
+        
+        // Assert shift otomatis dibuat untuk divisi baru
+        $newDiv = Division::where('code', '02')->first();
+        $this->assertDatabaseHas('shifts', [
+            'division_id' => $newDiv->id,
+            'name' => 'Shift Pagi',
+        ]);
+    }
+
+    public function test_cannot_delete_division_if_has_users(): void
+    {
+        // $this->division contains $this->superAdmin and $this->admin
+        $response = $this->actingAs($this->superAdmin)
+            ->deleteJson("/api/divisions/{$this->division->id}");
+
+        $response->assertStatus(422)
+            ->assertJsonPath('message', 'Divisi tidak dapat dihapus karena masih memiliki user. Silakan nonaktifkan divisi.');
+    }
+
+    public function test_can_create_and_update_location(): void
+    {
+        $response = $this->actingAs($this->admin)
+            ->postJson('/api/locations', [
+                'name' => 'Kantor Cabang Cimahi',
+                'address' => 'Jl. Jend. Sudirman No. 10 Cimahi',
+                'latitude' => -6.872,
+                'longitude' => 107.543,
+                'radius_m' => 100,
+                'is_active' => true,
+            ]);
+
+        $response->assertStatus(201)
+            ->assertJsonPath('data.name', 'Kantor Cabang Cimahi');
+
+        $locId = $response->json('data.id');
+
+        $updateResponse = $this->actingAs($this->admin)
+            ->putJson("/api/locations/{$locId}", [
+                'name' => 'Kantor Cabang Cimahi Baru',
+                'address' => 'Jl. Jend. Sudirman No. 15 Cimahi',
+                'latitude' => -6.872,
+                'longitude' => 107.543,
+                'radius_m' => 120,
+                'is_active' => true,
+            ]);
+
+        $updateResponse->assertStatus(200)
+            ->assertJsonPath('data.name', 'Kantor Cabang Cimahi Baru')
+            ->assertJsonPath('data.radius_m', 120);
+    }
+
+    public function test_can_update_shift(): void
+    {
+        $shift = Shift::create([
+            'division_id' => $this->division->id,
+            'name' => 'Shift Pagi IT',
+            'start_time' => '08:00',
+            'end_time' => '16:00',
+            'late_tolerance_minutes' => 15,
+            'work_days' => 'Senin - Jumat',
+        ]);
+
+        $response = $this->actingAs($this->admin)
+            ->putJson("/api/shifts/{$shift->id}", [
+                'division_id' => $this->division->id,
+                'name' => 'Shift Siang IT',
+                'start_time' => '13:00',
+                'end_time' => '21:00',
+                'late_tolerance_minutes' => 10,
+                'work_days' => 'Senin - Jumat',
+            ]);
+
+        $response->assertStatus(200)
+            ->assertJsonPath('data.name', 'Shift Siang IT')
+            ->assertJsonPath('data.start_time', '13:00');
+    }
+
+    public function test_holiday_crud(): void
+    {
+        $createResponse = $this->actingAs($this->admin)
+            ->postJson('/api/holidays', [
+                'date' => '2026-12-25',
+                'description' => 'Hari Raya Natal',
+            ]);
+
+        $createResponse->assertStatus(201)
+            ->assertJsonPath('data.name', 'Hari Raya Natal');
+
+        $holidayId = $createResponse->json('data.id');
+
+        $listResponse = $this->actingAs($this->admin)->getJson('/api/holidays');
+        $listResponse->assertStatus(200)
+            ->assertJsonFragment(['name' => 'Hari Raya Natal']);
+
+        $deleteResponse = $this->actingAs($this->admin)->deleteJson("/api/holidays/{$holidayId}");
+        $deleteResponse->assertStatus(200);
+
+        $this->assertDatabaseMissing('holidays', ['id' => $holidayId]);
+    }
+
+    public function test_dashboard_user_creation_and_role_restrictions(): void
+    {
+        // 1. Super Admin can create Admin
+        $response = $this->actingAs($this->superAdmin)
+            ->postJson('/api/dashboard-users', [
+                'name' => 'Elisabet Agustina',
+                'email' => 'elisabet@example.com',
+                'role' => 'admin',
+                'division_id' => $this->division->id,
+                'is_active' => true,
+            ]);
+
+        $response->assertStatus(201)
+            ->assertJsonStructure(['data' => ['id', 'employee_id', 'name'], 'initial_password']);
+        
+        $newAdminId = $response->json('data.id');
+        $this->assertEquals(9, strlen($response->json('data.employee_id')));
+
+        // 2. Admin CANNOT create Super Admin (HTTP 403)
+        $forbiddenResponse = $this->actingAs($this->admin)
+            ->postJson('/api/dashboard-users', [
+                'name' => 'Illicit Super Admin',
+                'email' => 'illicit@example.com',
+                'role' => 'super_admin',
+                'division_id' => $this->division->id,
+            ]);
+
+        $forbiddenResponse->assertStatus(403);
+
+        // 3. Admin CANNOT edit Super Admin
+        $editSuperAdminForbidden = $this->actingAs($this->admin)
+            ->putJson("/api/dashboard-users/{$this->superAdmin->id}", [
+                'name' => 'Hacked Name',
+                'email' => 'hacked@example.com',
+                'role' => 'super_admin',
+            ]);
+
+        $editSuperAdminForbidden->assertStatus(403);
+
+        // 4. User cannot delete self (HTTP 422)
+        $selfDeleteResponse = $this->actingAs($this->admin)
+            ->deleteJson("/api/dashboard-users/{$this->admin->id}");
+
+        $selfDeleteResponse->assertStatus(422);
+
+        // 5. Super Admin can delete other dashboard users
+        $deleteResponse = $this->actingAs($this->superAdmin)
+            ->deleteJson("/api/dashboard-users/{$newAdminId}");
+
+        $deleteResponse->assertStatus(200);
+    }
+}
