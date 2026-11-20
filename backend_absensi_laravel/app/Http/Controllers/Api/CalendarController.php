@@ -34,8 +34,8 @@ class CalendarController extends Controller
     {
         $auth = $request->user();
 
-        $isAdmin = $auth->role === 'admin';
-        $isSupervisor = $user->supervisor_id === $auth->id;
+        $isAdmin = in_array($auth->role, ['admin', 'super_admin']);
+        $isSupervisor = $auth->role === 'atasan' && ($user->supervisor_id === $auth->id || $user->division_id === $auth->division_id);
         $isSelf = $auth->id === $user->id;
 
         if (!$isAdmin && !$isSupervisor && !$isSelf) {
@@ -147,13 +147,9 @@ class CalendarController extends Controller
         $startDate = $carbonMonth->copy()->startOfMonth();
         $endDate = $carbonMonth->copy()->endOfMonth();
 
-        $schedules = Schedule::with('shift')
-            ->where('user_id', $user->id)
-            ->whereBetween('date', [$startDate->toDateString(), $endDate->toDateString()])
-            ->get()
-            ->keyBy(fn($s) => $s->date->toDateString());
+        $defaultShift = $user->division?->shifts()->first();
 
-        $attendances = Attendance::with(['officeLocation', 'schedule.shift', 'corrections.admin:id,name'])
+        $attendances = Attendance::with(['shift', 'corrections.correctedByUser:id,name'])
             ->where('user_id', $user->id)
             ->whereBetween('date', [$startDate->toDateString(), $endDate->toDateString()])
             ->get()
@@ -165,33 +161,44 @@ class CalendarController extends Controller
 
         $period = CarbonPeriod::create($startDate, $endDate);
         $days = [];
+        $today = Carbon::now('Asia/Jakarta')->startOfDay();
+        $joinDate = $user->join_date ? Carbon::parse($user->join_date)->startOfDay() : null;
+        $defaultShift = $user->division?->shifts()->first();
 
         foreach ($period as $date) {
-            $dateStr = $date->toDateString();
+            $dateCarbon = Carbon::parse($date)->startOfDay();
+            $dateStr = $dateCarbon->toDateString();
             $holiday = $holidays->get($dateStr);
-            $schedule = $schedules->get($dateStr);
             $attendance = $attendances->get($dateStr);
 
-            // Logika Status Tampilan (PRD 5.8)
+            $isBeforeJoin = $joinDate && $dateCarbon->lt($joinDate);
+            $isWeekend = $dateCarbon->isWeekend();
+            $isFuture = $dateCarbon->gt($today);
+
+            // Logika Status Tampilan Akurat
             if ($attendance) {
-                $status = $attendance->status;
+                $status = $attendance->status; // hadir, telat, alpha, sakit, cuti, dinas
             } elseif ($holiday) {
                 $status = 'libur';
-            } elseif (!$schedule) {
-                $status = 'tidak ada jadwal';
+            } elseif ($isWeekend) {
+                $status = 'libur';
+            } elseif ($isBeforeJoin) {
+                $status = 'belum_bergabung';
+            } elseif ($isFuture) {
+                $status = 'belum_berjalan';
             } else {
-                $status = 'belum absen';
+                // Hari kerja di masa lalu/hari ini tanpa record kehadiran
+                $status = $dateCarbon->eq($today) ? 'belum_absen' : 'alpha';
             }
+
+            $currentShift = $attendance?->shift ?? $defaultShift;
 
             $days[] = [
                 'date' => $dateStr,
                 'status' => $status,
                 'is_holiday' => (bool) $holiday,
                 'holiday_name' => $holiday?->name,
-                'schedule' => $schedule ? [
-                    'id' => $schedule->id,
-                    'shift' => $schedule->shift,
-                ] : null,
+                'shift_name' => $currentShift?->name ?? 'Shift Pagi',
                 'attendance' => $attendance,
             ];
         }

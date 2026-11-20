@@ -13,6 +13,7 @@ import PersonalHistoryPage from './pages/employee/PersonalHistoryPage';
 import SupervisorDashboardPage from './pages/supervisor/SupervisorDashboardPage';
 import AdminMasterDataPage from './pages/admin/AdminMasterDataPage';
 import EmployeePage from './pages/admin/EmployeePage';
+import AdminAttendancePage from './pages/admin/AttendancePage';
 import LeaveRequestPage from './pages/admin/LeaveRequestPage';
 import AdminUserManagementPage from './pages/admin/AdminUserManagementPage';
 import AdminSchedulePage from './pages/admin/AdminSchedulePage';
@@ -87,7 +88,7 @@ function App() {
           <Route element={<RoleRoute allowedRoles={['super_admin', 'admin', 'atasan']} />}>
             <Route path="/admin/dashboard" element={<DashboardPage />} />
             <Route path="/admin/karyawan" element={<EmployeePage />} />
-            <Route path="/admin/kehadiran" element={<PlaceholderWrapper title="Rekap & Log Kehadiran" desc="Monitoring absensi real-time, verifikasi lokasi GPS & peta, serta koreksi kehadiran." />} />
+            <Route path="/admin/kehadiran" element={<AdminAttendancePage />} />
             <Route path="/admin/pengajuan" element={<LeaveRequestPage />} />
             <Route path="/admin/pengumuman" element={<PlaceholderWrapper title="Papan Pengumuman Kedinasan" desc="Kelola maklumat dan pengumuman resmi instansi untuk seluruh pegawai." />} />
             <Route path="/admin/monitoring" element={<AdminMonitoringPage />} />

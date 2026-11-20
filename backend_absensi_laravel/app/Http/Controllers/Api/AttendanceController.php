@@ -24,60 +24,101 @@ class AttendanceController extends Controller
 
         /**
      * Daftar absensi dengan filter dan scoping role (GET /api/attendances).
-     * Admin: seluruh karyawan. Atasan: bawahan langsung (PRD 5.14).
+     * Admin/Super Admin: seluruh karyawan. Atasan: bawahan/divisi langsung (PRD 5.14).
      */
     public function index(Request $request): JsonResponse
     {
         $user = $request->user();
 
-        if (!in_array($user->role, ['admin', 'atasan'])) {
+        if (!in_array($user->role, ['super_admin', 'admin', 'atasan'])) {
             abort(403, 'Akses ditolak. Hanya Admin dan Atasan yang dapat melihat daftar absensi tim.');
         }
 
-        $query = Attendance::with([
-            'user:id,employee_id,name,division_id,role',
-            'user.division:id,code,name',
-            'schedule.shift',
-            'officeLocation:id,name,latitude,longitude,radius_m',
-        ]);
+        $baseQuery = Attendance::query();
 
-        // Scoping Atasan: hanya melihat bawahan langsung
+        // Scoping Atasan: melihat bawahan langsung atau divisi sendiri
         if ($user->role === 'atasan') {
-            $subordinateIds = User::where('supervisor_id', $user->id)->pluck('id');
-            $query->whereIn('user_id', $subordinateIds);
+            $baseQuery->where(function ($q) use ($user) {
+                $q->whereHas('user', function ($qu) use ($user) {
+                    $qu->where('supervisor_id', $user->id)
+                       ->orWhere('division_id', $user->division_id);
+                });
+            });
         }
 
         // Filter tanggal (YYYY-MM-DD)
         if ($request->filled('date')) {
-            $query->whereDate('date', $request->date);
+            $baseQuery->whereDate('date', $request->date);
         }
 
         // Filter divisi
-        if ($request->filled('division_id')) {
-            $query->whereHas('user', function ($q) use ($request) {
+        if ($request->filled('division_id') && in_array($user->role, ['super_admin', 'admin'])) {
+            $baseQuery->whereHas('user', function ($q) use ($request) {
                 $q->where('division_id', $request->division_id);
             });
-        }
-
-        // Filter status kehadiran
-        if ($request->filled('status')) {
-            $query->where('status', $request->status);
         }
 
         // Search nama atau nomor karyawan
         if ($request->filled('search')) {
             $search = $request->search;
-            $query->whereHas('user', function ($q) use ($search) {
+            $baseQuery->whereHas('user', function ($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
                   ->orWhere('employee_id', 'like', "%{$search}%");
             });
         }
 
+        // Summary counts untuk filter pills di atas tabel
+        $summary = [
+            'semua' => (clone $baseQuery)->count(),
+            'tepat_waktu' => (clone $baseQuery)->where('status', 'hadir')->count(),
+            'terlambat' => (clone $baseQuery)->where('status', 'telat')->count(),
+            'belum_absen_pulang' => (clone $baseQuery)->where('checkout_status', 'belum')->count(),
+            'presensi_manual' => (clone $baseQuery)->where('is_manual', true)->count(),
+            'sakit' => (clone $baseQuery)->where('status', 'sakit')->count(),
+            'cuti' => (clone $baseQuery)->where('status', 'cuti')->count(),
+            'dinas' => (clone $baseQuery)->where('status', 'dinas')->count(),
+            'alpha' => (clone $baseQuery)->where('status', 'alpha')->count(),
+        ];
+
+        // Filter status kehadiran
+        $query = (clone $baseQuery)->with([
+            'user:id,employee_id,name,division_id,role,office_location_id',
+            'user.division:id,code,name',
+            'user.officeLocation:id,name,latitude,longitude,radius_m',
+            'shift',
+            'corrections.correctedByUser:id,employee_id,name',
+        ]);
+
+        if ($request->filled('status')) {
+            $st = $request->status;
+            if ($st === 'tepat_waktu') {
+                $query->where('status', 'hadir');
+            } elseif ($st === 'terlambat') {
+                $query->where('status', 'telat');
+            } elseif ($st === 'belum_absen_pulang') {
+                $query->where('checkout_status', 'belum');
+            } elseif ($st === 'presensi_manual') {
+                $query->where('is_manual', true);
+            } elseif (in_array($st, ['hadir', 'telat', 'alpha', 'sakit', 'cuti', 'dinas'])) {
+                $query->where('status', $st);
+            }
+        }
+
         $attendances = $query->orderByDesc('date')
             ->orderByDesc('checked_in_at')
-            ->paginate($request->input('per_page', 20));
+            ->paginate($request->input('per_page', 10));
 
-        return response()->json($attendances);
+        return response()->json([
+            'status' => 'success',
+            'data' => $attendances->items(),
+            'summary' => $summary,
+            'pagination' => [
+                'current_page' => $attendances->currentPage(),
+                'last_page' => $attendances->lastPage(),
+                'per_page' => $attendances->perPage(),
+                'total' => $attendances->total(),
+            ],
+        ]);
     }
 
     /**
@@ -87,26 +128,108 @@ class AttendanceController extends Controller
     {
         $user = $request->user();
 
-        // Pemeriksaan otorisasi: Admin, Pemilik sendiri, atau Atasan langsung
+        // Pemeriksaan otorisasi: Admin, Super Admin, Pemilik sendiri, atau Atasan langsung
         $isOwner = $user->id === $attendance->user_id;
-        $isAdmin = $user->role === 'admin';
-        $isSupervisor = $attendance->user && $attendance->user->supervisor_id === $user->id;
+        $isAdmin = in_array($user->role, ['admin', 'super_admin']);
+        $isSupervisor = $attendance->user && (
+            $attendance->user->supervisor_id === $user->id ||
+            $attendance->user->division_id === $user->division_id
+        );
 
         if (!$isOwner && !$isAdmin && !$isSupervisor) {
             abort(403, 'Akses ditolak. Anda tidak berhak melihat detail absensi ini.');
         }
 
         $attendance->load([
-            'user:id,employee_id,name,division_id,role,supervisor_id',
+            'user:id,employee_id,name,division_id,role,supervisor_id,office_location_id',
             'user.division:id,code,name',
-            'schedule.shift',
-            'officeLocation',
-            'corrections.admin:id,employee_id,name',
+            'user.officeLocation:id,name,latitude,longitude,radius_m',
+            'shift',
+            'corrections.correctedByUser:id,employee_id,name',
         ]);
 
         return response()->json([
+            'status' => 'success',
             'data' => $attendance,
         ]);
+    }
+
+    /**
+     * Ekspor absensi harian ke format CSV (GET /api/attendances/export).
+     */
+    public function export(Request $request): StreamedResponse
+    {
+        $user = $request->user();
+
+        if (!in_array($user->role, ['super_admin', 'admin', 'atasan'])) {
+            abort(403, 'Akses ditolak.');
+        }
+
+        $query = Attendance::with(['user.division', 'user.officeLocation', 'shift']);
+
+        if ($user->role === 'atasan') {
+            $query->whereHas('user', function ($qu) use ($user) {
+                $qu->where('supervisor_id', $user->id)
+                   ->orWhere('division_id', $user->division_id);
+            });
+        }
+
+        if ($request->filled('date')) {
+            $query->whereDate('date', $request->date);
+        }
+
+        if ($request->filled('division_id') && in_array($user->role, ['super_admin', 'admin'])) {
+            $query->whereHas('user', fn($q) => $q->where('division_id', $request->division_id));
+        }
+
+        $records = $query->orderBy('date')->get();
+        $dateStr = $request->date ?? Carbon::now('Asia/Jakarta')->toDateString();
+
+        $headers = [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => "attachment; filename=\"kehadiran_harian_{$dateStr}.csv\"",
+        ];
+
+        return response()->stream(function () use ($records) {
+            $handle = fopen('php://output', 'w');
+            fprintf($handle, chr(0xEF) . chr(0xBB) . chr(0xBF)); // UTF-8 BOM
+
+            fputcsv($handle, [
+                'No',
+                'NIK',
+                'Nama Karyawan',
+                'Divisi',
+                'Shift',
+                'Tanggal',
+                'Jam Masuk',
+                'Status Masuk',
+                'Menit Telat',
+                'Jam Pulang',
+                'Status Pulang',
+                'Presensi Manual',
+                'Alasan Manual/Koreksi',
+            ]);
+
+            foreach ($records as $index => $row) {
+                fputcsv($handle, [
+                    $index + 1,
+                    $row->user?->employee_id ?? '-',
+                    $row->user?->name ?? '-',
+                    $row->user?->division?->name ?? '-',
+                    $row->shift?->name ?? 'Default',
+                    $row->date ? Carbon::parse($row->date)->format('Y-m-d') : '-',
+                    $row->checked_in_at ? Carbon::parse($row->checked_in_at)->format('H:i:s') : '-',
+                    ucfirst($row->status),
+                    $row->late_minutes ?? 0,
+                    $row->checked_out_at ? Carbon::parse($row->checked_out_at)->format('H:i:s') : '-',
+                    ucfirst($row->checkout_status),
+                    $row->is_manual ? 'Aktif' : 'Tidak',
+                    $row->manual_reason ?? '-',
+                ]);
+            }
+
+            fclose($handle);
+        }, 200, $headers);
     }
 
     public function today(Request $request): JsonResponse

@@ -99,11 +99,11 @@ class ReportController extends Controller
     }
 
     /**
-     * Pemeriksaan hak akses: Hanya Admin dan Atasan yang dapat melihat laporan.
+     * Pemeriksaan hak akses: Admin, Super Admin, dan Atasan yang dapat melihat laporan.
      */
     private function authorizeAccess(User $user): void
     {
-        if (!in_array($user->role, ['admin', 'atasan'])) {
+        if (!in_array($user->role, ['super_admin', 'admin', 'atasan'])) {
             abort(403, 'Akses ditolak. Hanya Admin dan Atasan yang dapat mengakses laporan rekap absensi.');
         }
     }
@@ -116,19 +116,43 @@ class ReportController extends Controller
         $auth = $request->user();
         $carbonMonth = Carbon::parse($monthStr, 'Asia/Jakarta');
 
+        // Hitung total hari kerja (Senin - Jumat) dalam bulan terkait
+        $startDate = $carbonMonth->copy()->startOfMonth();
+        $endDate = $carbonMonth->copy()->endOfMonth();
+        $totalWorkingDays = 0;
+        $curr = $startDate->copy();
+        while ($curr->lte($endDate)) {
+            if (!$curr->isWeekend()) {
+                $totalWorkingDays++;
+            }
+            $curr->addDay();
+        }
+
         // Query user yang menjadi target laporan
-        $usersQuery = User::with('division:id,code,name')
+        $usersQuery = User::with(['division:id,code,name', 'officeLocation:id,name'])
             ->whereIn('role', ['karyawan', 'atasan'])
             ->where('is_active', true);
 
-        // Atasan hanya melihat bawahan langsung
+        // Atasan hanya melihat bawahan langsung atau divisi sendiri
         if ($auth->role === 'atasan') {
-            $usersQuery->where('supervisor_id', $auth->id);
+            $usersQuery->where(function ($q) use ($auth) {
+                $q->where('supervisor_id', $auth->id)
+                   ->orWhere('division_id', $auth->division_id);
+            });
         }
 
         // Filter divisi opsional
         if ($request->filled('division_id')) {
             $usersQuery->where('division_id', $request->division_id);
+        }
+
+        // Filter search opsional
+        if ($request->filled('search')) {
+            $search = $request->search;
+            $usersQuery->where(function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                  ->orWhere('employee_id', 'like', "%{$search}%");
+            });
         }
 
         $users = $usersQuery->orderBy('division_id')->orderBy('employee_id')->get();
@@ -156,11 +180,13 @@ class ReportController extends Controller
 
             $hadir = (int) ($userStats->firstWhere('status', 'hadir')?->count ?? 0);
             $telat = (int) ($userStats->firstWhere('status', 'telat')?->count ?? 0);
-            $alpa  = (int) ($userStats->firstWhere('status', 'alpa')?->count ?? 0);
+            $alpa  = (int) (($userStats->firstWhere('status', 'alpha')?->count ?? 0) + ($userStats->firstWhere('status', 'alpa')?->count ?? 0));
             $izin  = (int) ($userStats->firstWhere('status', 'izin')?->count ?? 0);
             $sakit = (int) ($userStats->firstWhere('status', 'sakit')?->count ?? 0);
             $cuti  = (int) ($userStats->firstWhere('status', 'cuti')?->count ?? 0);
+            $dinas = (int) ($userStats->firstWhere('status', 'dinas')?->count ?? 0);
             $totalLateMinutes = (int) ($userStats->sum('total_late_minutes'));
+            $totalHadir = $hadir + $telat;
 
             $report[] = [
                 'user_id' => $u->id,
@@ -169,12 +195,18 @@ class ReportController extends Controller
                 'role' => $u->role,
                 'division_id' => $u->division_id,
                 'division_name' => $u->division?->name ?? '-',
+                'office_location_name' => $u->officeLocation?->name ?? 'Kantor Pusat',
+                'total_hari' => $totalWorkingDays,
                 'hadir' => $hadir,
                 'telat' => $telat,
+                'total_hadir' => $totalHadir,
+                'total_kehadiran' => "{$totalHadir}/{$totalWorkingDays}",
                 'alpa' => $alpa,
+                'alpha' => $alpa,
                 'izin' => $izin,
                 'sakit' => $sakit,
                 'cuti' => $cuti,
+                'dinas' => $dinas,
                 'total_late_minutes' => $totalLateMinutes,
             ];
         }

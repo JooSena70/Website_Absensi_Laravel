@@ -44,6 +44,7 @@ Route::middleware(['auth:sanctum', 'ensure.password.changed'])->group(function (
     Route::get('/calendar/summary', [CalendarController::class, 'summary']);
 
     // Monitoring Daftar & Detail Absensi
+    Route::get('/attendances/export', [AttendanceController::class, 'export']);
     Route::get('/attendances', [AttendanceController::class, 'index']);
     Route::get('/attendances/{attendance}', [AttendanceController::class, 'show']);
 
