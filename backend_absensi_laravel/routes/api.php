@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\AttendanceAdminController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\DashboardUserController;
 use App\Http\Controllers\Api\CalendarController;
+use App\Http\Controllers\Api\LeaveRequestController;
 use App\Http\Controllers\Api\ReportController;
 use Illuminate\Support\Facades\Route;
 
@@ -45,6 +46,14 @@ Route::middleware(['auth:sanctum', 'ensure.password.changed'])->group(function (
     // Monitoring Daftar & Detail Absensi
     Route::get('/attendances', [AttendanceController::class, 'index']);
     Route::get('/attendances/{attendance}', [AttendanceController::class, 'show']);
+
+    // Pengajuan Perizinan (Izin Sakit, Cuti, Dinas - PRD B11 & Tahap 4)
+    Route::get('/leave-requests/export', [LeaveRequestController::class, 'export']);
+    Route::get('/leave-requests', [LeaveRequestController::class, 'index']);
+    Route::post('/leave-requests', [LeaveRequestController::class, 'store']);
+    Route::get('/leave-requests/{leaveRequest}', [LeaveRequestController::class, 'show']);
+    Route::get('/leave-requests/{leaveRequest}/attachment', [LeaveRequestController::class, 'downloadAttachment']);
+    Route::patch('/leave-requests/{leaveRequest}/approval', [LeaveRequestController::class, 'approval']);
 
         // Laporan Rekap & Ekspor CSV (Admin & Atasan - PRD B12)
     Route::get('/reports/monthly', [ReportController::class, 'monthly']);
