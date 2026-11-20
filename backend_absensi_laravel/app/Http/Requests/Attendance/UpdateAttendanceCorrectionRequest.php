@@ -14,9 +14,10 @@ class UpdateAttendanceCorrectionRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'status' => ['required', 'in:hadir,telat,alpa,izin,sakit,cuti'],
-            'reason' => ['required', 'string', 'max:255'],
-            'note' => ['nullable', 'string', 'max:255'],
+            'status' => ['required', 'in:hadir,telat,alpha,alpa,izin,sakit,cuti,dinas'],
+            'checkout_status' => ['nullable', 'in:sudah,belum,-'],
+            'reason' => ['required', 'string', 'max:500'],
+            'note' => ['nullable', 'string', 'max:500'],
         ];
     }
 

@@ -68,37 +68,40 @@ class AttendanceAdminController extends Controller
      */
     public function update(UpdateAttendanceCorrectionRequest $request, Attendance $attendance): JsonResponse
     {
-        if ($attendance->status === $request->status) {
-            return response()->json([
-                'message' => 'Status baru sama dengan status saat ini. Tidak ada perubahan dilakukan.',
-            ], 422);
-        }
+        $newStatus = $request->status === 'alpa' ? 'alpha' : $request->status;
 
-        DB::transaction(function () use ($request, $attendance) {
+        return DB::transaction(function () use ($request, $attendance, $newStatus) {
             $now = Carbon::now('Asia/Jakarta');
             $oldStatus = $attendance->status;
+            $oldCheckout = $attendance->checkout_status;
+            $newCheckout = $request->checkout_status ?? $oldCheckout;
 
             // 1. Catat log koreksi ke attendance_corrections
             AttendanceCorrection::create([
                 'attendance_id' => $attendance->id,
                 'corrected_by' => $request->user()->id,
                 'old_status' => $oldStatus,
-                'new_status' => $request->status,
+                'new_status' => $newStatus,
+                'old_checkout_status' => $oldCheckout,
+                'new_checkout_status' => $newCheckout,
                 'reason' => $request->reason,
                 'created_at' => $now,
             ]);
 
             // 2. Update data absensi
-            $attendance->status = $request->status;
-            if ($request->filled('note')) {
-                $attendance->note = $request->note;
+            $attendance->status = $newStatus;
+            if ($request->filled('checkout_status')) {
+                $attendance->checkout_status = $request->checkout_status;
             }
+            $attendance->is_manual = true;
+            $attendance->manual_reason = $request->reason;
+            $attendance->verified_by = $request->user()->id;
             $attendance->save();
-        });
 
-        return response()->json([
-            'message' => 'Status absensi berhasil dikoreksi.',
-            'data' => $attendance->fresh(['user:id,employee_id,name', 'schedule.shift', 'corrections.admin:id,employee_id,name']),
-        ]);
+            return response()->json([
+                'message' => 'Status absensi berhasil dikoreksi.',
+                'data' => $attendance->fresh(['user.division', 'shift', 'corrections.correctedByUser']),
+            ]);
+        });
     }
 }
