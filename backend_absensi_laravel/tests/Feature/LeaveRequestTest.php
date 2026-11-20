@@ -1,0 +1,411 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Attendance;
+use App\Models\Division;
+use App\Models\LeaveRequest;
+use App\Models\OfficeLocation;
+use App\Models\Shift;
+use App\Models\User;
+use Carbon\Carbon;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
+use Tests\TestCase;
+
+class LeaveRequestTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected User $superAdmin;
+    protected User $admin;
+    protected User $supervisorA;
+    protected User $supervisorB;
+    protected User $employeeA;
+    protected User $employeeB;
+    protected Division $divisionA;
+    protected Division $divisionB;
+    protected OfficeLocation $location;
+    protected Shift $shiftA;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Storage::fake('public');
+
+        $this->divisionA = Division::create(['code' => '01', 'name' => 'Supplier', 'is_active' => true]);
+        $this->divisionB = Division::create(['code' => '02', 'name' => 'Keuangan', 'is_active' => true]);
+
+        $this->shiftA = Shift::create([
+            'division_id' => $this->divisionA->id,
+            'name' => 'Shift Pagi',
+            'start_time' => '08:00:00',
+            'end_time' => '16:00:00',
+            'late_tolerance_min' => 15,
+            'work_days' => 'Senin - Jumat',
+            'is_active' => true,
+        ]);
+
+        $this->location = OfficeLocation::create([
+            'name' => 'Kantor Pusat',
+            'address' => 'Jl. Merdeka No. 1',
+            'latitude' => -6.91,
+            'longitude' => 107.61,
+            'radius_m' => 100,
+            'is_active' => true,
+        ]);
+
+        $this->superAdmin = User::create([
+            'employee_id' => '010126001',
+            'name' => 'Super Administrator',
+            'email' => 'superadmin@example.com',
+            'password' => Hash::make('password123'),
+            'role' => 'super_admin',
+            'division_id' => $this->divisionA->id,
+            'join_date' => '2025-01-01',
+            'employment_status' => 'tetap',
+            'is_active' => true,
+            'must_change_password' => false,
+        ]);
+
+        $this->admin = User::create([
+            'employee_id' => '010126002',
+            'name' => 'Admin HRD',
+            'email' => 'admin@example.com',
+            'password' => Hash::make('password123'),
+            'role' => 'admin',
+            'division_id' => $this->divisionA->id,
+            'join_date' => '2025-01-01',
+            'employment_status' => 'tetap',
+            'is_active' => true,
+            'must_change_password' => false,
+        ]);
+
+        $this->supervisorA = User::create([
+            'employee_id' => '010126003',
+            'name' => 'Rika Tio Sadewi',
+            'email' => 'rikatio21@gmail.com',
+            'password' => Hash::make('password123'),
+            'role' => 'atasan',
+            'division_id' => $this->divisionA->id,
+            'join_date' => '2025-01-01',
+            'employment_status' => 'tetap',
+            'is_active' => true,
+            'must_change_password' => false,
+        ]);
+
+        $this->supervisorB = User::create([
+            'employee_id' => '020126001',
+            'name' => 'Atasan B',
+            'email' => 'atasanB@example.com',
+            'password' => Hash::make('password123'),
+            'role' => 'atasan',
+            'division_id' => $this->divisionB->id,
+            'join_date' => '2025-01-01',
+            'employment_status' => 'tetap',
+            'is_active' => true,
+            'must_change_password' => false,
+        ]);
+
+        // Karyawan senior (masa kerja > 12 bulan)
+        $this->employeeA = User::create([
+            'employee_id' => '010925001',
+            'name' => 'Enzo Ferarri',
+            'email' => 'enzoferarri10@gmail.com',
+            'password' => Hash::make('password123'),
+            'role' => 'karyawan',
+            'division_id' => $this->divisionA->id,
+            'supervisor_id' => $this->supervisorA->id,
+            'office_location_id' => $this->location->id,
+            'join_date' => '2025-01-10', // Masa kerja > 12 bulan
+            'annual_leave_balance' => 12,
+            'employment_status' => 'tetap',
+            'is_active' => true,
+            'must_change_password' => false,
+        ]);
+
+        // Karyawan baru (masa kerja < 12 bulan)
+        $this->employeeB = User::create([
+            'employee_id' => '020926001',
+            'name' => 'Karyawan Baru',
+            'email' => 'karyawan.baru@gmail.com',
+            'password' => Hash::make('password123'),
+            'role' => 'karyawan',
+            'division_id' => $this->divisionB->id,
+            'supervisor_id' => $this->supervisorB->id,
+            'office_location_id' => $this->location->id,
+            'join_date' => now()->subMonths(3)->toDateString(), // Baru 3 bulan
+            'annual_leave_balance' => 12,
+            'employment_status' => 'kontrak',
+            'is_active' => true,
+            'must_change_password' => false,
+        ]);
+    }
+
+    public function test_can_list_leave_requests_with_summary_counts(): void
+    {
+        LeaveRequest::create([
+            'user_id' => $this->employeeA->id,
+            'type' => 'sakit',
+            'start_date' => '2026-10-13',
+            'end_date' => '2026-10-16',
+            'total_days' => 4,
+            'reason' => 'Demam berdarah dan radang tenggorokan',
+            'status' => 'menunggu',
+        ]);
+
+        LeaveRequest::create([
+            'user_id' => $this->employeeA->id,
+            'type' => 'sakit',
+            'start_date' => '2026-10-20',
+            'end_date' => '2026-10-21',
+            'total_days' => 2,
+            'reason' => 'Sakit migrain',
+            'status' => 'disetujui',
+            'approved_by' => $this->supervisorA->id,
+        ]);
+
+        $response = $this->actingAs($this->admin)
+            ->getJson('/api/leave-requests?type=sakit');
+
+        $response->assertStatus(200)
+            ->assertJsonStructure([
+                'data',
+                'summary' => [
+                    'total',
+                    'menunggu',
+                    'disetujui',
+                    'ditolak',
+                ],
+            ])
+            ->assertJsonPath('summary.total', 2)
+            ->assertJsonPath('summary.menunggu', 1)
+            ->assertJsonPath('summary.disetujui', 1);
+    }
+
+    public function test_supervisor_is_scoped_to_their_division(): void
+    {
+        LeaveRequest::create([
+            'user_id' => $this->employeeA->id, // Divisi A
+            'type' => 'sakit',
+            'start_date' => '2026-10-13',
+            'end_date' => '2026-10-14',
+            'total_days' => 2,
+            'reason' => 'Sakit A',
+            'status' => 'menunggu',
+        ]);
+
+        LeaveRequest::create([
+            'user_id' => $this->employeeB->id, // Divisi B
+            'type' => 'sakit',
+            'start_date' => '2026-10-13',
+            'end_date' => '2026-10-14',
+            'total_days' => 2,
+            'reason' => 'Sakit B',
+            'status' => 'menunggu',
+        ]);
+
+        // Supervisor A (Divisi A) hanya melihat pengajuan dari Divisi A
+        $response = $this->actingAs($this->supervisorA)
+            ->getJson('/api/leave-requests?type=sakit');
+
+        $response->assertStatus(200)
+            ->assertJsonPath('summary.total', 1)
+            ->assertJsonPath('data.0.user.name', 'Enzo Ferarri');
+    }
+
+    public function test_can_submit_sick_leave_with_attachment(): void
+    {
+        $file = UploadedFile::fake()->create('surat_dokter.pdf', 200, 'application/pdf');
+
+        $response = $this->actingAs($this->admin)
+            ->postJson('/api/leave-requests', [
+                'user_id' => $this->employeeA->id,
+                'type' => 'sakit',
+                'start_date' => '2026-10-13',
+                'end_date' => '2026-10-15',
+                'reason' => 'Demam tinggi dan flu',
+                'attachment' => $file,
+            ]);
+
+        $response->assertStatus(201)
+            ->assertJsonPath('data.type', 'sakit')
+            ->assertJsonPath('data.total_days', 3)
+            ->assertJsonPath('data.status', 'menunggu');
+
+        $this->assertDatabaseHas('leave_requests', [
+            'user_id' => $this->employeeA->id,
+            'type' => 'sakit',
+            'reason' => 'Demam tinggi dan flu',
+        ]);
+    }
+
+    public function test_can_submit_official_duty_with_spt_and_destination(): void
+    {
+        $file = UploadedFile::fake()->create('scan_spt.pdf', 300, 'application/pdf');
+
+        $response = $this->actingAs($this->admin)
+            ->postJson('/api/leave-requests', [
+                'user_id' => $this->employeeA->id,
+                'type' => 'dinas',
+                'start_date' => '2026-10-13',
+                'end_date' => '2026-10-15',
+                'spt_number' => 'SPT/042/X/2026',
+                'destination' => 'Jakarta',
+                'reason' => 'Rapat koordinasi teknis',
+                'attachment' => $file,
+            ]);
+
+        $response->assertStatus(201)
+            ->assertJsonPath('data.type', 'dinas')
+            ->assertJsonPath('data.spt_number', 'SPT/042/X/2026')
+            ->assertJsonPath('data.destination', 'Jakarta');
+    }
+
+    public function test_annual_leave_rejected_if_service_duration_under_12_months(): void
+    {
+        // employeeB baru bergabung 3 bulan yang lalu
+        $response = $this->actingAs($this->admin)
+            ->postJson('/api/leave-requests', [
+                'user_id' => $this->employeeB->id,
+                'type' => 'cuti',
+                'start_date' => '2026-10-13',
+                'end_date' => '2026-10-15',
+                'reason' => 'Liburan keluarga',
+            ]);
+
+        $response->assertStatus(422)
+            ->assertJsonPath('message', 'Pegawai belum memiliki masa kerja minimal 12 bulan untuk mengajukan cuti tahunan.');
+    }
+
+    public function test_annual_leave_accepted_if_senior_and_sufficient_quota(): void
+    {
+        // employeeA masa kerja > 12 bulan
+        $response = $this->actingAs($this->admin)
+            ->postJson('/api/leave-requests', [
+                'user_id' => $this->employeeA->id,
+                'type' => 'cuti',
+                'start_date' => '2026-10-13',
+                'end_date' => '2026-10-15', // 3 hari
+                'reason' => 'Istirahat dan urusan keluarga',
+            ]);
+
+        $response->assertStatus(201)
+            ->assertJsonPath('data.type', 'cuti')
+            ->assertJsonPath('data.total_days', 3);
+    }
+
+    public function test_approving_leave_request_auto_creates_attendance_records(): void
+    {
+        $leave = LeaveRequest::create([
+            'user_id' => $this->employeeA->id,
+            'type' => 'sakit',
+            'start_date' => '2026-10-13',
+            'end_date' => '2026-10-14',
+            'total_days' => 2,
+            'reason' => 'Demam berdarah',
+            'status' => 'menunggu',
+        ]);
+
+        $response = $this->actingAs($this->supervisorA)
+            ->patchJson("/api/leave-requests/{$leave->id}/approval", [
+                'status' => 'disetujui',
+            ]);
+
+        $response->assertStatus(200)
+            ->assertJsonPath('data.status', 'disetujui')
+            ->assertJsonPath('data.approved_by', $this->supervisorA->id);
+
+        // Verifikasi otomatis terbentuknya data kehadiran (sakit) untuk kedua tanggal
+        $this->assertTrue(
+            Attendance::where('user_id', $this->employeeA->id)
+                ->whereDate('date', '2026-10-13')
+                ->where('status', 'sakit')
+                ->exists()
+        );
+
+        $this->assertTrue(
+            Attendance::where('user_id', $this->employeeA->id)
+                ->whereDate('date', '2026-10-14')
+                ->where('status', 'sakit')
+                ->exists()
+        );
+    }
+
+    public function test_rejecting_leave_request_requires_reason(): void
+    {
+        $leave = LeaveRequest::create([
+            'user_id' => $this->employeeA->id,
+            'type' => 'cuti',
+            'start_date' => '2026-10-13',
+            'end_date' => '2026-10-14',
+            'total_days' => 2,
+            'reason' => 'Cuti pribadi',
+            'status' => 'menunggu',
+        ]);
+
+        // Reject tanpa alasan ditolak
+        $resFail = $this->actingAs($this->admin)
+            ->patchJson("/api/leave-requests/{$leave->id}/approval", [
+                'status' => 'ditolak',
+            ]);
+        $resFail->assertStatus(422);
+
+        // Reject dengan alasan
+        $resSuccess = $this->actingAs($this->admin)
+            ->patchJson("/api/leave-requests/{$leave->id}/approval", [
+                'status' => 'ditolak',
+                'rejection_reason' => 'Beban kerja divisi sedang padat.',
+            ]);
+
+        $resSuccess->assertStatus(200)
+            ->assertJsonPath('data.status', 'ditolak')
+            ->assertJsonPath('data.rejection_reason', 'Beban kerja divisi sedang padat.');
+    }
+
+    public function test_supervisor_cannot_approve_leave_request_from_other_division(): void
+    {
+        $leaveB = LeaveRequest::create([
+            'user_id' => $this->employeeB->id, // Divisi B
+            'type' => 'sakit',
+            'start_date' => '2026-10-13',
+            'end_date' => '2026-10-14',
+            'total_days' => 2,
+            'reason' => 'Sakit B',
+            'status' => 'menunggu',
+        ]);
+
+        // Supervisor A (Divisi A) mencoba approve pengajuan Divisi B -> 403
+        $response = $this->actingAs($this->supervisorA)
+            ->patchJson("/api/leave-requests/{$leaveB->id}/approval", [
+                'status' => 'disetujui',
+            ]);
+
+        $response->assertStatus(403);
+    }
+
+    public function test_can_download_leave_request_attachment(): void
+    {
+        $file = UploadedFile::fake()->create('surat_dokter.pdf', 100, 'application/pdf');
+        $path = $file->store('leave_attachments', 'public');
+
+        $leave = LeaveRequest::create([
+            'user_id' => $this->employeeA->id,
+            'type' => 'sakit',
+            'start_date' => '2026-10-13',
+            'end_date' => '2026-10-14',
+            'total_days' => 2,
+            'reason' => 'Sakit demam',
+            'attachment_path' => $path,
+            'status' => 'menunggu',
+        ]);
+
+        $response = $this->actingAs($this->admin)
+            ->get("/api/leave-requests/{$leave->id}/attachment");
+
+        $response->assertStatus(200);
+        $this->assertTrue($response->headers->has('content-disposition'));
+    }
+}
