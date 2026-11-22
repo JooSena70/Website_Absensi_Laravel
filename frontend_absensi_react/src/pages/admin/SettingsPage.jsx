@@ -1,0 +1,417 @@
+import { useState, useEffect } from 'react';
+import AppLayout from '../../components/AppLayout';
+import { useAuth } from '../../context/AuthContext';
+import settingService from '../../api/settingService';
+
+export const SettingsPage = () => {
+  const { user } = useAuth();
+
+  // State Parameter Presensi
+  const [settings, setSettings] = useState({
+    checkin_open_before_min: 45,
+    login_lockout_min: 5,
+    late_tolerance_min: 15,
+    checkout_grace_period_min: 120,
+  });
+
+  const [loading, setLoading] = useState(true);
+  const [savingSettings, setSavingSettings] = useState(false);
+  const [settingsSuccess, setSettingsSuccess] = useState(null);
+  const [settingsError, setSettingsError] = useState(null);
+
+  // Modal Ganti Password State
+  const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
+  const [passwordForm, setPasswordForm] = useState({
+    current_password: '',
+    password: '',
+    password_confirmation: '',
+  });
+  const [savingPassword, setSavingPassword] = useState(false);
+  const [passwordError, setPasswordError] = useState(null);
+  const [passwordSuccess, setPasswordSuccess] = useState(null);
+
+  // Ambil data pengaturan dari backend
+  useEffect(() => {
+    const fetchSettings = async () => {
+      try {
+        setLoading(true);
+        const res = await settingService.getSettings();
+        if (res.data?.data) {
+          setSettings({
+            checkin_open_before_min: res.data.data.checkin_open_before_min ?? 45,
+            login_lockout_min: res.data.data.login_lockout_min ?? 5,
+            late_tolerance_min: res.data.data.late_tolerance_min ?? 15,
+            checkout_grace_period_min: res.data.data.checkout_grace_period_min ?? 120,
+          });
+        }
+      } catch (err) {
+        setSettingsError(err.response?.data?.message || 'Gagal memuat parameter pengaturan.');
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchSettings();
+  }, []);
+
+  // Simpan Parameter Aturan Presensi
+  const handleSaveSettings = async (e) => {
+    e.preventDefault();
+    setSavingSettings(true);
+    setSettingsSuccess(null);
+    setSettingsError(null);
+
+    try {
+      const payload = {
+        checkin_open_before_min: parseInt(settings.checkin_open_before_min, 10),
+        login_lockout_min: parseInt(settings.login_lockout_min, 10),
+        late_tolerance_min: parseInt(settings.late_tolerance_min, 10),
+        checkout_grace_period_min: parseInt(settings.checkout_grace_period_min, 10),
+      };
+
+      const res = await settingService.updateSettings(payload);
+      setSettingsSuccess(res.data?.message || 'Pengaturan berhasil disimpan.');
+      setTimeout(() => setSettingsSuccess(null), 4000);
+    } catch (err) {
+      setSettingsError(err.response?.data?.message || 'Gagal menyimpan pengaturan.');
+    } finally {
+      setSavingSettings(false);
+    }
+  };
+
+  // Submit Ganti Password
+  const handleChangePassword = async (e) => {
+    e.preventDefault();
+    setPasswordError(null);
+    setPasswordSuccess(null);
+
+    if (passwordForm.password !== passwordForm.password_confirmation) {
+      setPasswordError('Konfirmasi password baru tidak cocok.');
+      return;
+    }
+
+    if (passwordForm.password.length < 8) {
+      setPasswordError('Password baru minimal 8 karakter.');
+      return;
+    }
+
+    try {
+      setSavingPassword(true);
+      const res = await settingService.changePassword(passwordForm);
+      setPasswordSuccess(res.data?.message || 'Password berhasil diperbarui.');
+      setPasswordForm({
+        current_password: '',
+        password: '',
+        password_confirmation: '',
+      });
+      setTimeout(() => {
+        setIsPasswordModalOpen(false);
+        setPasswordSuccess(null);
+      }, 1500);
+    } catch (err) {
+      setPasswordError(err.response?.data?.message || 'Gagal mengganti password.');
+    } finally {
+      setSavingPassword(false);
+    }
+  };
+
+  // Format Nama Peran yang ramah
+  const formatRole = (role) => {
+    if (!role) return '-';
+    switch (role.toLowerCase()) {
+      case 'super_admin':
+        return 'Super Admin';
+      case 'admin':
+        return 'Admin';
+      case 'atasan':
+        return 'Atasan';
+      case 'karyawan':
+        return 'Karyawan';
+      default:
+        return role;
+    }
+  };
+
+  return (
+    <AppLayout title="Pengaturan">
+      <div className="w-full space-y-6">
+        {/* Judul Halaman */}
+        <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Pengaturan</h1>
+
+        {/* Layout 2 Kartu Sesuai Mockup Pengaturan.png */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+          {/* ==================================================== */}
+          {/* KARTU 1 (KIRI): Profil Pengguna                      */}
+          {/* ==================================================== */}
+          <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-6 sm:p-7 space-y-5">
+            <div>
+              <h2 className="text-xl font-bold text-slate-900 tracking-tight">
+                {user?.name || 'Administrator'}
+              </h2>
+              <p className="text-sm font-medium text-slate-500 font-mono mt-0.5">
+                {user?.employee_id || '-'}
+              </p>
+            </div>
+
+            <div className="space-y-4 pt-1">
+              <div>
+                <span className="text-xs text-slate-400 font-medium block">Peran</span>
+                <span className="text-sm font-medium text-slate-800 mt-0.5 block">
+                  {formatRole(user?.role)}
+                </span>
+                <div className="border-b border-slate-100 mt-3" />
+              </div>
+
+              <div>
+                <span className="text-xs text-slate-400 font-medium block">Email</span>
+                <span className="text-sm font-medium text-slate-800 mt-0.5 block">
+                  {user?.email || '-'}
+                </span>
+                <div className="border-b border-slate-100 mt-3" />
+              </div>
+
+              <div className="pt-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPasswordError(null);
+                    setPasswordSuccess(null);
+                    setPasswordForm({ current_password: '', password: '', password_confirmation: '' });
+                    setIsPasswordModalOpen(true);
+                  }}
+                  className="text-sm font-semibold text-[#0284c7] hover:text-[#0369a1] transition-colors cursor-pointer"
+                >
+                  Ganti Password
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* ==================================================== */}
+          {/* KARTU 2 (KANAN): Aturan Presensi                     */}
+          {/* ==================================================== */}
+          <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-6 sm:p-7 space-y-5">
+            <h2 className="text-lg font-bold text-slate-900 tracking-tight">Aturan Presensi</h2>
+
+            {/* Notifikasi Berhasil / Gagal */}
+            {settingsSuccess && (
+              <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-800 font-medium flex items-center gap-2">
+                <svg className="w-4 h-4 text-emerald-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
+                </svg>
+                <span>{settingsSuccess}</span>
+              </div>
+            )}
+
+            {settingsError && (
+              <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-800 font-medium flex items-center gap-2">
+                <svg className="w-4 h-4 text-rose-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+                <span>{settingsError}</span>
+              </div>
+            )}
+
+            <form onSubmit={handleSaveSettings} className="space-y-5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {/* 1. Jendela Presensi Dibuka Sebelum */}
+                <div>
+                  <label className="text-xs text-slate-700 font-medium mb-1.5 block">
+                    Jendela presensi dibuka sebelum (menit)
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    max="360"
+                    required
+                    value={settings.checkin_open_before_min}
+                    onChange={(e) =>
+                      setSettings({ ...settings, checkin_open_before_min: e.target.value })
+                    }
+                    className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-xs text-slate-800 focus:ring-2 focus:ring-sky-500 focus:outline-none transition-all bg-white"
+                  />
+                </div>
+
+                {/* 2. Gagal Login Reset */}
+                <div>
+                  <label className="text-xs text-slate-700 font-medium mb-1.5 block">
+                    Gagal login reset (menit)
+                  </label>
+                  <input
+                    type="number"
+                    min="1"
+                    max="120"
+                    required
+                    value={settings.login_lockout_min}
+                    onChange={(e) =>
+                      setSettings({ ...settings, login_lockout_min: e.target.value })
+                    }
+                    className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-xs text-slate-800 focus:ring-2 focus:ring-sky-500 focus:outline-none transition-all bg-white"
+                  />
+                </div>
+
+                {/* 3. Toleransi Keterlambatan */}
+                <div>
+                  <label className="text-xs text-slate-700 font-medium mb-1.5 block">
+                    Toleransi keterlambatan (menit)
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    max="180"
+                    required
+                    value={settings.late_tolerance_min}
+                    onChange={(e) =>
+                      setSettings({ ...settings, late_tolerance_min: e.target.value })
+                    }
+                    className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-xs text-slate-800 focus:ring-2 focus:ring-sky-500 focus:outline-none transition-all bg-white"
+                  />
+                </div>
+
+                {/* 4. Batas Waktu Absen Pulang */}
+                <div>
+                  <label className="text-xs text-slate-700 font-medium mb-1.5 block">
+                    Batas waktu absen pulang (menit)
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    max="720"
+                    required
+                    value={settings.checkout_grace_period_min}
+                    onChange={(e) =>
+                      setSettings({ ...settings, checkout_grace_period_min: e.target.value })
+                    }
+                    className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-xs text-slate-800 focus:ring-2 focus:ring-sky-500 focus:outline-none transition-all bg-white"
+                  />
+                </div>
+              </div>
+
+              {/* Tombol Simpan */}
+              <div className="pt-2">
+                <button
+                  type="submit"
+                  disabled={savingSettings || loading}
+                  className="px-6 py-2.5 bg-[#0284c7] hover:bg-[#0369a1] text-white font-semibold text-xs rounded-lg shadow-xs transition-colors cursor-pointer disabled:opacity-50"
+                >
+                  {savingSettings ? 'Menyimpan...' : 'Simpan'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      {/* ==================================================== */}
+      {/* MODAL GANTI PASSWORD                                */}
+      {/* ==================================================== */}
+      {isPasswordModalOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full p-6 text-left space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              <h3 className="text-base font-bold text-slate-900 tracking-tight">Ganti Password</h3>
+              <button
+                type="button"
+                onClick={() => setIsPasswordModalOpen(false)}
+                className="p-1 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer"
+              >
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+
+            {passwordSuccess && (
+              <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-800 font-medium flex items-center gap-2">
+                <svg className="w-4 h-4 text-emerald-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
+                </svg>
+                <span>{passwordSuccess}</span>
+              </div>
+            )}
+
+            {passwordError && (
+              <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-800 font-medium flex items-center gap-2">
+                <svg className="w-4 h-4 text-rose-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+                <span>{passwordError}</span>
+              </div>
+            )}
+
+            <form onSubmit={handleChangePassword} className="space-y-4">
+              <div>
+                <label className="block text-xs font-medium text-slate-700 mb-1">
+                  Password Saat Ini
+                </label>
+                <input
+                  type="password"
+                  required
+                  value={passwordForm.current_password}
+                  onChange={(e) =>
+                    setPasswordForm({ ...passwordForm, current_password: e.target.value })
+                  }
+                  className="w-full px-3.5 py-2 border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                  placeholder="Masukkan password lama"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-slate-700 mb-1">
+                  Password Baru
+                </label>
+                <input
+                  type="password"
+                  required
+                  minLength={8}
+                  value={passwordForm.password}
+                  onChange={(e) =>
+                    setPasswordForm({ ...passwordForm, password: e.target.value })
+                  }
+                  className="w-full px-3.5 py-2 border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                  placeholder="Minimal 8 karakter"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-slate-700 mb-1">
+                  Konfirmasi Password Baru
+                </label>
+                <input
+                  type="password"
+                  required
+                  minLength={8}
+                  value={passwordForm.password_confirmation}
+                  onChange={(e) =>
+                    setPasswordForm({ ...passwordForm, password_confirmation: e.target.value })
+                  }
+                  className="w-full px-3.5 py-2 border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                  placeholder="Ulangi password baru"
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setIsPasswordModalOpen(false)}
+                  className="px-4 py-2 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold text-xs rounded-lg shadow-2xs transition-colors cursor-pointer"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingPassword}
+                  className="px-4 py-2 bg-[#0284c7] hover:bg-[#0369a1] text-white font-semibold text-xs rounded-lg shadow-xs transition-colors disabled:opacity-50 cursor-pointer"
+                >
+                  {savingPassword ? 'Menyimpan...' : 'Simpan Password'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </AppLayout>
+  );
+};
+
+export default SettingsPage;

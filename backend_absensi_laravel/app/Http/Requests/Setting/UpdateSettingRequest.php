@@ -14,16 +14,21 @@ class UpdateSettingRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'checkin_open_before_min' => ['required', 'integer', 'min:0', 'max:360'],
-            'max_accuracy_m' => ['required', 'numeric', 'min:10', 'max:1000'],
+            'checkin_open_before_min' => ['nullable', 'integer', 'min:0', 'max:360'],
+            'login_lockout_min' => ['nullable', 'integer', 'min:1', 'max:120'],
+            'late_tolerance_min' => ['nullable', 'integer', 'min:0', 'max:180'],
+            'checkout_grace_period_min' => ['nullable', 'integer', 'min:0', 'max:720'],
+            'max_accuracy_m' => ['nullable', 'numeric', 'min:10', 'max:1000'],
         ];
     }
 
     public function messages(): array
     {
         return [
-            'checkin_open_before_min.required' => 'Waktu buka jendela check-in wajib diisi.',
-            'max_accuracy_m.required' => 'Batas akurasi GPS maksimal wajib diisi.',
+            'checkin_open_before_min.integer' => 'Jendela presensi dibuka harus berupa angka menit.',
+            'login_lockout_min.integer' => 'Waktu reset gagal login harus berupa angka menit.',
+            'late_tolerance_min.integer' => 'Toleransi keterlambatan harus berupa angka menit.',
+            'checkout_grace_period_min.integer' => 'Batas waktu absen pulang harus berupa angka menit.',
         ];
     }
 }
