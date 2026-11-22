@@ -72,19 +72,30 @@ class DashboardUserController extends Controller
      * @OA\Get(
      *     path="/api/dashboard-users/leaders",
      *     tags={"Dashboard User"},
-     *     summary="Daftar kandidat Kepala Divisi",
+     *     summary="Daftar kandidat Kepala Divisi / Atasan Langsung",
      *     security={{"bearerAuth":{}}},
-     *     @OA\Response(response=200, description="Daftar kandidat kepala divisi.")
+     *     @OA\Parameter(name="role", in="query", required=false, @OA\Schema(type="string")),
+     *     @OA\Parameter(name="division_id", in="query", required=false, @OA\Schema(type="integer")),
+     *     @OA\Response(response=200, description="Daftar kandidat kepala divisi / atasan.")
      * )
      */
-    public function leaders(): JsonResponse
+    public function leaders(Request $request): JsonResponse
     {
-        $leaders = User::query()
-            ->select('id', 'name', 'employee_id', 'role')
-            ->where('is_active', true)
-            ->whereIn('role', ['super_admin', 'admin', 'atasan'])
-            ->orderBy('name')
-            ->get();
+        $query = User::query()
+            ->select('id', 'name', 'employee_id', 'role', 'division_id')
+            ->where('is_active', true);
+
+        if ($request->filled('role')) {
+            $query->where('role', $request->role);
+        } else {
+            $query->whereIn('role', ['super_admin', 'admin', 'atasan']);
+        }
+
+        if ($request->filled('division_id')) {
+            $query->where('division_id', $request->division_id);
+        }
+
+        $leaders = $query->orderBy('name')->get();
 
         return response()->json(['data' => $leaders]);
     }

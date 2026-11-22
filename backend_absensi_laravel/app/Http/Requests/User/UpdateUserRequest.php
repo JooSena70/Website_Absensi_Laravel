@@ -31,7 +31,13 @@ class UpdateUserRequest extends FormRequest
             'office_location_id' => ['nullable', 'exists:office_locations,id'],
             'supervisor_id' => [
                 'nullable',
-                'exists:users,id',
+                Rule::exists('users', 'id')->where(function ($query) {
+                    $query->where('role', 'atasan')
+                          ->where('is_active', true);
+                    if ($this->filled('division_id')) {
+                        $query->where('division_id', $this->division_id);
+                    }
+                }),
                 'different:' . $userId,
             ],
             'role' => ['nullable', 'in:super_admin,admin,atasan,karyawan'],
@@ -50,7 +56,7 @@ class UpdateUserRequest extends FormRequest
             'division_id.required' => 'Divisi wajib dipilih.',
             'division_id.exists' => 'Divisi yang dipilih tidak valid.',
             'supervisor_id.different' => 'User tidak dapat menjadi atasan bagi dirinya sendiri.',
-            'supervisor_id.exists' => 'Atasan yang dipilih tidak ditemukan.',
+            'supervisor_id.exists' => 'Atasan langsung harus memiliki peran Atasan dan berada di divisi yang sama.',
         ];
     }
 }

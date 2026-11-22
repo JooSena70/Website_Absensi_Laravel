@@ -3,6 +3,7 @@
 namespace App\Http\Requests\User;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreUserRequest extends FormRequest
 {
@@ -28,7 +29,16 @@ class StoreUserRequest extends FormRequest
             'phone' => ['nullable', 'string', 'max:30'],
             'division_id' => ['required', 'exists:divisions,id'],
             'office_location_id' => ['nullable', 'exists:office_locations,id'],
-            'supervisor_id' => ['nullable', 'exists:users,id'],
+            'supervisor_id' => [
+                'nullable',
+                Rule::exists('users', 'id')->where(function ($query) {
+                    $query->where('role', 'atasan')
+                          ->where('is_active', true);
+                    if ($this->filled('division_id')) {
+                        $query->where('division_id', $this->division_id);
+                    }
+                }),
+            ],
             'role' => ['nullable', 'in:super_admin,admin,atasan,karyawan'],
             'employment_status' => ['nullable', 'in:tetap,kontrak'],
             'join_date' => ['required', 'date'],
@@ -47,6 +57,7 @@ class StoreUserRequest extends FormRequest
             'division_id.exists' => 'Divisi yang dipilih tidak valid.',
             'join_date.required' => 'Tanggal bergabung wajib diisi.',
             'join_date.date' => 'Format tanggal bergabung tidak valid.',
+            'supervisor_id.exists' => 'Atasan langsung harus memiliki peran Atasan dan berada di divisi yang sama.',
         ];
     }
 }
