@@ -238,8 +238,21 @@ class EmployeeManagementTest extends TestCase
             ->assertJsonPath('data.is_active', false);
     }
 
+    public function test_can_download_import_csv_template(): void
+    {
+        $response = $this->actingAs($this->admin)
+            ->get('/api/users/import-template');
+
+        $response->assertStatus(200);
+        $this->assertStringContainsString('text/csv', $response->headers->get('content-type'));
+        $content = $response->streamedContent();
+        $this->assertStringContainsString('nama,email,hp,divisi,lokasi,status,tanggal_bergabung,nik,nik_atasan', $content);
+    }
+
     public function test_can_export_and_import_employees_csv(): void
     {
+        \Illuminate\Support\Facades\Mail::fake();
+
         // Test Export
         $exportResponse = $this->actingAs($this->admin)
             ->get('/api/users/export');
@@ -247,9 +260,9 @@ class EmployeeManagementTest extends TestCase
         $exportResponse->assertStatus(200);
         $this->assertEquals('text/csv; charset=UTF-8', $exportResponse->headers->get('content-type'));
 
-        // Test Import
-        $csvContent = "name,email,phone,division_code,office_name,employment_status,join_date\n"
-                    . "Karyawan Baru Import,import.baru@gmail.com,081234567,01,Kantor Pusat,tetap,2026-10-01\n";
+        // Test Import with new columns & auto NIK using DD/MM/YY format
+        $csvContent = "nama,email,hp,divisi,lokasi,status,tanggal_bergabung,nik,nik_atasan\n"
+                    . "Karyawan Baru Import,import.baru@gmail.com,081234567,Supplier,Kantor Pusat,tetap,01/11/26,,\n";
 
         $file = UploadedFile::fake()->createWithContent('employees.csv', $csvContent);
 
@@ -259,11 +272,136 @@ class EmployeeManagementTest extends TestCase
             ]);
 
         $importResponse->assertStatus(200)
-            ->assertJsonPath('imported_count', 1);
+            ->assertJsonPath('imported_count', 1)
+            ->assertJsonPath('skipped_count', 0)
+            ->assertJsonStructure([
+                'message',
+                'imported_count',
+                'skipped_count',
+                'imported_users' => [
+                    ['name', 'employee_id', 'email', 'initial_password']
+                ]
+            ]);
 
         $this->assertDatabaseHas('users', [
             'email' => 'import.baru@gmail.com',
             'name' => 'Karyawan Baru Import',
         ]);
+
+        $importedUser = User::where('email', 'import.baru@gmail.com')->first();
+        $this->assertNotNull($importedUser);
+        $this->assertEquals(9, strlen($importedUser->employee_id));
+        $this->assertStringStartsWith('011126', $importedUser->employee_id);
+
+        \Illuminate\Support\Facades\Mail::assertSent(\App\Mail\NewUserWelcomeMail::class);
+    }
+
+    public function test_import_skips_invalid_and_duplicate_rows(): void
+    {
+        // Karyawan eksisting dengan email duplicate
+        User::create([
+            'employee_id' => '010926055',
+            'name' => 'Existing User',
+            'email' => 'existing@example.com',
+            'password' => Hash::make('password123'),
+            'role' => 'karyawan',
+            'division_id' => $this->division->id,
+            'office_location_id' => $this->location->id,
+            'join_date' => '2026-09-01',
+            'employment_status' => 'tetap',
+            'is_active' => true,
+        ]);
+
+        $csvContent = "nama,email,hp,divisi,lokasi,status,tanggal_bergabung,nik,nik_atasan\n"
+                    . "Valid User,valid.import@example.com,081234567,Supplier,Kantor Pusat,tetap,2026-11-01,,\n"
+                    . "Duplicate User,existing@example.com,081234567,Supplier,Kantor Pusat,tetap,2026-11-01,,\n"
+                    . ",missingemail@example.com,081234567,Supplier,Kantor Pusat,tetap,2026-11-01,,\n";
+
+        $file = UploadedFile::fake()->createWithContent('employees.csv', $csvContent);
+
+        $response = $this->actingAs($this->admin)
+            ->postJson('/api/users/import', [
+                'file' => $file,
+            ]);
+
+        $response->assertStatus(200)
+            ->assertJsonPath('imported_count', 1)
+            ->assertJsonPath('skipped_count', 2);
+
+        $this->assertCount(2, $response->json('errors'));
+    }
+
+    public function test_supervisor_must_have_role_atasan_and_belong_to_same_division(): void
+    {
+        $otherDivision = Division::create([
+            'code' => '02',
+            'name' => 'Teknologi Informasi',
+            'is_active' => true,
+        ]);
+
+        $atasanOtherDiv = User::create([
+            'employee_id' => '020126001',
+            'name' => 'Atasan Divisi Lain',
+            'email' => 'atasan.other@example.com',
+            'password' => Hash::make('password123'),
+            'role' => 'atasan',
+            'division_id' => $otherDivision->id,
+            'office_location_id' => $this->location->id,
+            'join_date' => '2026-01-01',
+            'employment_status' => 'tetap',
+            'is_active' => true,
+        ]);
+
+        // 1. Gagal jika memilih user dengan role 'admin' sebagai supervisor
+        $resAdminSup = $this->actingAs($this->admin)->postJson('/api/users', [
+            'name' => 'Karyawan Baru',
+            'email' => 'karyawan.baru1@example.com',
+            'division_id' => $this->division->id,
+            'office_location_id' => $this->location->id,
+            'supervisor_id' => $this->admin->id, // Role admin
+            'join_date' => '2026-11-01',
+            'role' => 'karyawan',
+        ]);
+        $resAdminSup->assertStatus(422)
+            ->assertJsonValidationErrors(['supervisor_id']);
+
+        // 2. Gagal jika memilih atasan dari divisi lain
+        $resOtherDiv = $this->actingAs($this->admin)->postJson('/api/users', [
+            'name' => 'Karyawan Baru',
+            'email' => 'karyawan.baru2@example.com',
+            'division_id' => $this->division->id,
+            'office_location_id' => $this->location->id,
+            'supervisor_id' => $atasanOtherDiv->id, // Divisi 02, karyawan di Divisi 01
+            'join_date' => '2026-11-01',
+            'role' => 'karyawan',
+        ]);
+        $resOtherDiv->assertStatus(422)
+            ->assertJsonValidationErrors(['supervisor_id']);
+
+        // 3. Berhasil jika memilih atasan di divisi yang sama
+        $resSuccess = $this->actingAs($this->admin)->postJson('/api/users', [
+            'name' => 'Karyawan Baru',
+            'email' => 'karyawan.baru3@example.com',
+            'division_id' => $this->division->id,
+            'office_location_id' => $this->location->id,
+            'supervisor_id' => $this->supervisor->id, // Role atasan di Divisi 01
+            'join_date' => '2026-11-01',
+            'role' => 'karyawan',
+        ]);
+        $resSuccess->assertStatus(201);
+    }
+
+    public function test_can_filter_leaders_by_role_and_division(): void
+    {
+        $response = $this->actingAs($this->admin)
+            ->getJson("/api/dashboard-users/leaders?role=atasan&division_id={$this->division->id}");
+
+        $response->assertStatus(200);
+        $data = $response->json('data');
+        $this->assertNotEmpty($data);
+        foreach ($data as $item) {
+            $this->assertEquals('atasan', $item['role']);
+            $this->assertEquals($this->division->id, $item['division_id']);
+        }
     }
 }

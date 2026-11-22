@@ -448,6 +448,45 @@ class UserController extends Controller
     }
 
     /**
+     * @OA\Get(
+     *     path="/api/users/import-template",
+     *     tags={"Manajemen Karyawan"},
+     *     summary="Unduh Template Format CSV untuk Impor Karyawan",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\Response(response=200, description="File template CSV berhasil diunduh.")
+     * )
+     */
+    public function importTemplate(): StreamedResponse
+    {
+        $headers = [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="template_impor_karyawan.csv"',
+        ];
+
+        return response()->stream(function () {
+            $handle = fopen('php://output', 'w');
+            fprintf($handle, chr(0xEF).chr(0xBB).chr(0xBF)); // BOM for Excel
+
+            // Header kolom
+            fputcsv($handle, [
+                'nama', 'email', 'hp', 'divisi', 'lokasi', 'status', 'tanggal_bergabung', 'nik', 'nik_atasan'
+            ]);
+
+            // Baris contoh 1: Pegawai baru (NIK dikosongkan agar dibuat otomatis oleh sistem)
+            fputcsv($handle, [
+                'Budi Santoso', 'budi.santoso@example.com', '081234567890', 'Teknologi Informasi', 'Kantor Pusat', 'tetap', '01/11/26', '', ''
+            ]);
+
+            // Baris contoh 2: Pegawai kontrak dengan atasan
+            fputcsv($handle, [
+                'Siti Aminah', 'siti.aminah@example.com', '081987654321', 'Supplier', 'Kantor Pusat', 'kontrak', '15/11/26', '', '010126002'
+            ]);
+
+            fclose($handle);
+        }, 200, $headers);
+    }
+
+    /**
      * @OA\Post(
      *     path="/api/users/import",
      *     tags={"Manajemen Karyawan"},
@@ -464,74 +503,220 @@ class UserController extends Controller
 
         $file = $request->file('file');
         $handle = fopen($file->getRealPath(), 'r');
-        $header = fgetcsv($handle);
+        $rawHeader = fgetcsv($handle);
 
-        if (!$header) {
+        if (!$rawHeader) {
             return response()->json(['message' => 'File CSV kosong atau tidak valid.'], 422);
         }
 
+        // Normalisasi header (hilangkan BOM jika ada dan ubah ke lowercase)
+        $header = array_map(function ($col) {
+            return strtolower(trim(preg_replace('/[\x00-\x1F\x80-\xFF]/', '', $col)));
+        }, $rawHeader);
+
+        // Map header index
+        $map = [
+            'name' => null,
+            'email' => null,
+            'phone' => null,
+            'division' => null,
+            'location' => null,
+            'status' => null,
+            'join_date' => null,
+            'nik' => null,
+            'supervisor' => null,
+        ];
+
+        foreach ($header as $idx => $col) {
+            if (in_array($col, ['nama', 'name', 'nama_lengkap'])) $map['name'] = $idx;
+            elseif (in_array($col, ['email'])) $map['email'] = $idx;
+            elseif (in_array($col, ['hp', 'phone', 'telepon', 'no_hp', 'no_telepon'])) $map['phone'] = $idx;
+            elseif (in_array($col, ['divisi', 'division', 'unit', 'division_code', 'kode_divisi'])) $map['division'] = $idx;
+            elseif (in_array($col, ['lokasi', 'location', 'kantor', 'office_name', 'lokasi_kantor'])) $map['location'] = $idx;
+            elseif (in_array($col, ['status', 'employment_status', 'status_kepegawaian'])) $map['status'] = $idx;
+            elseif (in_array($col, ['tanggal_bergabung', 'join_date', 'tgl_masuk', 'join_date_str'])) $map['join_date'] = $idx;
+            elseif (in_array($col, ['nik', 'nip', 'employee_id'])) $map['nik'] = $idx;
+            elseif (in_array($col, ['nik_atasan', 'supervisor_nik', 'atasan_nik', 'atasan', 'supervisor'])) $map['supervisor'] = $idx;
+        }
+
+        // Fallback positional jika header tidak cocok dengan nama standar
+        if ($map['name'] === null) $map['name'] = 0;
+        if ($map['email'] === null) $map['email'] = 1;
+        if ($map['phone'] === null) $map['phone'] = 2;
+        if ($map['division'] === null) $map['division'] = 3;
+        if ($map['location'] === null) $map['location'] = 4;
+        if ($map['status'] === null) $map['status'] = 5;
+        if ($map['join_date'] === null) $map['join_date'] = 6;
+        if ($map['nik'] === null) $map['nik'] = 7;
+        if ($map['supervisor'] === null) $map['supervisor'] = 8;
+
         $imported = 0;
+        $skipped = 0;
         $errors = [];
+        $importedUsers = [];
 
-        DB::beginTransaction();
-        try {
-            while (($row = fgetcsv($handle)) !== false) {
-                if (count($row) < 5) continue;
-                
-                // Format: name, email, phone, division_code, office_name, employment_status, join_date
-                $name = trim($row[0] ?? '');
-                $email = trim($row[1] ?? '');
-                $phone = trim($row[2] ?? '');
-                $divCode = trim($row[3] ?? '');
-                $officeName = trim($row[4] ?? '');
-                $empStatus = strtolower(trim($row[5] ?? 'tetap'));
-                $joinDateStr = trim($row[6] ?? now()->toDateString());
+        $divisionsCache = Division::all();
+        $locationsCache = OfficeLocation::all();
+        $loginUrl = rtrim(config('app.frontend_url', env('FRONTEND_URL', 'http://localhost:5173')), '/') . '/login';
 
-                if (empty($name) || empty($email) || empty($divCode)) continue;
+        $rowNumber = 1; // Header adalah baris 1
+        while (($row = fgetcsv($handle)) !== false) {
+            $rowNumber++;
+            if (empty(array_filter($row))) continue; // Lewati baris kosong
 
-                if (User::where('email', $email)->exists()) {
-                    continue; // Skip jika email sudah ada
+            $name = trim($row[$map['name']] ?? '');
+            $email = trim($row[$map['email']] ?? '');
+            $phone = trim($row[$map['phone']] ?? '');
+            $divVal = trim($row[$map['division']] ?? '');
+            $locVal = trim($row[$map['location']] ?? '');
+            $statusVal = strtolower(trim($row[$map['status']] ?? 'tetap'));
+            $joinDateVal = trim($row[$map['join_date']] ?? '');
+            $nikVal = trim($row[$map['nik']] ?? '');
+            $supervisorVal = trim($row[$map['supervisor']] ?? '');
+
+            if (empty($name)) {
+                $skipped++;
+                $errors[] = ['row' => $rowNumber, 'name' => '-', 'reason' => 'Nama tidak boleh kosong'];
+                continue;
+            }
+
+            if (empty($email) || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                $skipped++;
+                $errors[] = ['row' => $rowNumber, 'name' => $name, 'reason' => 'Format email tidak valid atau kosong'];
+                continue;
+            }
+
+            if (User::where('email', $email)->exists()) {
+                $skipped++;
+                $errors[] = ['row' => $rowNumber, 'name' => $name, 'reason' => "Email {$email} sudah terdaftar"];
+                continue;
+            }
+
+            // Resolve Division (dukung match berdasarkan code atau name)
+            $division = null;
+            if (!empty($divVal)) {
+                $division = $divisionsCache->first(function ($d) use ($divVal) {
+                    return strcasecmp($d->code, $divVal) === 0 || strcasecmp($d->name, $divVal) === 0;
+                });
+            }
+            if (!$division) {
+                $division = $divisionsCache->first();
+            }
+
+            // Resolve Location
+            $location = null;
+            if (!empty($locVal)) {
+                $location = $locationsCache->first(function ($l) use ($locVal) {
+                    return strcasecmp($l->name, $locVal) === 0;
+                });
+            }
+            if (!$location) {
+                $location = $locationsCache->first();
+            }
+
+            // Resolve Join Date (Prioritaskan format DD/MM/YY, misal 01/11/26)
+            $joinDate = now();
+            if (!empty($joinDateVal)) {
+                $parsed = null;
+                $formats = ['d/m/y', 'd/m/Y', 'd-m-y', 'd-m-Y', 'Y-m-d'];
+                foreach ($formats as $fmt) {
+                    try {
+                        $p = Carbon::createFromFormat($fmt, $joinDateVal);
+                        if ($p !== false) {
+                            $parsed = $p;
+                            break;
+                        }
+                    } catch (\Throwable) {
+                        // Lanjut ke format berikutnya
+                    }
                 }
 
-                $division = Division::where('code', $divCode)->first() ?? Division::first();
-                $location = OfficeLocation::where('name', $officeName)->first() ?? OfficeLocation::first();
-                $joinDate = Carbon::parse($joinDateStr);
+                if ($parsed) {
+                    $joinDate = $parsed;
+                } else {
+                    try {
+                        $joinDate = Carbon::parse($joinDateVal);
+                    } catch (\Throwable $e) {
+                        $joinDate = now();
+                    }
+                }
+            }
 
+            // Resolve NIK: jika ada validasi duplikat, jika kosong generate otomatis
+            if (!empty($nikVal)) {
+                if (User::where('employee_id', $nikVal)->exists()) {
+                    $skipped++;
+                    $errors[] = ['row' => $rowNumber, 'name' => $name, 'reason' => "NIK {$nikVal} sudah terdaftar"];
+                    continue;
+                }
+                $employeeId = $nikVal;
+            } else {
                 $employeeId = $this->employeeNumberService->generate($division->code, $joinDate->year, $joinDate->month);
-                $initialPassword = $this->employeeNumberService->generateInitialPassword();
+            }
 
-                User::create([
+            // Resolve Supervisor
+            $supervisorId = null;
+            if (!empty($supervisorVal)) {
+                $sup = User::where('employee_id', $supervisorVal)
+                    ->orWhere('email', $supervisorVal)
+                    ->first();
+                if ($sup) {
+                    $supervisorId = $sup->id;
+                }
+            }
+
+            $empStatus = in_array($statusVal, ['tetap', 'kontrak']) ? $statusVal : 'tetap';
+            $initialPassword = $this->employeeNumberService->generateInitialPassword();
+
+            try {
+                $user = User::create([
                     'employee_id' => $employeeId,
                     'name' => $name,
                     'email' => $email,
                     'phone' => $phone ?: null,
                     'password' => Hash::make($initialPassword),
                     'role' => 'karyawan',
-                    'employment_status' => in_array($empStatus, ['tetap', 'kontrak']) ? $empStatus : 'tetap',
+                    'employment_status' => $empStatus,
                     'division_id' => $division->id,
                     'office_location_id' => $location?->id,
+                    'supervisor_id' => $supervisorId,
                     'join_date' => $joinDate->toDateString(),
                     'annual_leave_balance' => 12,
                     'must_change_password' => true,
                     'is_active' => true,
                 ]);
 
-                $imported++;
-            }
+                // Kirim email sambutan
+                try {
+                    Mail::to($email)->send(
+                        new NewUserWelcomeMail($user, $initialPassword, $loginUrl, false)
+                    );
+                } catch (\Throwable $mailErr) {
+                    Log::warning("Gagal mengirim email welcome pada import massal ke {$email}: " . $mailErr->getMessage());
+                }
 
-            DB::commit();
-        } catch (\Throwable $e) {
-            DB::rollBack();
-            return response()->json([
-                'message' => 'Gagal memproses impor CSV: ' . $e->getMessage(),
-            ], 422);
-        } finally {
-            fclose($handle);
+                $imported++;
+                $importedUsers[] = [
+                    'name' => $user->name,
+                    'employee_id' => $user->employee_id,
+                    'email' => $user->email,
+                    'initial_password' => $initialPassword,
+                    'division' => $division->name,
+                ];
+            } catch (\Throwable $e) {
+                $skipped++;
+                $errors[] = ['row' => $rowNumber, 'name' => $name, 'reason' => 'Gagal menyimpan: ' . $e->getMessage()];
+            }
         }
 
+        fclose($handle);
+
         return response()->json([
-            'message' => "Berhasil mengimpor {$imported} data karyawan.",
+            'message' => "Proses impor selesai. {$imported} data berhasil diimpor, {$skipped} baris dilewati.",
             'imported_count' => $imported,
+            'skipped_count' => $skipped,
+            'errors' => $errors,
+            'imported_users' => $importedUsers,
         ]);
     }
 }

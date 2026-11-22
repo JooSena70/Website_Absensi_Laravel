@@ -72,6 +72,7 @@ Route::middleware('role:admin,super_admin')->group(function () {
     Route::put('/settings', [SettingController::class, 'update']);
 
     // Manajemen User & Karyawan
+    Route::get('/users/import-template', [UserController::class, 'importTemplate']);
     Route::get('/users/export', [UserController::class, 'export']);
     Route::post('/users/import', [UserController::class, 'import']);
     Route::get('/users/generate-nik', [UserController::class, 'generateNik']);

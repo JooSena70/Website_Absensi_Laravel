@@ -26,6 +26,9 @@ export const employeeService = {
   // Ekspor CSV
   exportEmployeesCsv: () => client.get('/users/export', { responseType: 'blob' }),
 
+  // Unduh Template Impor CSV
+  downloadImportTemplate: () => client.get('/users/import-template', { responseType: 'blob' }),
+
   // Impor CSV
   importEmployeesCsv: (file) => {
     const formData = new FormData();
@@ -38,7 +41,7 @@ export const employeeService = {
   // Referensi dropdown
   getDivisions: () => client.get('/divisions'),
   getLocations: () => client.get('/locations'),
-  getSupervisors: () => client.get('/dashboard-users/leaders'),
+  getSupervisors: (params) => client.get('/dashboard-users/leaders', { params: { role: 'atasan', ...params } }),
 };
 
 export default employeeService;

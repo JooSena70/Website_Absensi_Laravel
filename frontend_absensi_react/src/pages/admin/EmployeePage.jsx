@@ -47,7 +47,7 @@ export const EmployeePage = () => {
     employee: null,
   });
 
-  // Credential Modal State (untuk karyawan baru)
+  // Credential Modal State (untuk karyawan baru tunggal)
   const [credentialModal, setCredentialModal] = useState({
     isOpen: false,
     nik: '',
@@ -56,6 +56,26 @@ export const EmployeePage = () => {
     password: '',
     copied: false,
   });
+
+  // Import Modal State (Impor massal dari CSV)
+  const [importModal, setImportModal] = useState({
+    isOpen: false,
+    file: null,
+    fileName: '',
+    submitting: false,
+    downloadingTemplate: false,
+    result: null, // { message, imported_count, skipped_count, errors, imported_users }
+    error: null,
+  });
+  const modalFileInputRef = useRef(null);
+
+  // Filter Atasan Langsung: hanya yang memiliki peran 'atasan' dan sesuai divisi form
+  const availableSupervisors = useMemo(() => {
+    if (!formData.division_id) return [];
+    return supervisors.filter(
+      (s) => s.role === 'atasan' && String(s.division_id) === String(formData.division_id)
+    );
+  }, [supervisors, formData.division_id]);
 
   // Update NIK preview saat Divisi atau Tanggal Bergabung berubah di Tambah Karyawan
   const handleDivOrDateChange = async (newDivisionId, newJoinDate) => {
@@ -215,22 +235,108 @@ export const EmployeePage = () => {
     }
   };
 
-  // Impor CSV
-  const handleFileChange = async (e) => {
+  // Unduh Template Impor CSV
+  const handleDownloadTemplate = async () => {
+    try {
+      setImportModal((prev) => ({ ...prev, downloadingTemplate: true, error: null }));
+      const res = await employeeService.downloadImportTemplate();
+      const url = window.URL.createObjectURL(new Blob([res.data], { type: 'text/csv;charset=utf-8;' }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', 'template_impor_karyawan.csv');
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+    } catch (err) {
+      setImportModal((prev) => ({ ...prev, error: 'Gagal mengunduh template CSV.' }));
+    } finally {
+      setImportModal((prev) => ({ ...prev, downloadingTemplate: false }));
+    }
+  };
+
+  // Pilih berkas untuk Impor di Modal
+  const handleImportModalFileSelect = (e) => {
     const file = e.target.files?.[0];
-    if (!file) return;
+    if (file) {
+      setImportModal((prev) => ({
+        ...prev,
+        file: file,
+        fileName: file.name,
+        error: null,
+      }));
+    }
+  };
+
+  // Submit Impor CSV dari Modal
+  const handleSubmitImport = async () => {
+    if (!importModal.file) {
+      setImportModal((prev) => ({ ...prev, error: 'Silakan pilih berkas CSV terlebih dahulu.' }));
+      return;
+    }
 
     try {
-      setLoading(true);
-      const res = await employeeService.importEmployeesCsv(file);
-      setSuccessMessage(res.data?.message || 'Impor data karyawan berhasil.');
+      setImportModal((prev) => ({ ...prev, submitting: true, error: null }));
+      const res = await employeeService.importEmployeesCsv(importModal.file);
+      setImportModal((prev) => ({
+        ...prev,
+        submitting: false,
+        result: res.data,
+      }));
+      setSuccessMessage(res.data?.message || 'Impor data karyawan berhasil diproses.');
       await fetchEmployees();
     } catch (err) {
-      setError(err.response?.data?.message || 'Gagal mengimpor file CSV.');
-    } finally {
-      setLoading(false);
-      if (fileInputRef.current) fileInputRef.current.value = '';
+      setImportModal((prev) => ({
+        ...prev,
+        submitting: false,
+        error: err.response?.data?.message || 'Gagal memproses impor CSV.',
+      }));
     }
+  };
+
+  // Unduh Rekap Kredensial Baru hasil impor
+  const handleDownloadImportCredentials = () => {
+    if (!importModal.result?.imported_users?.length) return;
+    const users = importModal.result.imported_users;
+    let csvContent = "\uFEFFNama Lengkap,NIK,Email,Password Sementara,Divisi\n";
+    users.forEach((u) => {
+      csvContent += `"${u.name}","${u.employee_id}","${u.email}","${u.initial_password}","${u.division || '-'}"\n`;
+    });
+
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute('download', `rekap_kredensial_karyawan_${new Date().toISOString().slice(0, 10)}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+  };
+
+  // Buka Modal Impor
+  const openImportModal = () => {
+    setImportModal({
+      isOpen: true,
+      file: null,
+      fileName: '',
+      submitting: false,
+      downloadingTemplate: false,
+      result: null,
+      error: null,
+    });
+  };
+
+  // Tutup Modal Impor
+  const closeImportModal = () => {
+    setImportModal({
+      isOpen: false,
+      file: null,
+      fileName: '',
+      submitting: false,
+      downloadingTemplate: false,
+      result: null,
+      error: null,
+    });
+    if (modalFileInputRef.current) modalFileInputRef.current.value = '';
   };
 
   // Pagination Logic
@@ -251,16 +357,8 @@ export const EmployeePage = () => {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Manajemen Karyawan</h1>
           <div className="flex items-center gap-2">
-            {/* Input File Tersembunyi untuk Impor */}
-            <input
-              type="file"
-              ref={fileInputRef}
-              onChange={handleFileChange}
-              accept=".csv"
-              className="hidden"
-            />
             <button
-              onClick={() => fileInputRef.current?.click()}
+              onClick={openImportModal}
               className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold rounded-lg shadow-2xs transition-colors cursor-pointer"
             >
               <span>Import</span>
@@ -657,13 +755,20 @@ export const EmployeePage = () => {
                     onChange={(e) => setFormData({ ...formData, supervisor_id: e.target.value })}
                     className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none bg-white"
                   >
-                    <option value="">-- Pilih Atasan --</option>
-                    {supervisors.map((s) => (
+                    <option value="">
+                      {availableSupervisors.length > 0 ? '-- Pilih Atasan --' : '-- Belum Ada Atasan di Divisi Ini --'}
+                    </option>
+                    {availableSupervisors.map((s) => (
                       <option key={s.id} value={s.id}>
-                        {s.name} ({s.role})
+                        {s.name}
                       </option>
                     ))}
                   </select>
+                  {availableSupervisors.length === 0 && formData.division_id && (
+                    <p className="text-[10px] text-amber-600 mt-1">
+                      Belum ada atasan terdaftar di divisi ini.
+                    </p>
+                  )}
                 </div>
                 <div>
                   <label className="block font-medium text-slate-700 mb-1">Lokasi Kantor</label>
@@ -691,7 +796,11 @@ export const EmployeePage = () => {
                     value={formData.division_id || ''}
                     onChange={(e) => {
                       const divId = e.target.value;
-                      setFormData({ ...formData, division_id: divId });
+                      setFormData((prev) => ({
+                        ...prev,
+                        division_id: divId,
+                        supervisor_id: '', // Reset atasan saat divisi berubah
+                      }));
                       handleDivOrDateChange(divId, formData.join_date);
                     }}
                     className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none bg-white"
@@ -828,13 +937,20 @@ export const EmployeePage = () => {
                     onChange={(e) => setFormData({ ...formData, supervisor_id: e.target.value })}
                     className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none bg-white"
                   >
-                    <option value="">-- Pilih Atasan --</option>
-                    {supervisors.map((s) => (
+                    <option value="">
+                      {availableSupervisors.length > 0 ? '-- Pilih Atasan --' : '-- Belum Ada Atasan di Divisi Ini --'}
+                    </option>
+                    {availableSupervisors.map((s) => (
                       <option key={s.id} value={s.id}>
-                        {s.name} ({s.role})
+                        {s.name}
                       </option>
                     ))}
                   </select>
+                  {availableSupervisors.length === 0 && formData.division_id && (
+                    <p className="text-[10px] text-amber-600 mt-1">
+                      Belum ada atasan terdaftar di divisi ini.
+                    </p>
+                  )}
                 </div>
                 <div>
                   <label className="block font-medium text-slate-700 mb-1">Lokasi Kantor</label>
@@ -860,7 +976,19 @@ export const EmployeePage = () => {
                   <select
                     required
                     value={formData.division_id || ''}
-                    onChange={(e) => setFormData({ ...formData, division_id: e.target.value })}
+                    onChange={(e) => {
+                      const divId = e.target.value;
+                      setFormData((prev) => {
+                        const isCurrentValid = supervisors.some(
+                          (s) => String(s.id) === String(prev.supervisor_id) && String(s.division_id) === String(divId) && s.role === 'atasan'
+                        );
+                        return {
+                          ...prev,
+                          division_id: divId,
+                          supervisor_id: isCurrentValid ? prev.supervisor_id : '',
+                        };
+                      });
+                    }}
                     className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none bg-white"
                   >
                     {divisions.map((d) => (
@@ -1120,6 +1248,145 @@ export const EmployeePage = () => {
                 className="px-5 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-lg font-semibold text-xs shadow-xs disabled:opacity-50 cursor-pointer"
               >
                 {formSubmitting ? 'Menghapus...' : 'Ya, Hapus'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ==================================================== */}
+      {/* MODAL 6: Impor Data Karyawan Massal dari CSV         */}
+      {/* ==================================================== */}
+      {importModal.isOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-xl w-full p-6 text-left space-y-4 my-8">
+            {/* Header Modal */}
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              <h3 className="text-lg font-bold text-slate-900 tracking-tight">Impor Data Karyawan</h3>
+              <button
+                type="button"
+                onClick={closeImportModal}
+                className="p-1 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer"
+              >
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+
+            {/* Deskripsi Kolom */}
+            <p className="text-xs text-slate-600 leading-relaxed">
+              Unggah berkas CSV dengan kolom: <span className="font-bold text-slate-800">nama, email, hp, divisi, lokasi, status, tanggal_bergabung (format DD/MM/YY), nik, nik_atasan</span>. Baris yang tidak valid akan dilewati dan dilaporkan.
+            </p>
+
+            {/* Kotak Upload & Tombol Unduh Template */}
+            <div className="border border-dashed border-sky-300 bg-sky-50/20 rounded-xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0 flex-1">
+                <input
+                  type="file"
+                  ref={modalFileInputRef}
+                  onChange={handleImportModalFileSelect}
+                  accept=".csv,text/csv"
+                  className="hidden"
+                />
+                <button
+                  type="button"
+                  onClick={() => modalFileInputRef.current?.click()}
+                  className="px-3.5 py-2 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold rounded-lg shadow-2xs transition-colors cursor-pointer shrink-0"
+                >
+                  Choose File
+                </button>
+                <span className="text-xs text-slate-600 truncate max-w-[180px] sm:max-w-[240px]">
+                  {importModal.fileName || 'No file chosen'}
+                </span>
+              </div>
+
+              <button
+                type="button"
+                onClick={handleDownloadTemplate}
+                disabled={importModal.downloadingTemplate}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold rounded-lg shadow-2xs transition-colors cursor-pointer shrink-0 disabled:opacity-50"
+              >
+                <svg className="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                </svg>
+                <span>{importModal.downloadingTemplate ? 'Mengunduh...' : 'Unduh Template'}</span>
+              </button>
+            </div>
+
+            {/* Error Message */}
+            {importModal.error && (
+              <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-700 flex items-start gap-2">
+                <span className="font-bold">Error:</span>
+                <span>{importModal.error}</span>
+              </div>
+            )}
+
+            {/* Hasil Ringkasan Impor */}
+            {importModal.result && (
+              <div className="space-y-3 pt-1">
+                <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center justify-between flex-wrap gap-2">
+                  <div className="text-xs text-emerald-800">
+                    <p className="font-bold">✓ {importModal.result.imported_count} Karyawan Berhasil Diimpor</p>
+                    <p className="text-[11px] text-emerald-700">Email sambutan & kredensial login telah otomatis dikirimkan ke masing-masing pegawai.</p>
+                  </div>
+                  {importModal.result.imported_users?.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={handleDownloadImportCredentials}
+                      className="inline-flex items-center gap-1 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold shadow-2xs transition-colors cursor-pointer"
+                      title="Unduh berkas CSV berisi NIK dan password sementara hasil impor"
+                    >
+                      <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                      </svg>
+                      <span>Unduh Rekap Kredensial</span>
+                    </button>
+                  )}
+                </div>
+
+                {importModal.result.skipped_count > 0 && (
+                  <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-800 space-y-1.5">
+                    <p className="font-bold">⚠️ {importModal.result.skipped_count} Baris Dilewati:</p>
+                    <div className="max-h-28 overflow-y-auto space-y-1 pr-1 text-[11px]">
+                      {importModal.result.errors?.map((err, i) => (
+                        <div key={i} className="flex items-start gap-1 text-amber-900">
+                          <span className="font-mono font-semibold">Baris {err.row}:</span>
+                          <span>{err.reason} {err.name && err.name !== '-' ? `(${err.name})` : ''}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Footer Modal */}
+            <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
+              <button
+                type="button"
+                onClick={closeImportModal}
+                className="px-4 py-2 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold text-xs rounded-lg shadow-2xs transition-colors cursor-pointer"
+              >
+                Tutup
+              </button>
+              <button
+                type="button"
+                disabled={importModal.submitting || !importModal.file}
+                onClick={handleSubmitImport}
+                className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#0284c7] hover:bg-[#0369a1] text-white font-semibold text-xs rounded-lg shadow-xs transition-colors disabled:opacity-50 cursor-pointer"
+              >
+                {importModal.submitting ? (
+                  <>
+                    <svg className="animate-spin -ml-0.5 mr-1 h-3.5 w-3.5 text-white" fill="none" viewBox="0 0 24 24">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                    <span>Memproses...</span>
+                  </>
+                ) : (
+                  <span>Impor Data</span>
+                )}
               </button>
             </div>
           </div>
