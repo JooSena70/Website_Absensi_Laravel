@@ -20,6 +20,7 @@ import AdminSchedulePage from './pages/admin/AdminSchedulePage';
 import AdminMonitoringPage from './pages/admin/AdminMonitoringPage';
 import AdminCalendarPage from './pages/admin/AdminCalendarPage';
 import AdminReportPage from './pages/admin/AdminReportPage';
+import SettingsPage from './pages/admin/SettingsPage';
 
 import {
   UnauthorizedPage,
@@ -97,7 +98,8 @@ function App() {
             <Route path="/admin/schedules" element={<AdminSchedulePage />} />
             <Route path="/admin/calendar" element={<AdminCalendarPage />} />
             <Route path="/admin/reports" element={<AdminReportPage />} />
-            <Route path="/admin/settings" element={<PlaceholderWrapper title="Pengaturan Sistem" desc="Konfigurasi parameter presensi, radius kantor, dan profil instansi." />} />
+            <Route path="/admin/settings" element={<SettingsPage />} />
+            <Route path="/admin/pengaturan" element={<Navigate to="/admin/settings" replace />} />
           </Route>
         </Route>
 
