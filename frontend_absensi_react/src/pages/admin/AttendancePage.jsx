@@ -495,6 +495,21 @@ export const AttendancePage = () => {
 
               <button
                 type="button"
+                onClick={() => setActiveStatus('mencurigakan')}
+                className={`px-2.5 py-1 text-xs font-medium rounded-lg transition flex items-center gap-1.5 ${
+                  activeStatus === 'mencurigakan'
+                    ? 'bg-amber-600 text-white font-semibold shadow-2xs'
+                    : 'bg-white text-slate-600 border border-slate-200/80 hover:bg-slate-100'
+                }`}
+              >
+                <span>Mencurigakan</span>
+                <span className={`px-1.5 py-0.2 rounded-md text-[11px] ${activeStatus === 'mencurigakan' ? 'bg-amber-700 text-white' : 'bg-slate-100 text-slate-700'}`}>
+                  {dailySummary.mencurigakan || 0}
+                </span>
+              </button>
+
+              <button
+                type="button"
                 onClick={() => setActiveStatus('sakit')}
                 className={`px-2.5 py-1 text-xs font-medium rounded-lg transition flex items-center gap-1.5 ${
                   activeStatus === 'sakit'
@@ -846,9 +861,22 @@ export const AttendancePage = () => {
               </div>
 
               <div className="p-6 space-y-5 text-xs">
+                {/* Banner Peringatan jika Mencurigakan */}
+                {selectedAttendance.is_suspicious && (
+                  <div className="p-3.5 bg-amber-50 border border-amber-300 rounded-xl text-amber-900 flex items-start gap-2.5">
+                    <span className="text-base text-amber-600 shrink-0">⚠️</span>
+                    <div>
+                      <span className="font-bold text-xs block text-amber-900">Indikasi Presensi Mencurigakan</span>
+                      <p className="text-[11px] text-amber-800 mt-0.5 leading-relaxed">
+                        {selectedAttendance.suspicious_reason || 'Lokasi titik GPS berada di luar radius aman kantor (>100m) atau akurasi GPS terlalu rendah (>100m).'}
+                      </p>
+                    </div>
+                  </div>
+                )}
+
                 {/* Header Info & Titik GPS Card */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-start">
-                  {/* Kiri: Nama & Status */}
+                  {/* Kiri: Nama, Status & Foto */}
                   <div>
                     <span className="text-[11px] text-slate-400 font-medium block">Karyawan</span>
                     <h4 className="text-base font-bold text-slate-900 leading-tight">
@@ -857,17 +885,59 @@ export const AttendancePage = () => {
                     <span className="text-xs font-mono text-slate-500 block mb-2">
                       {selectedAttendance.user?.employee_id}
                     </span>
-                    <div>{getStatusBadge(selectedAttendance.status)}</div>
+                    <div className="flex items-center gap-2 mb-3">
+                      {getStatusBadge(selectedAttendance.status)}
+                      {selectedAttendance.is_suspicious && (
+                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300">
+                          <span>⚠️ Mencurigakan</span>
+                        </span>
+                      )}
+                    </div>
+
+                    {/* Foto Swafoto jika tersedia */}
+                    {(selectedAttendance.checkin_photo_url || selectedAttendance.checkin_photo_path) && (
+                      <div className="mt-2">
+                        <span className="text-[11px] text-slate-400 font-medium block mb-1">Foto Swafoto Masuk</span>
+                        <div className="w-24 h-24 rounded-xl overflow-hidden bg-slate-900 border border-slate-200 shadow-2xs">
+                          <img
+                            src={
+                              selectedAttendance.checkin_photo_url
+                                ? (selectedAttendance.checkin_photo_url.startsWith('http://localhost/') && !selectedAttendance.checkin_photo_url.startsWith('http://localhost:8000/')
+                                    ? selectedAttendance.checkin_photo_url.replace('http://localhost/', 'http://localhost:8000/')
+                                    : selectedAttendance.checkin_photo_url)
+                                : `http://localhost:8000/storage/${selectedAttendance.checkin_photo_path}`
+                            }
+                            alt="Foto Swafoto"
+                            className="w-full h-full object-cover"
+                            onError={(e) => {
+                              e.target.style.display = 'none';
+                            }}
+                          />
+                        </div>
+                      </div>
+                    )}
                   </div>
 
                   {/* Kanan: Titik GPS Card */}
                   <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
-                    <span className="text-[11px] font-semibold text-slate-700 block">Titik GPS</span>
-                    <div className="w-full h-24 bg-slate-100 border border-slate-200 rounded-lg flex flex-col items-center justify-center text-slate-400">
-                      <svg className="w-6 h-6 text-blue-500 mb-1" fill="currentColor" viewBox="0 0 20 20">
-                        <path fillRule="evenodd" d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z" clipRule="evenodd" />
-                      </svg>
-                      <span className="text-[11px] text-slate-500 font-medium">Kantor radius (150m)</span>
+                    <span className="text-[11px] font-semibold text-slate-700 block">Titik GPS & Akurasi</span>
+                    <div className="w-full bg-white border border-slate-200 rounded-lg p-2.5 space-y-1">
+                      <div className="flex items-center justify-between text-[11px]">
+                        <span className="text-slate-500">Jarak Presensi:</span>
+                        <strong className={selectedAttendance.checkin_distance_m > 100 ? 'text-amber-700 font-bold' : 'text-emerald-700 font-bold'}>
+                          {selectedAttendance.checkin_distance_m !== null ? `${selectedAttendance.checkin_distance_m} meter` : '-'}
+                        </strong>
+                      </div>
+                      <div className="flex items-center justify-between text-[11px]">
+                        <span className="text-slate-500">Akurasi GPS:</span>
+                        <strong className={selectedAttendance.checkin_accuracy_m > 100 ? 'text-amber-700 font-bold' : 'text-slate-700'}>
+                          {selectedAttendance.checkin_accuracy_m !== null ? `±${selectedAttendance.checkin_accuracy_m} meter` : '-'}
+                        </strong>
+                      </div>
+                      <div className="flex items-center justify-between text-[11px]">
+                        <span className="text-slate-500">Batas Kantor:</span>
+                        <span className="text-slate-600 font-medium">100 meter</span>
+                      </div>
                     </div>
                     {selectedAttendance.checkin_latitude && (
                       <a

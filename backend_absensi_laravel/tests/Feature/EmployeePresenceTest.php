@@ -268,4 +268,67 @@ class EmployeePresenceTest extends TestCase
             'manual_reason' => 'Kamera Bermasalah: Kamera smartphone error tidak bisa dibuka.',
         ]);
     }
+
+    public function test_employee_can_get_monthly_presence_history(): void
+    {
+        $token = $this->karyawan->createToken('test')->plainTextToken;
+
+        Attendance::create([
+            'user_id' => $this->karyawan->id,
+            'shift_id' => $this->shift->id,
+            'date' => '2026-11-02',
+            'status' => 'hadir',
+            'checked_in_at' => '2026-11-02 07:54:00',
+            'late_minutes' => 0,
+            'checkin_latitude' => -6.1754,
+            'checkin_longitude' => 106.8271,
+            'checkin_accuracy_m' => 6,
+            'checkin_distance_m' => 38,
+            'checkin_photo_path' => 'attendance-photos/test_selfie.jpg',
+            'checked_out_at' => '2026-11-02 17:05:00',
+            'checkout_status' => 'sudah',
+        ]);
+
+        Attendance::create([
+            'user_id' => $this->karyawan->id,
+            'shift_id' => $this->shift->id,
+            'date' => '2026-11-04',
+            'status' => 'telat',
+            'checked_in_at' => '2026-11-04 08:20:00',
+            'late_minutes' => 20,
+            'checkin_latitude' => -6.1754,
+            'checkin_longitude' => 106.8271,
+            'checkin_accuracy_m' => 8,
+            'checkin_distance_m' => 45,
+            'checkout_status' => 'belum',
+        ]);
+
+        $response = $this->withHeader('Authorization', 'Bearer ' . $token)
+            ->getJson('/api/presence/history?month=11&year=2026');
+
+        $response->assertStatus(200)
+            ->assertJsonStructure([
+                'status',
+                'data' => [
+                    'period' => ['month', 'year', 'month_name'],
+                    'summary' => ['hadir', 'terlambat', 'sakit', 'cuti', 'dinas', 'alpha'],
+                    'attendances',
+                    'days_map',
+                ],
+            ])
+            ->assertJson([
+                'status' => 'success',
+                'data' => [
+                    'period' => [
+                        'month' => 11,
+                        'year' => 2026,
+                        'month_name' => 'November',
+                    ],
+                    'summary' => [
+                        'hadir' => 1,
+                        'terlambat' => 1,
+                    ],
+                ],
+            ]);
+    }
 }

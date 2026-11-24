@@ -34,6 +34,7 @@ Route::middleware(['auth:sanctum', 'ensure.password.changed'])->group(function (
     
     // Absensi Inti (Karyawan, Atasan, Admin)
     Route::get('/presence/today', [EmployeePresenceController::class, 'today']);
+    Route::get('/presence/history', [EmployeePresenceController::class, 'history']);
     Route::post('/presence/check-in', [EmployeePresenceController::class, 'checkIn']);
     Route::post('/presence/check-out', [EmployeePresenceController::class, 'checkOut']);
     Route::post('/presence/manual', [EmployeePresenceController::class, 'manual']);

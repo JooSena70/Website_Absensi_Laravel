@@ -4,6 +4,8 @@ import { useAuth } from '../../context/AuthContext';
 import { presenceService } from '../../api/presenceService';
 import PresenceHomeTab from './components/PresenceHomeTab';
 import PresenceCameraTab from './components/PresenceCameraTab';
+import PresenceHistoryTab from './components/PresenceHistoryTab';
+import PresenceLeaveTab from './components/PresenceLeaveTab';
 
 export default function EmployeePresencePage() {
   const { user, logout } = useAuth();
@@ -125,129 +127,14 @@ export default function EmployeePresencePage() {
               />
             )}
 
-            {/* 2. TAB RIWAYAT (SESUAI MOCKUP RIWAYAT_PRESENSI_MOBILE.PNG) */}
+            {/* 2. TAB RIWAYAT (SESUAI MOCKUP RIWAYAT_PRESENSI_MOBILE.PNG & DETAIL_PRESENSI_KARYAWAN.PNG) */}
             {activeTab === 'history' && (
-              <div className="flex-1 flex flex-col bg-slate-50 p-4 pb-8">
-                {/* Header Bulan */}
-                <div className="bg-white rounded-2xl p-4 border border-slate-100 shadow-2xs text-center mb-3">
-                  <div className="flex items-center justify-between">
-                    <button type="button" className="p-1 text-slate-400 hover:text-slate-700">‹</button>
-                    <div>
-                      <h2 className="text-base font-bold text-slate-900">November 2026</h2>
-                      <p className="text-[11px] text-slate-400">Rekapitulasi Bulanan Pegawai</p>
-                    </div>
-                    <button type="button" className="p-1 text-slate-400 hover:text-slate-700">›</button>
-                  </div>
-                </div>
-
-                {/* Ringkasan Status */}
-                <div className="bg-white rounded-2xl p-3.5 border border-slate-100 shadow-2xs mb-3">
-                  <div className="grid grid-cols-3 gap-2 text-[11px]">
-                    <div className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-emerald-500" /><span>Hadir: <strong>18</strong></span></div>
-                    <div className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-amber-500" /><span>Telat: <strong>2</strong></span></div>
-                    <div className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-rose-500" /><span>Alpha: <strong>0</strong></span></div>
-                    <div className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-purple-500" /><span>Sakit: <strong>1</strong></span></div>
-                    <div className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-blue-500" /><span>Cuti: <strong>1</strong></span></div>
-                    <div className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-teal-500" /><span>Dinas: <strong>1</strong></span></div>
-                  </div>
-                </div>
-
-                {/* Kalender Presensi */}
-                <div className="bg-white rounded-2xl p-4 border border-slate-100 shadow-2xs text-center">
-                  <div className="grid grid-cols-7 gap-1 text-[11px] font-semibold text-slate-500 mb-2">
-                    <span>Sen</span><span>Sel</span><span>Rab</span><span>Kam</span><span>Jum</span><span>Sab</span><span>Min</span>
-                  </div>
-                  <div className="grid grid-cols-7 gap-1.5 text-xs font-semibold text-slate-700">
-                    <span className="p-2 text-slate-300"></span>
-                    <span className="p-2 text-slate-300"></span>
-                    <span className="p-2 text-slate-300"></span>
-                    <span className="p-2 text-slate-300"></span>
-                    <span className="p-2 text-slate-300"></span>
-                    <span className="p-2 text-slate-300"></span>
-                    <span className="p-2 flex flex-col items-center">1<span className="w-1.5 h-1.5 rounded-full bg-emerald-500 mt-0.5" /></span>
-                    <span className="p-2 flex flex-col items-center">2<span className="w-1.5 h-1.5 rounded-full bg-emerald-500 mt-0.5" /></span>
-                    <span className="p-2 flex flex-col items-center">3<span className="w-1.5 h-1.5 rounded-full bg-emerald-500 mt-0.5" /></span>
-                    <span className="p-2 flex flex-col items-center">4<span className="w-1.5 h-1.5 rounded-full bg-amber-500 mt-0.5" /></span>
-                    <span className="p-2 flex flex-col items-center">5<span className="w-1.5 h-1.5 rounded-full bg-purple-500 mt-0.5" /></span>
-                    <span className="p-2 flex flex-col items-center">6<span className="w-1.5 h-1.5 rounded-full bg-emerald-500 mt-0.5" /></span>
-                    <span className="p-2 text-slate-300 bg-slate-50 rounded-lg">7</span>
-                    <span className="p-2 text-slate-300 bg-slate-50 rounded-lg">8</span>
-                    <span className="p-2 flex flex-col items-center">9<span className="w-1.5 h-1.5 rounded-full bg-emerald-500 mt-0.5" /></span>
-                    <span className="p-2 flex flex-col items-center">10<span className="w-1.5 h-1.5 rounded-full bg-emerald-500 mt-0.5" /></span>
-                    <span className="p-2 flex flex-col items-center">11<span className="w-1.5 h-1.5 rounded-full bg-emerald-500 mt-0.5" /></span>
-                    <span className="p-2 flex flex-col items-center">12<span className="w-1.5 h-1.5 rounded-full bg-teal-500 mt-0.5" /></span>
-                    <span className="p-2 flex flex-col items-center">13<span className="w-1.5 h-1.5 rounded-full bg-emerald-500 mt-0.5" /></span>
-                    <span className="p-2 text-slate-300 bg-slate-50 rounded-lg">14</span>
-                    <span className="p-2 text-slate-300 bg-slate-50 rounded-lg">15</span>
-                    <span className="p-2 flex flex-col items-center">16<span className="w-1.5 h-1.5 rounded-full bg-emerald-500 mt-0.5" /></span>
-                    <span className="p-2 flex flex-col items-center">17<span className="w-1.5 h-1.5 rounded-full bg-emerald-500 mt-0.5" /></span>
-                    <span className="p-2 flex flex-col items-center">18<span className="w-1.5 h-1.5 rounded-full bg-emerald-500 mt-0.5" /></span>
-                    <span className="p-2 flex flex-col items-center">19<span className="w-1.5 h-1.5 rounded-full bg-amber-500 mt-0.5" /></span>
-                    <span className="p-2 flex flex-col items-center">20<span className="w-1.5 h-1.5 rounded-full bg-emerald-500 mt-0.5" /></span>
-                    <span className="p-2 text-slate-300 bg-slate-50 rounded-lg">21</span>
-                    <span className="p-2 text-slate-300 bg-slate-50 rounded-lg">22</span>
-                    <span className="p-2 flex flex-col items-center bg-blue-50 border border-blue-600 rounded-xl font-bold text-blue-700">23<span className="w-1.5 h-1.5 rounded-full bg-emerald-500 mt-0.5" /></span>
-                    <span className="p-2">24</span><span className="p-2">25</span><span className="p-2">26</span><span className="p-2">27</span><span className="p-2 text-slate-300 bg-slate-50 rounded-lg">28</span><span className="p-2 text-slate-300 bg-slate-50 rounded-lg">29</span>
-                    <span className="p-2">30</span>
-                  </div>
-                  <p className="text-[10px] text-slate-400 mt-4">
-                    Ketuk tanggal pada kalender untuk melihat rincian jam check-in, foto selfie, dan titik GPS.
-                  </p>
-                </div>
-              </div>
+              <PresenceHistoryTab userData={todayData?.user || user} />
             )}
 
-            {/* 3. TAB PENGAJUAN (SESUAI MOCKUP PENGAJUAN_KARYAWAN_MOBILE.PNG) */}
+            {/* 3. TAB PENGAJUAN (SESUAI MOCKUP PENGAJUAN_KARYAWAN_MOBILE.PNG & FORM_PENGAJUAN_KARYAWAN_MOBILE.PNG) */}
             {activeTab === 'leave' && (
-              <div className="flex-1 flex flex-col bg-slate-50 p-4 pb-8">
-                <div className="flex items-center justify-between pb-3 border-b border-slate-200 mb-4">
-                  <h2 className="text-base font-bold text-slate-800">Pengajuan Izin Pegawai</h2>
-                  <button
-                    type="button"
-                    onClick={() => navigate('/admin/pengajuan')}
-                    className="text-xs font-semibold text-[#2563eb]"
-                  >
-                    + Form Baru
-                  </button>
-                </div>
-
-                <div className="bg-white rounded-2xl p-4 border border-slate-100 shadow-2xs mb-4">
-                  <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wider mb-2">
-                    Kuota Hak Cuti Tahunan
-                  </h3>
-                  <div className="flex items-center justify-between text-xs text-slate-600 mb-1">
-                    <span>Terpakai: 2 Hari</span>
-                    <span className="font-bold text-blue-600">Sisa: 10 Hari</span>
-                  </div>
-                  <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
-                    <div className="w-5/6 h-full bg-blue-600 rounded-full" />
-                  </div>
-                </div>
-
-                <div className="space-y-2.5">
-                  <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wider">
-                    Daftar Pengajuan Terakhir
-                  </h3>
-                  <div className="bg-white rounded-xl p-3 border border-slate-100 shadow-2xs flex items-center justify-between">
-                    <div>
-                      <div className="text-xs font-bold text-slate-800">Izin Sakit Rawat Jalan</div>
-                      <div className="text-[11px] text-slate-400 mt-0.5">05 Nov 2026 (1 Hari)</div>
-                    </div>
-                    <span className="bg-emerald-50 text-emerald-700 text-[10px] font-bold px-2 py-0.5 rounded-full border border-emerald-200">
-                      Disetujui
-                    </span>
-                  </div>
-                  <div className="bg-white rounded-xl p-3 border border-slate-100 shadow-2xs flex items-center justify-between">
-                    <div>
-                      <div className="text-xs font-bold text-slate-800">Tugas Dinas Lapangan</div>
-                      <div className="text-[11px] text-slate-400 mt-0.5">12 Nov 2026 (1 Hari)</div>
-                    </div>
-                    <span className="bg-emerald-50 text-emerald-700 text-[10px] font-bold px-2 py-0.5 rounded-full border border-emerald-200">
-                      Disetujui
-                    </span>
-                  </div>
-                </div>
-              </div>
+              <PresenceLeaveTab userData={todayData?.user || user} />
             )}
 
             {/* 4. TAB PROFIL (SESUAI MOCKUP HALAMAN_PROFILE_MOBILE.PNG) */}

@@ -408,4 +408,74 @@ class LeaveRequestTest extends TestCase
         $response->assertStatus(200);
         $this->assertTrue($response->headers->has('content-disposition'));
     }
+
+    public function test_employee_can_submit_own_leave_request_without_user_id(): void
+    {
+        $response = $this->actingAs($this->employeeA)
+            ->postJson('/api/leave-requests', [
+                'type' => 'cuti',
+                'start_date' => '2026-11-25',
+                'end_date' => '2026-11-26',
+                'reason' => 'Urusan keluarga penting',
+            ]);
+
+        $response->assertStatus(201)
+            ->assertJsonPath('data.user_id', $this->employeeA->id)
+            ->assertJsonPath('data.type', 'cuti')
+            ->assertJsonPath('data.total_days', 2)
+            ->assertJsonPath('data.status', 'menunggu');
+
+        $this->assertDatabaseHas('leave_requests', [
+            'user_id' => $this->employeeA->id,
+            'type' => 'cuti',
+            'reason' => 'Urusan keluarga penting',
+        ]);
+    }
+
+    public function test_admin_can_submit_own_leave_request_without_user_id(): void
+    {
+        $response = $this->actingAs($this->admin)
+            ->postJson('/api/leave-requests', [
+                'type' => 'sakit',
+                'start_date' => '2026-11-25',
+                'end_date' => '2026-11-26',
+                'reason' => 'Sakit demam',
+            ]);
+
+        $response->assertStatus(201)
+            ->assertJsonPath('data.user_id', $this->admin->id)
+            ->assertJsonPath('data.type', 'sakit');
+    }
+
+    public function test_can_get_my_own_leave_requests_with_annual_leave_balance(): void
+    {
+        LeaveRequest::create([
+            'user_id' => $this->employeeA->id,
+            'type' => 'sakit',
+            'start_date' => '2026-11-05',
+            'end_date' => '2026-11-05',
+            'total_days' => 1,
+            'reason' => 'Izin Sakit',
+            'status' => 'disetujui',
+        ]);
+
+        LeaveRequest::create([
+            'user_id' => $this->employeeB->id,
+            'type' => 'sakit',
+            'start_date' => '2026-11-06',
+            'end_date' => '2026-11-06',
+            'total_days' => 1,
+            'reason' => 'Izin Sakit B',
+            'status' => 'menunggu',
+        ]);
+
+        // When employeeA requests with my_only=1 or as role karyawan
+        $response = $this->actingAs($this->employeeA)
+            ->getJson('/api/leave-requests?my_only=1');
+
+        $response->assertStatus(200)
+            ->assertJsonPath('annual_leave_balance', 12)
+            ->assertJsonPath('summary.total', 1)
+            ->assertJsonPath('data.0.reason', 'Izin Sakit');
+    }
 }
