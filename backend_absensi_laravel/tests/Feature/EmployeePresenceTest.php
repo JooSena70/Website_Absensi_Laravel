@@ -1,0 +1,271 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Attendance;
+use App\Models\Division;
+use App\Models\OfficeLocation;
+use App\Models\Shift;
+use App\Models\User;
+use Carbon\Carbon;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
+use Tests\TestCase;
+
+class EmployeePresenceTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected User $karyawan;
+    protected Division $division;
+    protected OfficeLocation $office;
+    protected Shift $shift;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->division = Division::create([
+            'code' => '09',
+            'name' => 'Supplier & Logistik',
+            'is_active' => true,
+        ]);
+
+        $this->office = OfficeLocation::create([
+            'name' => 'Kantor Pusat Jakarta',
+            'address' => 'Jl. Merdeka No. 10',
+            'latitude' => -6.1754,
+            'longitude' => 106.8271,
+            'radius_m' => 100,
+            'is_active' => true,
+        ]);
+
+        $this->shift = Shift::create([
+            'division_id' => $this->division->id,
+            'name' => 'Shift Reguler (08:00 - 17:00)',
+            'start_time' => '08:00:00',
+            'end_time' => '17:00:00',
+            'late_tolerance_min' => 15,
+            'work_days' => '1,2,3,4,5',
+            'is_active' => true,
+        ]);
+
+        $this->karyawan = User::create([
+            'employee_id' => '010926021',
+            'name' => 'Enzo Ferarri',
+            'email' => 'enzo@absensi.local',
+            'password' => Hash::make('Secret123!'),
+            'role' => 'karyawan',
+            'employment_status' => 'tetap',
+            'division_id' => $this->division->id,
+            'office_location_id' => $this->office->id,
+            'join_date' => '2025-09-01',
+            'annual_leave_balance' => 10,
+            'must_change_password' => false,
+            'is_active' => true,
+        ]);
+    }
+
+    public function test_employee_can_get_presence_today_dashboard_data(): void
+    {
+        $token = $this->karyawan->createToken('test')->plainTextToken;
+        $now = Carbon::now('Asia/Jakarta');
+
+        $response = $this->withHeader('Authorization', 'Bearer ' . $token)
+            ->getJson('/api/presence/today');
+
+        $response->assertStatus(200)
+            ->assertJsonStructure([
+                'status',
+                'data' => [
+                    'user' => [
+                        'id',
+                        'name',
+                        'employee_id',
+                        'role',
+                        'division',
+                        'office_location',
+                    ],
+                    'today' => [
+                        'date',
+                        'formatted_date',
+                        'server_time',
+                    ],
+                    'shift' => [
+                        'id',
+                        'name',
+                        'start_time',
+                        'end_time',
+                    ],
+                    'attendance',
+                    'monthly_summary' => [
+                        'hadir',
+                        'terlambat',
+                        'izin_sakit',
+                        'alpha',
+                    ],
+                    'recent_activities',
+                ],
+            ])
+            ->assertJson([
+                'status' => 'success',
+                'data' => [
+                    'user' => [
+                        'name' => 'Enzo Ferarri',
+                        'employee_id' => '010926021',
+                        'division' => [
+                            'name' => 'Supplier & Logistik',
+                        ],
+                        'office_location' => [
+                            'name' => 'Kantor Pusat Jakarta',
+                        ],
+                    ],
+                ],
+            ]);
+    }
+
+    public function test_employee_gets_existing_attendance_if_already_checked_in(): void
+    {
+        $token = $this->karyawan->createToken('test')->plainTextToken;
+        $today = Carbon::now('Asia/Jakarta')->toDateString();
+
+        Attendance::create([
+            'user_id' => $this->karyawan->id,
+            'date' => $today,
+            'shift_id' => $this->shift->id,
+            'status' => 'hadir',
+            'checked_in_at' => $today . ' 07:54:12',
+            'late_minutes' => 0,
+            'checkout_status' => 'belum',
+            'is_manual' => false,
+        ]);
+
+        $response = $this->withHeader('Authorization', 'Bearer ' . $token)
+            ->getJson('/api/presence/today');
+
+        $response->assertStatus(200)
+            ->assertJson([
+                'status' => 'success',
+                'data' => [
+                    'attendance' => [
+                        'status' => 'hadir',
+                        'checkout_status' => 'belum',
+                    ],
+                ],
+            ]);
+    }
+
+    public function test_employee_can_check_in_with_selfie_and_valid_gps(): void
+    {
+        Storage::fake('local');
+        $token = $this->karyawan->createToken('test')->plainTextToken;
+
+        $photo = UploadedFile::fake()->image('selfie.jpg', 640, 480);
+
+        $response = $this->withHeader('Authorization', 'Bearer ' . $token)
+            ->postJson('/api/presence/check-in', [
+                'latitude' => -6.1754,
+                'longitude' => 106.8271,
+                'accuracy' => 10.0,
+                'photo' => $photo,
+            ]);
+
+        $response->assertStatus(200)
+            ->assertJson([
+                'status' => 'success',
+                'message' => 'Presensi masuk berhasil dicatat.',
+            ]);
+
+        $this->assertDatabaseHas('attendances', [
+            'user_id' => $this->karyawan->id,
+            'checkout_status' => 'belum',
+            'is_manual' => false,
+        ]);
+    }
+
+    public function test_employee_rejected_when_check_in_outside_office_radius(): void
+    {
+        Storage::fake('local');
+        $token = $this->karyawan->createToken('test')->plainTextToken;
+
+        $photo = UploadedFile::fake()->image('selfie.jpg', 640, 480);
+
+        $response = $this->withHeader('Authorization', 'Bearer ' . $token)
+            ->postJson('/api/presence/check-in', [
+                'latitude' => -6.9175, // Bandung (jauh dari Jakarta)
+                'longitude' => 107.6191,
+                'accuracy' => 10.0,
+                'photo' => $photo,
+            ]);
+
+        $response->assertStatus(422)
+            ->assertJsonStructure([
+                'status',
+                'message',
+            ]);
+    }
+
+    public function test_employee_can_check_out_with_selfie(): void
+    {
+        Storage::fake('local');
+        $token = $this->karyawan->createToken('test')->plainTextToken;
+        $today = Carbon::now('Asia/Jakarta')->toDateString();
+
+        $attendance = Attendance::create([
+            'user_id' => $this->karyawan->id,
+            'date' => $today,
+            'shift_id' => $this->shift->id,
+            'status' => 'hadir',
+            'checked_in_at' => $today . ' 07:54:12',
+            'late_minutes' => 0,
+            'checkout_status' => 'belum',
+            'is_manual' => false,
+        ]);
+
+        $photo = UploadedFile::fake()->image('checkout.jpg', 640, 480);
+
+        $response = $this->withHeader('Authorization', 'Bearer ' . $token)
+            ->postJson('/api/presence/check-out', [
+                'latitude' => -6.1754,
+                'longitude' => 106.8271,
+                'accuracy' => 10.0,
+                'photo' => $photo,
+            ]);
+
+        $response->assertStatus(200)
+            ->assertJson([
+                'status' => 'success',
+                'message' => 'Presensi pulang berhasil dicatat.',
+            ]);
+
+        $this->assertDatabaseHas('attendances', [
+            'id' => $attendance->id,
+            'checkout_status' => 'sudah',
+        ]);
+    }
+
+    public function test_employee_can_submit_manual_presence(): void
+    {
+        $token = $this->karyawan->createToken('test')->plainTextToken;
+
+        $response = $this->withHeader('Authorization', 'Bearer ' . $token)
+            ->postJson('/api/presence/manual', [
+                'type' => 'masuk',
+                'reason' => 'Kamera Bermasalah',
+                'notes' => 'Kamera smartphone error tidak bisa dibuka.',
+            ]);
+
+        $response->assertStatus(200)
+            ->assertJson([
+                'status' => 'success',
+            ]);
+
+        $this->assertDatabaseHas('attendances', [
+            'user_id' => $this->karyawan->id,
+            'is_manual' => true,
+            'manual_reason' => 'Kamera Bermasalah: Kamera smartphone error tidak bisa dibuka.',
+        ]);
+    }
+}

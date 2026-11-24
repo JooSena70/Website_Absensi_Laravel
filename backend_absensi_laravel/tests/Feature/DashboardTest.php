@@ -117,7 +117,7 @@ class DashboardTest extends TestCase
         $token = $this->admin->createToken('test')->plainTextToken;
         $today = Carbon::now('Asia/Jakarta')->toDateString();
 
-        // Siapkan data presensi
+        // Siapkan data presensi normal
         Attendance::create([
             'user_id' => $this->karyawan1->id,
             'date' => $today,
@@ -125,8 +125,25 @@ class DashboardTest extends TestCase
             'status' => 'hadir',
             'checked_in_at' => $today . ' 07:55:00',
             'late_minutes' => 0,
+            'checkin_distance_m' => 45.0,
+            'checkin_accuracy_m' => 15.0,
             'checkout_status' => 'sudah',
             'checked_out_at' => $today . ' 17:05:00',
+            'is_manual' => false,
+        ]);
+
+        // Siapkan data presensi dengan anomali lokasi (presensi mencurigakan: jarak > 100m)
+        Attendance::create([
+            'user_id' => $this->atasan->id,
+            'date' => $today,
+            'shift_id' => $this->shift->id,
+            'status' => 'hadir',
+            'checked_in_at' => $today . ' 08:05:00',
+            'late_minutes' => 5,
+            'checkin_distance_m' => 250.0,
+            'checkin_accuracy_m' => 20.0,
+            'checkout_status' => 'belum',
+            'checked_out_at' => null,
             'is_manual' => false,
         ]);
 
@@ -181,9 +198,17 @@ class DashboardTest extends TestCase
                         'perizinan' => [
                             'pending' => 1,
                         ],
+                        'presensi_mencurigakan' => [
+                            'count' => 1,
+                            'hadir_count' => 2,
+                        ],
+                        'belum_absen_pulang' => [
+                            'count' => 1,
+                            'hadir_count' => 2,
+                        ],
                     ],
                     'kpi' => [
-                        'hadir' => 1,
+                        'hadir' => 2,
                     ],
                 ],
             ]);

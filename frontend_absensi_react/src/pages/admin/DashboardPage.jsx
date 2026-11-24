@@ -264,8 +264,16 @@ export const DashboardPage = () => {
               </svg>
               <span>Alpha</span>
             </div>
-            <div className="text-xl sm:text-2xl font-bold text-[#e11d48] my-1">
-              {kpi.alpha}
+            <div className="text-xl sm:text-2xl font-bold text-[#e11d48] my-1 flex items-baseline">
+              <span>{kpi.alpha}</span>
+              <button
+                type="button"
+                onClick={() => navigate('/admin/kehadiran?filter=alpha')}
+                className="text-xs font-normal underline hover:text-[#be123c] ml-1.5 cursor-pointer text-[#e11d48]"
+                title="Lihat daftar pegawai Alpha"
+              >
+                (Lihat)
+              </button>
             </div>
             <div className="text-[10.5px] text-[#e11d48]/80 font-medium truncate">
               Dari {kpi.total_aktif} karyawan aktif

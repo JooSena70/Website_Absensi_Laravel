@@ -21,6 +21,7 @@ import AdminMonitoringPage from './pages/admin/AdminMonitoringPage';
 import AdminCalendarPage from './pages/admin/AdminCalendarPage';
 import AdminReportPage from './pages/admin/AdminReportPage';
 import SettingsPage from './pages/admin/SettingsPage';
+import EmployeePresencePage from './pages/employee/EmployeePresencePage';
 
 import {
   UnauthorizedPage,
@@ -53,7 +54,7 @@ const RoleBasedRedirect = () => {
   if (['super_admin', 'admin', 'atasan'].includes(user?.role)) {
     return <Navigate to="/admin/dashboard" replace />;
   }
-  return <Navigate to="/attendance" replace />;
+  return <Navigate to="/presensi" replace />;
 };
 
 function App() {
@@ -73,6 +74,9 @@ function App() {
 
           {/* Rute Root / Beranda (Dialihkan sesuai role) */}
           <Route path="/" element={<RoleBasedRedirect />} />
+
+          {/* Rute Presensi Mandiri (Bisa diakses seluruh role: Karyawan, Atasan, Admin, Super Admin) */}
+          <Route path="/presensi" element={<EmployeePresencePage />} />
 
           {/* Rute Karyawan & Atasan (Bisa Melakukan Absensi) */}
           <Route element={<RoleRoute allowedRoles={['karyawan', 'atasan']} />}>

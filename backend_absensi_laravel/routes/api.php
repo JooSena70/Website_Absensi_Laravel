@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\UserController;
 use App\Http\Controllers\Api\ScheduleController;
 use App\Http\Controllers\Api\AttendanceController;
 use App\Http\Controllers\Api\AttendanceAdminController;
+use App\Http\Controllers\Api\EmployeePresenceController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\DashboardUserController;
 use App\Http\Controllers\Api\CalendarController;
@@ -32,6 +33,10 @@ Route::middleware(['auth:sanctum', 'ensure.password.changed'])->group(function (
     Route::post('/auth/change-password', [AuthController::class, 'changePassword']);
     
     // Absensi Inti (Karyawan, Atasan, Admin)
+    Route::get('/presence/today', [EmployeePresenceController::class, 'today']);
+    Route::post('/presence/check-in', [EmployeePresenceController::class, 'checkIn']);
+    Route::post('/presence/check-out', [EmployeePresenceController::class, 'checkOut']);
+    Route::post('/presence/manual', [EmployeePresenceController::class, 'manual']);
     Route::get('/attendance/today', [AttendanceController::class, 'today']);
     Route::post('/attendance/check-in', [AttendanceController::class, 'checkIn']);
     Route::get('/attendance/history', [AttendanceController::class, 'history']);

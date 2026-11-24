@@ -97,6 +97,14 @@ class DashboardController extends Controller
             })
             ->count();
 
+        // Presensi mencurigakan: jarak check-in > 100m dari radius kantor atau akurasi GPS buruk (> 100m)
+        $suspiciousCount = $attendancesToday->whereIn('status', ['hadir', 'telat'])
+            ->filter(function ($att) {
+                return ($att->checkin_distance_m !== null && $att->checkin_distance_m > 100)
+                    || ($att->checkin_accuracy_m !== null && $att->checkin_accuracy_m > 100);
+            })
+            ->count();
+
         $actionCenter = [
             'perizinan' => [
                 'pending' => $leaveRequestsPending,
@@ -112,7 +120,7 @@ class DashboardController extends Controller
                 'hadir_count' => $hadirCount,
             ],
             'presensi_mencurigakan' => [
-                'count' => 0, // Placeholder GPS anomali
+                'count' => $suspiciousCount,
                 'hadir_count' => $hadirCount,
             ],
         ];

@@ -216,24 +216,43 @@ export const AppLayout = ({ children, title = 'Beranda' }) => {
             </button>
           </div>
 
-          {/* User Profile on the Right */}
-          {user && (
-            <div className="flex items-center gap-2.5">
-              <div className="text-right">
-                <div className="text-xs sm:text-[13px] font-bold text-slate-800 leading-tight">
-                  {user.name}
+          {/* Right Action: Tombol Presensi & User Profile */}
+          <div className="flex items-center gap-3">
+            {/* Shortcut Tombol Presensi Saya */}
+            <Link
+              to="/presensi"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-2xs transition-colors"
+              title="Lakukan Presensi Mandiri (Kamera Selfie + GPS)"
+            >
+              <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+              </svg>
+              <span className="hidden sm:inline">Presensi Saya</span>
+              <span className="sm:hidden">Presensi</span>
+            </Link>
+
+            <div className="h-6 w-px bg-slate-200 hidden sm:block" />
+
+            {/* User Profile */}
+            {user && (
+              <div className="flex items-center gap-2.5">
+                <div className="text-right">
+                  <div className="text-xs sm:text-[13px] font-bold text-slate-800 leading-tight">
+                    {user.name}
+                  </div>
+                  <div className="text-[11px] text-slate-400 font-medium">
+                    {getRoleDisplayName(user.role)}
+                  </div>
                 </div>
-                <div className="text-[11px] text-slate-400 font-medium">
-                  {getRoleDisplayName(user.role)}
+                <div className="w-7 h-7 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center font-bold text-xs shadow-2xs">
+                  <svg className="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                  </svg>
                 </div>
               </div>
-              <div className="w-7 h-7 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center font-bold text-xs shadow-2xs">
-                <svg className="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                </svg>
-              </div>
-            </div>
-          )}
+            )}
+          </div>
         </header>
 
         {/* Content Area - THE ONLY SCROLLABLE AREA (Fluid full-width, minimal side gap) */}
