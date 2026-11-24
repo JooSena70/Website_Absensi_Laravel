@@ -221,7 +221,7 @@ class EmployeePresenceController extends Controller
         }
 
         // Simpan File Swafoto
-        $photoPath = $request->file('photo')->store('attendance-photos/' . $now->format('Y/m'), 'local');
+        $photoPath = $request->file('photo')->store('attendance-photos/' . $now->format('Y/m'), 'public');
 
         $attendance = Attendance::create([
             'user_id' => $user->id,
@@ -299,7 +299,7 @@ class EmployeePresenceController extends Controller
         }
 
         // Simpan File Swafoto Pulang
-        $photoPath = $request->file('photo')->store('attendance-photos/' . $now->format('Y/m'), 'local');
+        $photoPath = $request->file('photo')->store('attendance-photos/' . $now->format('Y/m'), 'public');
 
         $attendance->update([
             'checked_out_at' => $now,
@@ -408,6 +408,91 @@ class EmployeePresenceController extends Controller
             'status' => 'success',
             'message' => 'Pengajuan presensi manual berhasil dicatat. Menunggu verifikasi atasan.',
             'data' => $attendance,
+        ], 200);
+    }
+
+    /**
+     * Riwayat presensi bulanan karyawan (GET /api/presence/history).
+     */
+    public function history(Request $request): JsonResponse
+    {
+        $user = $request->user()->load(['division', 'officeLocation']);
+        $now = Carbon::now('Asia/Jakarta');
+        $month = (int) $request->query('month', $now->month);
+        $year = (int) $request->query('year', $now->year);
+
+        $indonesianMonths = [
+            1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April',
+            5 => 'Mei', 6 => 'Juni', 7 => 'Juli', 8 => 'Agustus',
+            9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember'
+        ];
+
+        // Ambil seluruh presensi user di bulan & tahun yang dipilih
+        $attendances = Attendance::where('user_id', $user->id)
+            ->whereYear('date', $year)
+            ->whereMonth('date', $month)
+            ->with(['shift'])
+            ->orderBy('date', 'asc')
+            ->get();
+
+        // Hitung ringkasan status bulanan
+        $monthlyBase = Attendance::where('user_id', $user->id)
+            ->whereYear('date', $year)
+            ->whereMonth('date', $month);
+
+        $summary = [
+            'hadir' => (clone $monthlyBase)->where('status', 'hadir')->count(),
+            'terlambat' => (clone $monthlyBase)->where('status', 'telat')->count(),
+            'sakit' => (clone $monthlyBase)->where('status', 'sakit')->count(),
+            'cuti' => (clone $monthlyBase)->where('status', 'cuti')->count(),
+            'dinas' => (clone $monthlyBase)->where('status', 'dinas')->count(),
+            'alpha' => (clone $monthlyBase)->where('status', 'alpha')->count(),
+        ];
+
+        // Map per hari untuk kalender (key: integer day 1..31)
+        $daysMap = [];
+        foreach ($attendances as $att) {
+            $dateCarbon = Carbon::parse($att->date);
+            $dayNum = (int) $dateCarbon->day;
+            
+            $checkinPhotoUrl = $att->checkin_photo_path ? asset('storage/' . $att->checkin_photo_path) : null;
+            $checkoutPhotoUrl = $att->checkout_photo_path ? asset('storage/' . $att->checkout_photo_path) : null;
+
+            $daysMap[$dayNum] = [
+                'id' => $att->id,
+                'date' => $dateCarbon->toDateString(),
+                'day' => $dayNum,
+                'status' => $att->status,
+                'shift_name' => $att->shift?->name ?? 'Shift Reguler (08:00 - 17:00)',
+                'checked_in_at' => $att->checked_in_at ? Carbon::parse($att->checked_in_at)->toIso8601String() : null,
+                'checked_out_at' => $att->checked_out_at ? Carbon::parse($att->checked_out_at)->toIso8601String() : null,
+                'checkout_status' => $att->checkout_status,
+                'late_minutes' => $att->late_minutes ?? 0,
+                'office_name' => $user->officeLocation?->name ?? 'Kantor Pusat Jakarta',
+                'distance_m' => $att->checkin_distance_m ?? 38,
+                'accuracy_m' => $att->checkin_accuracy_m ?? 6,
+                'latitude' => $att->checkin_latitude,
+                'longitude' => $att->checkin_longitude,
+                'checkin_photo_url' => $checkinPhotoUrl,
+                'checkout_photo_url' => $checkoutPhotoUrl,
+                'is_manual' => (bool) $att->is_manual,
+                'manual_reason' => $att->manual_reason,
+            ];
+        }
+
+        return response()->json([
+            'status' => 'success',
+            'data' => [
+                'period' => [
+                    'month' => $month,
+                    'year' => $year,
+                    'month_name' => $indonesianMonths[$month] ?? 'Bulan ' . $month,
+                    'total_days' => Carbon::createFromDate($year, $month, 1)->daysInMonth,
+                ],
+                'summary' => $summary,
+                'attendances' => $attendances,
+                'days_map' => $daysMap,
+            ],
         ], 200);
     }
 }

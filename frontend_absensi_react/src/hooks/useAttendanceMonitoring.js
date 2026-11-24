@@ -1,13 +1,23 @@
 import { useState, useEffect, useCallback } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import attendanceMonitoringService from '../api/attendanceMonitoringService';
 
 export const useAttendanceMonitoring = () => {
+  const [searchParams] = useSearchParams();
+  const initialDate = searchParams.get('date') || new Date().toISOString().split('T')[0];
+  const initialFilter = searchParams.get('filter');
+  let initialStatus = '';
+  if (initialFilter === 'suspicious') initialStatus = 'mencurigakan';
+  else if (initialFilter === 'manual') initialStatus = 'presensi_manual';
+  else if (initialFilter === 'belum_pulang') initialStatus = 'belum_absen_pulang';
+  else if (initialFilter) initialStatus = initialFilter;
+
   const [activeTab, setActiveTab] = useState('harian'); // 'harian' | 'bulanan'
-  const [selectedDate, setSelectedDate] = useState('2026-11-15');
-  const [selectedMonth, setSelectedMonth] = useState('2026-11');
-  const [activeStatus, setActiveStatus] = useState('');
+  const [selectedDate, setSelectedDate] = useState(initialDate);
+  const [selectedMonth, setSelectedMonth] = useState(initialDate.slice(0, 7));
+  const [activeStatus, setActiveStatus] = useState(initialStatus);
   const [search, setSearch] = useState('');
-  const [selectedDivision, setSelectedDivision] = useState('');
+  const [selectedDivision, setSelectedDivision] = useState(searchParams.get('division_id') || '');
 
   // Data Harian
   const [dailyAttendances, setDailyAttendances] = useState([]);
@@ -17,6 +27,7 @@ export const useAttendanceMonitoring = () => {
     terlambat: 0,
     belum_absen_pulang: 0,
     presensi_manual: 0,
+    mencurigakan: 0,
     sakit: 0,
     cuti: 0,
     dinas: 0,

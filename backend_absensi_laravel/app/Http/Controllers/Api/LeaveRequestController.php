@@ -42,12 +42,12 @@ class LeaveRequestController extends Controller
         $baseQuery = LeaveRequest::query();
 
         // RBAC Scoping
-        if ($currentUser->role === 'atasan') {
+        if ($request->boolean('my_only') || $currentUser->role === 'karyawan') {
+            $baseQuery->where('user_id', $currentUser->id);
+        } elseif ($currentUser->role === 'atasan') {
             $baseQuery->whereHas('user', function ($q) use ($currentUser) {
                 $q->where('division_id', $currentUser->division_id);
             });
-        } elseif ($currentUser->role === 'karyawan') {
-            $baseQuery->where('user_id', $currentUser->id);
         }
 
         // Filter Tipe (sakit, cuti, dinas)
@@ -96,6 +96,7 @@ class LeaveRequestController extends Controller
             'status' => 'success',
             'data' => $paginated->items(),
             'summary' => $summary,
+            'annual_leave_balance' => (int) ($currentUser->annual_leave_balance ?? 0),
             'pagination' => [
                 'current_page' => $paginated->currentPage(),
                 'last_page' => $paginated->lastPage(),
@@ -146,9 +147,9 @@ class LeaveRequestController extends Controller
             'destination' => 'nullable|string|max:255',
         ];
 
-        // Jika diajukan oleh admin/atasan, user_id boleh dipilih
+        // Jika diajukan oleh admin/atasan, user_id boleh dipilih (opsional jika pengajuan mandiri)
         if (in_array($currentUser->role, ['admin', 'super_admin', 'atasan'])) {
-            $rules['user_id'] = 'required|exists:users,id';
+            $rules['user_id'] = 'nullable|exists:users,id';
         }
 
         $validated = $request->validate($rules);
