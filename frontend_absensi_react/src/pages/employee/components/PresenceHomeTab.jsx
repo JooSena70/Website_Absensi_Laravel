@@ -219,7 +219,7 @@ export default function PresenceHomeTab({
               onClick={onOpenManualModal}
               className="text-[11px] text-amber-700 hover:text-amber-800 font-medium inline-flex items-center gap-1 hover:underline transition-colors"
             >
-              <span>Kendala kamera atau GPS?</span>
+              <span>Kendala pada Perangkat?</span>
               <span className="font-semibold underline">Ajukan Presensi Manual</span>
             </button>
           </div>

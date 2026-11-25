@@ -19,6 +19,7 @@ class EmployeePresenceTest extends TestCase
     use RefreshDatabase;
 
     protected User $karyawan;
+    protected User $supervisor;
     protected Division $division;
     protected OfficeLocation $office;
     protected Shift $shift;
@@ -52,6 +53,21 @@ class EmployeePresenceTest extends TestCase
             'is_active' => true,
         ]);
 
+        $this->supervisor = User::create([
+            'employee_id' => '010124001',
+            'name' => 'Bambang S.',
+            'email' => 'bambang@absensi.local',
+            'password' => Hash::make('Secret123!'),
+            'role' => 'atasan',
+            'employment_status' => 'tetap',
+            'division_id' => $this->division->id,
+            'office_location_id' => $this->office->id,
+            'join_date' => '2024-01-01',
+            'annual_leave_balance' => 12,
+            'must_change_password' => false,
+            'is_active' => true,
+        ]);
+
         $this->karyawan = User::create([
             'employee_id' => '010926021',
             'name' => 'Enzo Ferarri',
@@ -61,6 +77,7 @@ class EmployeePresenceTest extends TestCase
             'employment_status' => 'tetap',
             'division_id' => $this->division->id,
             'office_location_id' => $this->office->id,
+            'supervisor_id' => $this->supervisor->id,
             'join_date' => '2025-09-01',
             'annual_leave_balance' => 10,
             'must_change_password' => false,
@@ -85,8 +102,14 @@ class EmployeePresenceTest extends TestCase
                         'name',
                         'employee_id',
                         'role',
+                        'employment_status',
+                        'is_active',
+                        'join_date',
+                        'annual_leave_balance',
+                        'leave_quota' => ['eligible', 'total', 'used', 'remaining'],
                         'division',
                         'office_location',
+                        'supervisor',
                     ],
                     'today' => [
                         'date',
@@ -115,11 +138,24 @@ class EmployeePresenceTest extends TestCase
                     'user' => [
                         'name' => 'Enzo Ferarri',
                         'employee_id' => '010926021',
+                        'employment_status' => 'tetap',
+                        'is_active' => true,
+                        'join_date' => '2025-09-01',
+                        'annual_leave_balance' => 10,
+                        'leave_quota' => [
+                            'eligible' => true,
+                            'total' => 12,
+                            'used' => 2,
+                            'remaining' => 10,
+                        ],
                         'division' => [
                             'name' => 'Supplier & Logistik',
                         ],
                         'office_location' => [
                             'name' => 'Kantor Pusat Jakarta',
+                        ],
+                        'supervisor' => [
+                            'name' => 'Bambang S.',
                         ],
                     ],
                 ],
@@ -330,5 +366,35 @@ class EmployeePresenceTest extends TestCase
                     ],
                 ],
             ]);
+    }
+
+    public function test_new_employee_under_12_months_has_ineligible_leave_quota(): void
+    {
+        $newEmployee = User::create([
+            'employee_id' => '010926099',
+            'name' => 'Pegawai Baru',
+            'email' => 'baru@absensi.local',
+            'password' => Hash::make('Secret123!'),
+            'role' => 'karyawan',
+            'employment_status' => 'kontrak',
+            'division_id' => $this->division->id,
+            'office_location_id' => $this->office->id,
+            'join_date' => Carbon::now('Asia/Jakarta')->subMonths(3)->toDateString(),
+            'annual_leave_balance' => 12,
+            'must_change_password' => false,
+            'is_active' => true,
+        ]);
+
+        $token = $newEmployee->createToken('test')->plainTextToken;
+
+        $response = $this->withHeader('Authorization', 'Bearer ' . $token)
+            ->getJson('/api/presence/today');
+
+        $response->assertStatus(200)
+            ->assertJsonPath('data.user.employment_status', 'kontrak')
+            ->assertJsonPath('data.user.leave_quota.eligible', false)
+            ->assertJsonPath('data.user.leave_quota.total', 0)
+            ->assertJsonPath('data.user.leave_quota.used', 0)
+            ->assertJsonPath('data.user.leave_quota.remaining', 0);
     }
 }
