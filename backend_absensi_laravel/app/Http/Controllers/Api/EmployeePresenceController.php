@@ -33,9 +33,15 @@ class EmployeePresenceController extends Controller
      */
     public function today(Request $request): JsonResponse
     {
-        $user = $request->user()->load(['division', 'officeLocation']);
+        $user = $request->user()->load(['division', 'officeLocation', 'supervisor']);
         $now = Carbon::now('Asia/Jakarta');
         $todayDate = $now->toDateString();
+
+        $serviceMonths = $user->join_date ? (int) Carbon::parse($user->join_date)->diffInMonths($now) : 0;
+        $eligibleForLeave = $serviceMonths >= 12;
+        $remainingQuota = $eligibleForLeave ? max(0, (int) ($user->annual_leave_balance ?? 0)) : 0;
+        $totalQuota = $eligibleForLeave ? max(12, $remainingQuota) : 0;
+        $usedQuota = $eligibleForLeave ? max(0, $totalQuota - $remainingQuota) : 0;
 
         // Resolusi Shift (Shift divisi karyawan -> Shift aktif pertama)
         $shift = null;
@@ -112,6 +118,15 @@ class EmployeePresenceController extends Controller
                     'employee_id' => $user->employee_id,
                     'role' => $user->role,
                     'employment_status' => $user->employment_status,
+                    'is_active' => (bool) $user->is_active,
+                    'join_date' => $user->join_date ? Carbon::parse($user->join_date)->toDateString() : null,
+                    'annual_leave_balance' => (int) ($user->annual_leave_balance ?? 0),
+                    'leave_quota' => [
+                        'eligible' => $eligibleForLeave,
+                        'total' => $totalQuota,
+                        'used' => $usedQuota,
+                        'remaining' => $remainingQuota,
+                    ],
                     'division' => $user->division ? [
                         'id' => $user->division->id,
                         'name' => $user->division->name,
@@ -123,6 +138,11 @@ class EmployeePresenceController extends Controller
                         'latitude' => $user->officeLocation->latitude,
                         'longitude' => $user->officeLocation->longitude,
                         'radius_m' => $user->officeLocation->radius_m,
+                    ] : null,
+                    'supervisor' => $user->supervisor ? [
+                        'id' => $user->supervisor->id,
+                        'name' => $user->supervisor->name,
+                        'role' => $user->supervisor->role,
                     ] : null,
                 ],
                 'today' => [

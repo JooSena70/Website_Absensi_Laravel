@@ -292,24 +292,13 @@ export default function PresenceCameraTab({
           </div>
         ) : (
           // Stream Video Aktif
-          <>
-            <video
-              ref={videoRef}
-              autoPlay
-              playsInline
-              muted
-              className="w-full h-full object-cover -scale-x-100"
-            />
-
-            {/* Masking Oval Panduan Wajah & Animasi Scanner */}
-            <div className="absolute w-[180px] h-[230px] border-2 border-dashed border-white/80 rounded-full flex flex-col items-center justify-end pb-3 pointer-events-none shadow-[0_0_0_9999px_rgba(0,0,0,0.45)]">
-              {/* Garis Scan Bergerak */}
-              <div className="absolute w-[150px] h-0.5 bg-sky-400 shadow-[0_0_8px_#38bdf8] top-1/3 animate-bounce opacity-80" />
-              <span className="text-[10px] font-bold text-white bg-black/60 px-2 py-0.5 rounded-full backdrop-blur-xs border border-white/20">
-                Posisikan Wajah di Sini
-              </span>
-            </div>
-          </>
+          <video
+            ref={videoRef}
+            autoPlay
+            playsInline
+            muted
+            className="w-full h-full object-cover -scale-x-100"
+          />
         )}
       </div>
 
@@ -413,7 +402,7 @@ export default function PresenceCameraTab({
           // Tombol Shutter Kamera
           <div className="flex flex-col items-center">
             <p className="text-[11px] text-slate-400 mb-2">
-              Pastikan pencahayaan cukup dan wajah berada di dalam garis oval
+              Pastikan pencahayaan cukup dan wajah terlihat jelas
             </p>
 
             <button
@@ -435,8 +424,8 @@ export default function PresenceCameraTab({
             onClick={onOpenManualModal}
             className="text-[11px] text-slate-400 hover:text-white font-medium inline-flex items-center gap-1.5 transition-colors"
           >
-            <span className="text-amber-400">⚠️</span>
-            <span>Kendala kamera atau GPS?</span>
+            <span className="text-amber-400"></span>
+            <span>Kendala pada Perangkat?</span>
             <span className="font-semibold underline text-amber-400">Ajukan Presensi Manual</span>
           </button>
         </div>

@@ -6,6 +6,7 @@ import PresenceHomeTab from './components/PresenceHomeTab';
 import PresenceCameraTab from './components/PresenceCameraTab';
 import PresenceHistoryTab from './components/PresenceHistoryTab';
 import PresenceLeaveTab from './components/PresenceLeaveTab';
+import PresenceProfileTab from './components/PresenceProfileTab';
 
 export default function EmployeePresencePage() {
   const { user, logout } = useAuth();
@@ -139,85 +140,12 @@ export default function EmployeePresencePage() {
 
             {/* 4. TAB PROFIL (SESUAI MOCKUP HALAMAN_PROFILE_MOBILE.PNG) */}
             {activeTab === 'profile' && (
-              <div className="flex-1 flex flex-col bg-slate-50 p-4 pb-8">
-                {/* Header Profil */}
-                <div className="bg-white rounded-2xl p-5 border border-slate-100 shadow-2xs text-center mb-3">
-                  <div className="w-16 h-16 rounded-full bg-[#1e40af] text-white font-bold text-xl flex items-center justify-center mx-auto mb-2 shadow-sm">
-                    {user?.name?.slice(0, 2).toUpperCase() || 'EF'}
-                  </div>
-                  <h2 className="text-base font-bold text-slate-900">{user?.name || 'Enzo Ferarri'}</h2>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    NIK: {user?.employee_id || '010926021'} • {user?.division?.name || 'Supplier & Logistik'}
-                  </p>
-                  <div className="mt-2.5 flex justify-center gap-1.5">
-                    <span className="px-2.5 py-0.5 rounded-full text-[10.5px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">
-                      Karyawan Tetap
-                    </span>
-                    <span className="px-2.5 py-0.5 rounded-full text-[10.5px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                      Aktif
-                    </span>
-                  </div>
-                </div>
-
-                {/* Kuota Cuti Card */}
-                <div className="bg-slate-900 text-white rounded-2xl p-4 shadow-sm mb-3">
-                  <div className="flex justify-between items-center text-xs mb-2">
-                    <span className="text-slate-300">Hak Cuti Tahunan</span>
-                    <span className="font-bold text-cyan-400">10 Hari Tersisa</span>
-                  </div>
-                  <div className="w-full h-1.5 bg-slate-700 rounded-full overflow-hidden">
-                    <div className="w-4/5 h-full bg-cyan-400 rounded-full" />
-                  </div>
-                  <div className="flex justify-between text-[10px] text-slate-400 mt-1.5">
-                    <span>Terpakai: 2 Hari</span>
-                    <span>Total Kuota: 12 Hari</span>
-                  </div>
-                </div>
-
-                {/* Detail Pegawai Card */}
-                <div className="bg-white rounded-2xl border border-slate-100 shadow-2xs divide-y divide-slate-100 text-xs text-slate-700 mb-3">
-                  <div className="p-3 flex justify-between">
-                    <span className="text-slate-500">Lokasi Kerja</span>
-                    <span className="font-semibold text-slate-900">{user?.office_location?.name || 'Kantor Pusat Jakarta'}</span>
-                  </div>
-                  <div className="p-3 flex justify-between">
-                    <span className="text-slate-500">Shift Kerja</span>
-                    <span className="font-semibold text-slate-900">Reguler (08:00 - 17:00)</span>
-                  </div>
-                  <div className="p-3 flex justify-between">
-                    <span className="text-slate-500">Atasan Langsung</span>
-                    <span className="font-semibold text-slate-900">Bambang S. (Kepala Divisi)</span>
-                  </div>
-                  <div className="p-3 flex justify-between">
-                    <span className="text-slate-500">Tanggal Bergabung</span>
-                    <span className="font-semibold text-slate-900">01 September 2025</span>
-                  </div>
-                </div>
-
-                {/* Aksi Akun */}
-                <div className="bg-white rounded-2xl border border-slate-100 shadow-2xs divide-y divide-slate-100 text-xs">
-                  <button
-                    type="button"
-                    onClick={() => navigate('/change-password')}
-                    className="w-full p-3 flex justify-between items-center text-slate-700 hover:bg-slate-50 text-left"
-                  >
-                    <span className="font-semibold">Ganti Kata Sandi</span>
-                    <span>›</span>
-                  </button>
-                  <div className="p-3 flex justify-between text-slate-500">
-                    <span>Versi Sistem</span>
-                    <span>v2.0.4 (PWA)</span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={logout}
-                    className="w-full p-3 flex justify-between items-center text-rose-600 hover:bg-rose-50 text-left font-semibold"
-                  >
-                    <span>Keluar Akun</span>
-                    <span>›</span>
-                  </button>
-                </div>
-              </div>
+              <PresenceProfileTab
+                userData={todayData?.user || user}
+                shiftData={todayData?.shift}
+                onChangePassword={() => navigate('/change-password')}
+                onLogout={logout}
+              />
             )}
           </>
         )}
@@ -310,7 +238,7 @@ export default function EmployeePresencePage() {
             <div className="w-full max-w-md bg-white rounded-t-3xl sm:rounded-2xl p-5 shadow-2xl space-y-4 animate-in fade-in slide-in-from-bottom duration-200">
               <div className="flex items-center justify-between pb-2 border-b border-slate-100">
                 <div className="flex items-center gap-2">
-                  <span className="text-amber-500 text-lg">⚠️</span>
+                  <span className="text-amber-500 text-lg"></span>
                   <h3 className="text-sm font-bold text-slate-800">
                     Pengajuan Presensi Manual
                   </h3>
