@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Attendance;
 use App\Models\User;
+use App\Services\ActivityLogger;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -41,6 +42,7 @@ class ReportController extends Controller
 
         $monthStr = $request->filled('month') ? $request->month : Carbon::now('Asia/Jakarta')->format('Y-m');
         $reportData = $this->buildMonthlyReportData($request, $monthStr);
+        ActivityLogger::log($request->user(), 'Mengekspor', 'Kehadiran', "Laporan Kehadiran Bulanan CSV ({$monthStr})");
 
         $filename = "laporan-absensi-{$monthStr}.csv";
 

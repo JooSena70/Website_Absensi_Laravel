@@ -6,7 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Division\DivisionRequest;
 use App\Models\Division;
 use App\Models\Shift;
+use App\Services\ActivityLogger;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use OpenApi\Annotations as OA;
 
 class DivisionController extends Controller
@@ -71,6 +73,8 @@ class DivisionController extends Controller
             ]
         );
 
+        ActivityLogger::log($request->user(), 'Menambah', 'Divisi', "{$division->name} ({$division->code})");
+
         return response()->json([
             'message' => 'Divisi berhasil dibuat.',
             'data' => $division->load(['leader:id,name']),
@@ -119,6 +123,7 @@ class DivisionController extends Controller
         unset($data['code']); // Kode divisi permanen karena digunakan untuk pembentukan NIK
 
         $division->update($data);
+        ActivityLogger::log($request->user(), 'Mengubah', 'Divisi', "{$division->name} ({$division->code})");
 
         return response()->json([
             'message' => 'Divisi berhasil diperbarui.',
@@ -137,7 +142,7 @@ class DivisionController extends Controller
      *     @OA\Response(response=422, description="Divisi tidak dapat dihapus karena masih memiliki user")
      * )
      */
-    public function destroy(Division $division): JsonResponse
+    public function destroy(Request $request, Division $division): JsonResponse
     {
         if ($division->users()->exists()) {
             return response()->json([
@@ -145,9 +150,11 @@ class DivisionController extends Controller
             ], 422);
         }
 
+        $name = "{$division->name} ({$division->code})";
         // Hapus shift terkait sebelum menghapus divisi
         $division->shifts()->delete();
         $division->delete();
+        ActivityLogger::log($request->user(), 'Menghapus', 'Divisi', $name);
 
         return response()->json(['message' => 'Divisi berhasil dihapus.']);
     }

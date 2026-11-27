@@ -8,6 +8,7 @@ use App\Models\Attendance;
 use App\Models\Holiday;
 use App\Models\User;
 use App\Services\AttendanceService;
+use App\Services\ActivityLogger;
 use App\Services\ScheduleWindowService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
@@ -92,6 +93,7 @@ class AttendanceController extends Controller
             'user.officeLocation:id,name,latitude,longitude,radius_m',
             'shift',
             'corrections.correctedByUser:id,employee_id,name',
+            'corrections.approver:id,employee_id,name',
         ]);
 
         if ($request->filled('status')) {
@@ -176,6 +178,7 @@ class AttendanceController extends Controller
             'user.officeLocation:id,name,latitude,longitude,radius_m',
             'shift',
             'corrections.correctedByUser:id,employee_id,name',
+            'corrections.approver:id,employee_id,name',
         ]);
 
         $isSuspicious = ($attendance->checkin_distance_m !== null && $attendance->checkin_distance_m > 100)
@@ -230,6 +233,7 @@ class AttendanceController extends Controller
 
         $records = $query->orderBy('date')->get();
         $dateStr = $request->date ?? Carbon::now('Asia/Jakarta')->toDateString();
+        ActivityLogger::log($user, 'Mengekspor', 'Kehadiran', "Kehadiran Harian CSV ({$dateStr})");
 
         $headers = [
             'Content-Type' => 'text/csv; charset=UTF-8',

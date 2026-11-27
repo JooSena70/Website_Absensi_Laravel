@@ -5,7 +5,9 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Shift\ShiftRequest;
 use App\Models\Shift;
+use App\Services\ActivityLogger;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use OpenApi\Annotations as OA;
 
 class ShiftController extends Controller
@@ -50,11 +52,12 @@ class ShiftController extends Controller
      */
     public function store(ShiftRequest $request): JsonResponse
     {
-        $shift = Shift::create($request->validated());
+        $shift = Shift::create($request->validated())->load('division:id,name,code');
+        ActivityLogger::log($request->user(), 'Menambah', 'Shift', "{$shift->name} ({$shift->division?->name})");
 
         return response()->json([
             'message' => 'Shift berhasil dibuat.',
-            'data' => $shift->load('division:id,name,code'),
+            'data' => $shift,
         ], 201);
     }
 
@@ -97,10 +100,12 @@ class ShiftController extends Controller
     public function update(ShiftRequest $request, Shift $shift): JsonResponse
     {
         $shift->update($request->validated());
+        $shift->load('division:id,name,code');
+        ActivityLogger::log($request->user(), 'Mengubah', 'Shift', "{$shift->name} ({$shift->division?->name})");
 
         return response()->json([
             'message' => 'Shift berhasil diperbarui.',
-            'data' => $shift->load('division:id,name,code'),
+            'data' => $shift,
         ]);
     }
 
@@ -115,7 +120,7 @@ class ShiftController extends Controller
      *     @OA\Response(response=422, description="Shift tidak dapat dihapus")
      * )
      */
-    public function destroy(Shift $shift): JsonResponse
+    public function destroy(Request $request, Shift $shift): JsonResponse
     {
         if ($shift->attendances()->exists()) {
             return response()->json([
@@ -123,7 +128,9 @@ class ShiftController extends Controller
             ], 422);
         }
 
+        $label = $shift->name;
         $shift->delete();
+        ActivityLogger::log($request->user(), 'Menghapus', 'Shift', $label);
 
         return response()->json(['message' => 'Shift berhasil dihapus.']);
     }

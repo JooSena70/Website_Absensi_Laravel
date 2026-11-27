@@ -8,12 +8,82 @@ use App\Http\Requests\Attendance\UpdateAttendanceCorrectionRequest;
 use App\Models\Attendance;
 use App\Models\AttendanceCorrection;
 use App\Models\Schedule;
+use App\Services\ActivityLogger;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class AttendanceAdminController extends Controller
 {
+    /**
+     * Daftar Usulan & Riwayat Koreksi Kehadiran (GET /api/attendance-corrections).
+     * Admin/Super Admin melihat semua divisi; Atasan hanya melihat divisinya sendiri.
+     */
+    public function index(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        if (!in_array($user->role, ['super_admin', 'admin', 'atasan'])) {
+            abort(403, 'Akses ditolak.');
+        }
+
+        $baseQuery = AttendanceCorrection::query();
+
+        if ($user->role === 'atasan') {
+            $baseQuery->whereHas('attendance.user', function ($q) use ($user) {
+                $q->where('division_id', $user->division_id)
+                  ->orWhere('supervisor_id', $user->id);
+            });
+        } elseif ($request->filled('division_id')) {
+            $baseQuery->whereHas('attendance.user', fn($q) => $q->where('division_id', $request->division_id));
+        }
+
+        if ($request->filled('search')) {
+            $search = $request->search;
+            $baseQuery->where(function ($q) use ($search) {
+                $q->whereHas('attendance.user', function ($qu) use ($search) {
+                    $qu->where('name', 'like', "%{$search}%")
+                       ->orWhere('employee_id', 'like', "%{$search}%");
+                })->orWhere('reason', 'like', "%{$search}%");
+            });
+        }
+
+        $summary = [
+            'total' => (clone $baseQuery)->count(),
+            'menunggu' => (clone $baseQuery)->where('status', 'menunggu')->count(),
+            'disetujui' => (clone $baseQuery)->where('status', 'disetujui')->count(),
+            'ditolak' => (clone $baseQuery)->where('status', 'ditolak')->count(),
+        ];
+
+        $query = (clone $baseQuery)->with([
+            'attendance.user:id,employee_id,name,division_id',
+            'attendance.user.division:id,code,name',
+            'attendance.shift:id,name,start_time,end_time',
+            'correctedByUser:id,employee_id,name,role',
+            'approver:id,employee_id,name,role',
+        ]);
+
+        if ($request->filled('status') && in_array($request->status, ['menunggu', 'disetujui', 'ditolak'])) {
+            $query->where('status', $request->status);
+        }
+
+        $paginated = $query
+            ->orderByRaw("CASE WHEN status = 'menunggu' THEN 0 ELSE 1 END")
+            ->orderByDesc('created_at')
+            ->paginate((int) $request->input('per_page', 15));
+
+        return response()->json([
+            'status' => 'success',
+            'data' => $paginated->items(),
+            'summary' => $summary,
+            'pagination' => [
+                'current_page' => $paginated->currentPage(),
+                'last_page' => $paginated->lastPage(),
+                'per_page' => $paginated->perPage(),
+                'total' => $paginated->total(),
+            ],
+        ]);
+    }
     /**
      * Input Manual Absensi oleh Admin (POST /api/admin/attendances)
      * Contoh: Admin menginput izin, sakit, cuti, atau hadir manual.
@@ -56,6 +126,8 @@ class AttendanceAdminController extends Controller
             return $att;
         });
 
+        ActivityLogger::log($request->user(), 'Menambah', 'Kehadiran', 'Presensi manual karyawan');
+
         return response()->json([
             'message' => 'Absensi manual berhasil dicatat.',
             'data' => $attendance->load(['user:id,employee_id,name', 'schedule.shift', 'corrections.admin:id,employee_id,name']),
@@ -63,28 +135,85 @@ class AttendanceAdminController extends Controller
     }
 
     /**
-     * Koreksi Status Absensi oleh Admin (PUT /api/admin/attendances/{attendance})
-     * Mengubah status absensi yang sudah ada dan mencatat riwayat perubahannya.
+     * Koreksi Status Absensi (PUT /api/admin/attendances/{attendance})
+     * Admin/Super Admin: eksekusi langsung.
+     * Atasan: membuat usulan koreksi (status menunggu persetujuan Admin).
      */
     public function update(UpdateAttendanceCorrectionRequest $request, Attendance $attendance): JsonResponse
     {
-        $newStatus = $request->status === 'alpa' ? 'alpha' : $request->status;
+        $user = $request->user();
+        if (!in_array($user->role, ['super_admin', 'admin', 'atasan'])) {
+            abort(403, 'Akses ditolak.');
+        }
 
-        return DB::transaction(function () use ($request, $attendance, $newStatus) {
-            $now = Carbon::now('Asia/Jakarta');
+        $attendance->loadMissing('user');
+        $newStatus = $request->status === 'alpa' ? 'alpha' : $request->status;
+        $now = Carbon::now('Asia/Jakarta');
+
+        // Atasan hanya boleh mengusulkan koreksi untuk bawahan / divisi sendiri
+        if ($user->role === 'atasan') {
+            $targetUser = $attendance->user;
+            if (!$targetUser || ($targetUser->division_id !== $user->division_id && $targetUser->supervisor_id !== $user->id)) {
+                return response()->json([
+                    'message' => 'Anda hanya dapat mengajukan koreksi untuk pegawai di divisi Anda.',
+                ], 403);
+            }
+
+            if ($attendance->corrections()->where('status', 'menunggu')->exists()) {
+                return response()->json([
+                    'message' => 'Sudah ada usulan koreksi yang sedang menunggu persetujuan Admin.',
+                ], 422);
+            }
+
+            $correction = AttendanceCorrection::create([
+                'attendance_id' => $attendance->id,
+                'corrected_by' => $user->id,
+                'old_status' => $attendance->status,
+                'new_status' => $newStatus,
+                'old_checkout_status' => $attendance->checkout_status,
+                'new_checkout_status' => $request->checkout_status ?? $attendance->checkout_status,
+                'reason' => $request->reason,
+                'status' => 'menunggu',
+                'created_at' => $now,
+            ]);
+
+            $dateLabel = $attendance->date ? Carbon::parse($attendance->date)->format('d M Y') : '-';
+            ActivityLogger::log($user, 'Mengusulkan', 'Kehadiran', "Koreksi {$targetUser->name} ({$dateLabel}) ke {$newStatus}");
+
+            return response()->json([
+                'message' => 'Usulan koreksi kehadiran berhasil dikirim ke Admin untuk ditinjau.',
+                'pending_approval' => true,
+                'data' => $correction->load(['attendance.user.division', 'correctedByUser']),
+            ], 201);
+        }
+
+        // Admin / Super Admin eksekusi langsung
+        return DB::transaction(function () use ($request, $attendance, $newStatus, $user, $now) {
             $oldStatus = $attendance->status;
             $oldCheckout = $attendance->checkout_status;
             $newCheckout = $request->checkout_status ?? $oldCheckout;
 
+            // Selesaikan usulan pending jika Admin langsung mengoreksi baris terkait
+            AttendanceCorrection::where('attendance_id', $attendance->id)
+                ->where('status', 'menunggu')
+                ->update([
+                    'status' => 'disetujui',
+                    'approved_by' => $user->id,
+                    'approved_at' => $now,
+                ]);
+
             // 1. Catat log koreksi ke attendance_corrections
             AttendanceCorrection::create([
                 'attendance_id' => $attendance->id,
-                'corrected_by' => $request->user()->id,
+                'corrected_by' => $user->id,
                 'old_status' => $oldStatus,
                 'new_status' => $newStatus,
                 'old_checkout_status' => $oldCheckout,
                 'new_checkout_status' => $newCheckout,
                 'reason' => $request->reason,
+                'status' => 'disetujui',
+                'approved_by' => $user->id,
+                'approved_at' => $now,
                 'created_at' => $now,
             ]);
 
@@ -95,13 +224,113 @@ class AttendanceAdminController extends Controller
             }
             $attendance->is_manual = true;
             $attendance->manual_reason = $request->reason;
-            $attendance->verified_by = $request->user()->id;
+            $attendance->verified_by = $user->id;
             $attendance->save();
+
+            $dateLabel = $attendance->date ? Carbon::parse($attendance->date)->format('d M Y') : '-';
+            ActivityLogger::log($user, 'Mengubah', 'Kehadiran', "Koreksi {$attendance->user?->name} ({$dateLabel}) menjadi {$newStatus}");
 
             return response()->json([
                 'message' => 'Status absensi berhasil dikoreksi.',
-                'data' => $attendance->fresh(['user.division', 'shift', 'corrections.correctedByUser']),
+                'pending_approval' => false,
+                'data' => $attendance->fresh(['user.division', 'shift', 'corrections.correctedByUser', 'corrections.approver']),
             ]);
         });
+    }
+
+    /**
+     * Persetujuan / Penolakan Usulan Koreksi Kehadiran oleh Admin / Super Admin
+     * (PATCH /api/attendance-corrections/{correction}/approval)
+     */
+    public function approval(Request $request, AttendanceCorrection $correction): JsonResponse
+    {
+        $user = $request->user();
+        if (!in_array($user->role, ['super_admin', 'admin'])) {
+            abort(403, 'Hanya Admin atau Super Admin yang dapat memutuskan usulan koreksi.');
+        }
+
+        $validated = $request->validate([
+            'status' => 'required|in:disetujui,ditolak',
+            'rejection_reason' => 'required_if:status,ditolak|nullable|string|max:500',
+        ], [
+            'rejection_reason.required_if' => 'Alasan penolakan wajib diisi saat menolak usulan koreksi.',
+        ]);
+
+        if ($correction->status !== 'menunggu') {
+            return response()->json([
+                'message' => 'Usulan koreksi ini sudah diproses sebelumnya.',
+            ], 422);
+        }
+
+        $now = Carbon::now('Asia/Jakarta');
+
+        return DB::transaction(function () use ($correction, $validated, $user, $now) {
+            if ($validated['status'] === 'disetujui') {
+                $correction->update([
+                    'status' => 'disetujui',
+                    'approved_by' => $user->id,
+                    'approved_at' => $now,
+                    'rejection_reason' => null,
+                ]);
+
+                $attendance = $correction->attendance;
+                if ($attendance) {
+                    $attendance->status = $correction->new_status;
+                    if ($correction->new_checkout_status !== null) {
+                        $attendance->checkout_status = $correction->new_checkout_status;
+                    }
+                    $attendance->is_manual = true;
+                    $attendance->manual_reason = $correction->reason;
+                    $attendance->verified_by = $user->id;
+                    $attendance->save();
+                }
+            } else {
+                $correction->update([
+                    'status' => 'ditolak',
+                    'approved_by' => $user->id,
+                    'approved_at' => $now,
+                    'rejection_reason' => $validated['rejection_reason'],
+                ]);
+            }
+
+            $actionLabel = $validated['status'] === 'disetujui' ? 'Menyetujui' : 'Menolak';
+            $empName = $correction->attendance?->user?->name ?? '-';
+            ActivityLogger::log($user, $actionLabel, 'Kehadiran', "Usulan koreksi {$empName} ({$correction->new_status})");
+
+            return response()->json([
+                'message' => $validated['status'] === 'disetujui'
+                    ? 'Usulan koreksi disetujui. Data kehadiran telah diperbarui.'
+                    : 'Usulan koreksi ditolak.',
+                'data' => $correction->fresh(['attendance.user.division', 'correctedByUser', 'approver']),
+            ]);
+        });
+    }
+
+    /**
+     * Batalkan Usulan Koreksi yang Masih Menunggu (DELETE /api/attendance-corrections/{correction})
+     */
+    public function destroy(Request $request, AttendanceCorrection $correction): JsonResponse
+    {
+        $user = $request->user();
+        $isOwner = $correction->corrected_by === $user->id;
+        $isAdmin = in_array($user->role, ['super_admin', 'admin']);
+
+        if (!$isOwner && !$isAdmin) {
+            abort(403, 'Anda tidak berhak membatalkan usulan koreksi ini.');
+        }
+
+        if ($correction->status !== 'menunggu') {
+            return response()->json([
+                'message' => 'Usulan koreksi yang sudah diproses tidak dapat dibatalkan.',
+            ], 422);
+        }
+
+        $empName = $correction->attendance?->user?->name ?? '-';
+        $correction->delete();
+        ActivityLogger::log($user, 'Membatalkan', 'Kehadiran', "Usulan koreksi {$empName}");
+
+        return response()->json([
+            'message' => 'Usulan koreksi kehadiran berhasil dibatalkan.',
+        ]);
     }
 }

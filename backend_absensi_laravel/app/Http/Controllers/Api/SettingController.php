@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Setting\UpdateSettingRequest;
 use App\Models\Setting;
+use App\Services\ActivityLogger;
 use Illuminate\Http\JsonResponse;
 
 class SettingController extends Controller
@@ -39,6 +40,8 @@ class SettingController extends Controller
         if ($request->has('max_accuracy_m')) {
             Setting::set('max_accuracy_m', $request->max_accuracy_m, 'Batas akurasi GPS maksimal (meter)');
         }
+
+        ActivityLogger::log($request->user(), 'Mengubah', 'Pengaturan', 'Aturan Presensi Sistem');
 
         return response()->json([
             'message' => 'Pengaturan berhasil diperbarui.',

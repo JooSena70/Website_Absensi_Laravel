@@ -40,7 +40,7 @@ export const DashboardPage = () => {
     perizinan: { pending: 0, total: 0, processed: 0 },
     presensi_manual: { count: 0, hadir_count: 0 },
     belum_absen_pulang: { count: 0, hadir_count: 0 },
-    presensi_mencurigakan: { count: 0, hadir_count: 0 },
+    usulan_koreksi: { pending: 0, total: 0, processed: 0 },
   };
 
   const kpi = summary?.kpi || {
@@ -222,29 +222,28 @@ export const DashboardPage = () => {
               </div>
             </div>
 
-            {/* Card 4: Presensi Mencurigakan */}
+            {/* Card 4: Usulan Koreksi Kehadiran */}
             <div className="p-4 rounded-xl border border-sky-100 bg-[#edf5fd]/70 flex items-start gap-3.5 transition-all hover:shadow-2xs">
               <div className="w-9 h-9 rounded-full bg-[#fef5e7] border-2 border-[#f7cb73] text-[#e59b20] flex items-center justify-center shrink-0">
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
                 </svg>
               </div>
               <div className="flex-1 min-w-0">
                 <h3 className="font-semibold text-slate-800 text-xs sm:text-[13px]">
-                  Presensi Mencurigakan
+                  Usulan Koreksi Kehadiran
                 </h3>
                 <div className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight my-0.5">
-                  {actionCenter.presensi_mencurigakan.count}/{actionCenter.presensi_mencurigakan.hadir_count}
+                  {actionCenter.usulan_koreksi?.pending ?? 0}/{actionCenter.usulan_koreksi?.total ?? 0}
                 </div>
                 <p className="text-[11px] text-slate-500 leading-relaxed mb-2.5">
-                  {actionCenter.presensi_mencurigakan.count} dari {actionCenter.presensi_mencurigakan.hadir_count} pegawai yang hadir terdeteksi lokasi mencurigakan
+                  {actionCenter.usulan_koreksi?.processed ?? 0} dari {actionCenter.usulan_koreksi?.total ?? 0} usulan koreksi dari atasan sudah dikonfirmasi
                 </p>
                 <button
-                  onClick={() => navigate(`/admin/kehadiran?filter=suspicious&date=${selectedDate}`)}
-                  className="px-3 py-1 bg-[#0070eb] hover:bg-blue-700 text-white font-medium rounded-md text-xs shadow-2xs transition-colors"
+                  onClick={() => navigate('/admin/kehadiran?tab=koreksi')}
+                  className="px-3 py-1 bg-[#0070eb] hover:bg-blue-700 text-white font-medium rounded-md text-xs shadow-2xs transition-colors cursor-pointer"
                 >
-                  Periksa Kehadiran
+                  Periksa Usulan
                 </button>
               </div>
             </div>

@@ -15,7 +15,7 @@ import AdminMasterDataPage from './pages/admin/AdminMasterDataPage';
 import EmployeePage from './pages/admin/EmployeePage';
 import AdminAttendancePage from './pages/admin/AttendancePage';
 import LeaveRequestPage from './pages/admin/LeaveRequestPage';
-import AdminUserManagementPage from './pages/admin/AdminUserManagementPage';
+import ActivityLogPage from './pages/admin/ActivityLogPage';
 import AdminSchedulePage from './pages/admin/AdminSchedulePage';
 import AdminMonitoringPage from './pages/admin/AdminMonitoringPage';
 import AdminCalendarPage from './pages/admin/AdminCalendarPage';
@@ -98,7 +98,10 @@ function App() {
             <Route path="/admin/pengumuman" element={<PlaceholderWrapper title="Papan Pengumuman Kedinasan" desc="Kelola maklumat dan pengumuman resmi instansi untuk seluruh pegawai." />} />
             <Route path="/admin/monitoring" element={<AdminMonitoringPage />} />
             <Route path="/admin/master-data" element={<AdminMasterDataPage />} />
-            <Route path="/admin/users" element={<AdminUserManagementPage />} />
+            <Route path="/admin/users" element={<Navigate to="/admin/karyawan" replace />} />
+            <Route element={<RoleRoute allowedRoles={['super_admin', 'admin']} />}>
+              <Route path="/admin/riwayat-aktivitas" element={<ActivityLogPage />} />
+            </Route>
             <Route path="/admin/schedules" element={<AdminSchedulePage />} />
             <Route path="/admin/calendar" element={<AdminCalendarPage />} />
             <Route path="/admin/reports" element={<AdminReportPage />} />

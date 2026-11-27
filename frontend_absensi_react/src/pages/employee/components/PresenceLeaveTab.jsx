@@ -132,6 +132,7 @@ export default function PresenceLeaveTab({ userData }) {
       formData.append('start_date', startDate);
       formData.append('end_date', endDate);
       formData.append('reason', reason);
+      formData.append('source', 'mobile');
 
       if (formType === 'dinas') {
         if (sptNumber) formData.append('spt_number', sptNumber);
@@ -376,7 +377,7 @@ export default function PresenceLeaveTab({ userData }) {
             {/* Modal Header */}
             <div className="flex items-center justify-between pb-1">
               <h2 className="text-base font-extrabold text-slate-900 tracking-tight">
-                Buat Permohonan Izin / Cuti
+                Buat Permohonan Izin
               </h2>
               <button
                 type="button"

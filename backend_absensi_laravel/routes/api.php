@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\ActivityLogController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\DivisionController;
 use App\Http\Controllers\Api\HolidayController;
@@ -54,6 +55,11 @@ Route::middleware(['auth:sanctum', 'ensure.password.changed'])->group(function (
     Route::get('/attendances', [AttendanceController::class, 'index']);
     Route::get('/attendances/{attendance}', [AttendanceController::class, 'show']);
 
+    // Usulan & Eksekusi Koreksi Kehadiran (Admin, Super Admin, Atasan)
+    Route::get('/attendance-corrections', [AttendanceAdminController::class, 'index']);
+    Route::delete('/attendance-corrections/{correction}', [AttendanceAdminController::class, 'destroy']);
+    Route::put('/admin/attendances/{attendance}', [AttendanceAdminController::class, 'update']);
+
     // Pengajuan Perizinan (Izin Sakit, Cuti, Dinas - PRD B11 & Tahap 4)
     Route::get('/leave-requests/export', [LeaveRequestController::class, 'export']);
     Route::get('/leave-requests', [LeaveRequestController::class, 'index']);
@@ -76,15 +82,14 @@ Route::middleware('role:admin,super_admin')->group(function () {
     Route::apiResource('dashboard-users', DashboardUserController::class)->parameters(['dashboard-users' => 'user']);
     Route::get('/settings', [SettingController::class, 'index']);
     Route::put('/settings', [SettingController::class, 'update']);
+    Route::get('/activity-logs', [ActivityLogController::class, 'index']);
 
-    // Manajemen User & Karyawan
+    // Manajemen User & Karyawan (Admin & Super Admin untuk mutasi/impor/ekspor)
     Route::get('/users/import-template', [UserController::class, 'importTemplate']);
     Route::get('/users/export', [UserController::class, 'export']);
     Route::post('/users/import', [UserController::class, 'import']);
     Route::get('/users/generate-nik', [UserController::class, 'generateNik']);
-    Route::get('/users', [UserController::class, 'index']);
     Route::post('/users', [UserController::class, 'store']);
-    Route::get('/users/{user}', [UserController::class, 'show']);
     Route::put('/users/{user}', [UserController::class, 'update']);
     Route::delete('/users/{user}', [UserController::class, 'destroy']);
     Route::patch('/users/{user}/active', [UserController::class, 'toggleActive']);
@@ -96,10 +101,16 @@ Route::middleware('role:admin,super_admin')->group(function () {
     Route::post('/schedules/bulk', [ScheduleController::class, 'bulk']);
     Route::delete('/schedules/{schedule}', [ScheduleController::class, 'destroy']);
 
-    // Koreksi & Input Manual Absensi (Admin - PRD B10)
+    // Koreksi & Input Manual Absensi (Admin & Super Admin)
     Route::post('/admin/attendances', [AttendanceAdminController::class, 'store']);
-    Route::put('/admin/attendances/{attendance}', [AttendanceAdminController::class, 'update']);
+    Route::patch('/attendance-corrections/{correction}/approval', [AttendanceAdminController::class, 'approval']);
 
+    });
+
+    // Daftar & Detail Karyawan (Read-only untuk Atasan khusus divisinya)
+    Route::middleware('role:super_admin,admin,atasan')->group(function () {
+        Route::get('/users', [UserController::class, 'index']);
+        Route::get('/users/{user}', [UserController::class, 'show'])->whereNumber('user');
     });
 
 });

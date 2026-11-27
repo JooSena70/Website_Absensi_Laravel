@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Attendance;
 use App\Models\LeaveRequest;
 use App\Models\User;
+use App\Services\ActivityLogger;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -206,6 +207,12 @@ class LeaveRequestController extends Controller
             'status' => 'menunggu',
         ]);
 
+        // Catat hanya jika diajukan dari Dashboard Admin/Atasan (bukan dari portal presensi mobile)
+        if ($request->input('source') !== 'mobile' && in_array($currentUser->role, ['super_admin', 'admin', 'atasan'])) {
+            $typeLabel = strtoupper($validated['type']);
+            ActivityLogger::log($currentUser, 'Menambah', 'Pengajuan', "{$typeLabel} - {$targetUser->name} ({$totalDays} hari)");
+        }
+
         return response()->json([
             'message' => 'Pengajuan berhasil diajukan.',
             'data' => $leaveRequest->load(['user.division', 'user.officeLocation']),
@@ -363,6 +370,10 @@ class LeaveRequestController extends Controller
                 ]);
             }
 
+            $actionLabel = $validated['status'] === 'disetujui' ? 'Menyetujui' : 'Menolak';
+            $typeLabel = ucfirst($leaveRequest->type);
+            ActivityLogger::log($currentUser, $actionLabel, 'Pengajuan', "{$typeLabel} - {$leaveRequest->user?->name} ({$leaveRequest->total_days} hari)");
+
             return response()->json([
                 'message' => 'Status pengajuan berhasil diperbarui.',
                 'data' => $leaveRequest->fresh(['user.division', 'approver']),
@@ -406,6 +417,7 @@ class LeaveRequestController extends Controller
         }
 
         $records = $query->orderByDesc('created_at')->get();
+        ActivityLogger::log($currentUser, 'Mengekspor', 'Pengajuan', 'Data Pengajuan CSV (' . ($request->type ?? 'semua') . ')');
 
         $headers = [
             'Content-Type' => 'text/csv',

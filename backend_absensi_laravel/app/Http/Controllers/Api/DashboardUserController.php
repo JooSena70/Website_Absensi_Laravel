@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Division;
 use App\Models\User;
 use App\Mail\NewUserWelcomeMail;
+use App\Services\ActivityLogger;
 use App\Services\EmployeeNumberService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -186,6 +187,8 @@ class DashboardUserController extends Controller
             }
         }
 
+        ActivityLogger::log($currentUser, 'Menambah', 'Dashboard User', "{$result['user']->name} ({$result['user']->role})");
+
         return response()->json([
             'message' => 'Pengguna dashboard berhasil ditambahkan.',
             'data' => $result['user'],
@@ -252,6 +255,7 @@ class DashboardUserController extends Controller
         ]);
 
         $user->update($validated);
+        ActivityLogger::log($currentUser, 'Mengubah', 'Dashboard User', "{$user->name} ({$user->role})");
 
         // Jika dinonaktifkan, hapus token
         if (isset($validated['is_active']) && !$validated['is_active']) {
@@ -294,8 +298,10 @@ class DashboardUserController extends Controller
             ], 403);
         }
 
+        $targetLabel = "{$user->name} ({$user->role})";
         $user->tokens()->delete();
         $user->delete();
+        ActivityLogger::log($currentUser, 'Menghapus', 'Dashboard User', $targetLabel);
 
         return response()->json(['message' => 'Pengguna dashboard berhasil dihapus.']);
     }

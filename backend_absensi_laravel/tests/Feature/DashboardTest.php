@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Attendance;
+use App\Models\AttendanceCorrection;
 use App\Models\Division;
 use App\Models\LeaveRequest;
 use App\Models\OfficeLocation;
@@ -118,7 +119,7 @@ class DashboardTest extends TestCase
         $today = Carbon::now('Asia/Jakarta')->toDateString();
 
         // Siapkan data presensi normal
-        Attendance::create([
+        $attNormal = Attendance::create([
             'user_id' => $this->karyawan1->id,
             'date' => $today,
             'shift_id' => $this->shift->id,
@@ -130,6 +131,16 @@ class DashboardTest extends TestCase
             'checkout_status' => 'sudah',
             'checked_out_at' => $today . ' 17:05:00',
             'is_manual' => false,
+        ]);
+
+        // Siapkan usulan koreksi menunggu persetujuan
+        AttendanceCorrection::create([
+            'attendance_id' => $attNormal->id,
+            'corrected_by' => $this->atasan->id,
+            'old_status' => 'hadir',
+            'new_status' => 'dinas',
+            'reason' => 'Tugas lapangan mendadak',
+            'status' => 'menunggu',
         ]);
 
         // Siapkan data presensi dengan anomali lokasi (presensi mencurigakan: jarak > 100m)
@@ -170,6 +181,7 @@ class DashboardTest extends TestCase
                         'perizinan' => ['pending', 'total', 'processed'],
                         'presensi_manual' => ['count', 'hadir_count'],
                         'belum_absen_pulang' => ['count', 'hadir_count'],
+                        'usulan_koreksi' => ['pending', 'total', 'processed'],
                         'presensi_mencurigakan' => ['count', 'hadir_count'],
                     ],
                     'kpi' => [
@@ -205,6 +217,11 @@ class DashboardTest extends TestCase
                         'belum_absen_pulang' => [
                             'count' => 1,
                             'hadir_count' => 2,
+                        ],
+                        'usulan_koreksi' => [
+                            'pending' => 1,
+                            'total' => 1,
+                            'processed' => 0,
                         ],
                     ],
                     'kpi' => [
