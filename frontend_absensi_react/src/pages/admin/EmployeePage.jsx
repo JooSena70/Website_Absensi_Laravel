@@ -3,8 +3,12 @@ import AppLayout from '../../components/AppLayout';
 import useEmployees from '../../hooks/useEmployees';
 import employeeService from '../../api/employeeService';
 import { formatTruncatedName } from './MasterDataPage';
+import { useAuth } from '../../context/AuthContext';
 
 export const EmployeePage = () => {
+  const { user } = useAuth();
+  const isAtasan = user?.role === 'atasan';
+
   const {
     employees,
     summary,
@@ -20,8 +24,6 @@ export const EmployeePage = () => {
     setSearch,
     selectedDivision,
     setSelectedDivision,
-    selectedStatus,
-    setSelectedStatus,
     activeTabFilter,
     setActiveTabFilter,
     fetchEmployees,
@@ -356,35 +358,37 @@ export const EmployeePage = () => {
         {/* Header Section */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Manajemen Karyawan</h1>
-          <div className="flex items-center gap-2">
-            <button
-              onClick={openImportModal}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold rounded-lg shadow-2xs transition-colors cursor-pointer"
-            >
-              <span>Import</span>
-              <svg className="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
-              </svg>
-            </button>
+          {!isAtasan && (
+            <div className="flex items-center gap-2">
+              <button
+                onClick={openImportModal}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold rounded-lg shadow-2xs transition-colors cursor-pointer"
+              >
+                <span>Import</span>
+                <svg className="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                </svg>
+              </button>
 
-            <button
-              onClick={handleExportCsv}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold rounded-lg shadow-2xs transition-colors cursor-pointer"
-            >
-              <span>Export</span>
-              <svg className="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-              </svg>
-            </button>
+              <button
+                onClick={handleExportCsv}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold rounded-lg shadow-2xs transition-colors cursor-pointer"
+              >
+                <span>Export</span>
+                <svg className="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                </svg>
+              </button>
 
-            <button
-              onClick={openCreateModal}
-              className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#0284c7] hover:bg-[#0369a1] text-white text-xs font-semibold rounded-lg shadow-xs transition-colors cursor-pointer"
-            >
-              <span>Tambah Karyawan</span>
-              <span className="text-sm font-bold">+</span>
-            </button>
-          </div>
+              <button
+                onClick={openCreateModal}
+                className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#0284c7] hover:bg-[#0369a1] text-white text-xs font-semibold rounded-lg shadow-xs transition-colors cursor-pointer"
+              >
+                <span>Tambah Karyawan</span>
+                <span className="text-sm font-bold">+</span>
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Feedback Alerts */}
@@ -425,37 +429,26 @@ export const EmployeePage = () => {
                 />
               </div>
 
-              {/* Dropdowns */}
-              <div className="flex items-center gap-2">
-                <select
-                  value={selectedDivision}
-                  onChange={(e) => {
-                    setSelectedDivision(e.target.value);
-                    setCurrentPage(1);
-                  }}
-                  className="px-3 py-1.5 border border-slate-200 rounded-lg text-xs bg-white text-slate-700 focus:ring-2 focus:ring-blue-500 focus:outline-none"
-                >
-                  <option value="">Semua divisi</option>
-                  {divisions.map((d) => (
-                    <option key={d.id} value={d.id}>
-                      {d.name}
-                    </option>
-                  ))}
-                </select>
-
-                <select
-                  value={selectedStatus}
-                  onChange={(e) => {
-                    setSelectedStatus(e.target.value);
-                    setCurrentPage(1);
-                  }}
-                  className="px-3 py-1.5 border border-slate-200 rounded-lg text-xs bg-white text-slate-700 focus:ring-2 focus:ring-blue-500 focus:outline-none"
-                >
-                  <option value="">Semua status</option>
-                  <option value="tetap">Karyawan Tetap</option>
-                  <option value="kontrak">Karyawan Kontrak</option>
-                </select>
-              </div>
+              {/* Dropdown Divisi (khusus Admin & Super Admin) */}
+              {!isAtasan && (
+                <div className="flex items-center gap-2">
+                  <select
+                    value={selectedDivision}
+                    onChange={(e) => {
+                      setSelectedDivision(e.target.value);
+                      setCurrentPage(1);
+                    }}
+                    className="px-3 py-1.5 border border-slate-200 rounded-lg text-xs bg-white text-slate-700 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                  >
+                    <option value="">Semua divisi</option>
+                    {divisions.map((d) => (
+                      <option key={d.id} value={d.id}>
+                        {d.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
             </div>
 
             {/* Quick Filter Status Pills */}
@@ -591,27 +584,31 @@ export const EmployeePage = () => {
                             </svg>
                           </button>
 
-                          {/* Pencil: Edit */}
-                          <button
-                            onClick={() => openEditModal(emp)}
-                            className="p-1 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded transition-colors cursor-pointer"
-                            title="Edit Karyawan"
-                          >
-                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                            </svg>
-                          </button>
+                          {!isAtasan && (
+                            <>
+                              {/* Pencil: Edit */}
+                              <button
+                                onClick={() => openEditModal(emp)}
+                                className="p-1 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded transition-colors cursor-pointer"
+                                title="Edit Karyawan"
+                              >
+                                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                                </svg>
+                              </button>
 
-                          {/* Trash: Hapus */}
-                          <button
-                            onClick={() => setDeleteModal({ isOpen: true, employee: emp })}
-                            className="p-1 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded transition-colors cursor-pointer"
-                            title="Hapus Karyawan"
-                          >
-                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                            </svg>
-                          </button>
+                              {/* Trash: Hapus */}
+                              <button
+                                onClick={() => setDeleteModal({ isOpen: true, employee: emp })}
+                                className="p-1 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded transition-colors cursor-pointer"
+                                title="Hapus Karyawan"
+                              >
+                                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                </svg>
+                              </button>
+                            </>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -1146,13 +1143,15 @@ export const EmployeePage = () => {
                 >
                   Kembali
                 </button>
-                <button
-                  type="button"
-                  onClick={() => openEditModal(selectedEmployee)}
-                  className="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-semibold shadow-xs cursor-pointer"
-                >
-                  Edit Data
-                </button>
+                {!isAtasan && (
+                  <button
+                    type="button"
+                    onClick={() => openEditModal(selectedEmployee)}
+                    className="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-semibold shadow-xs cursor-pointer"
+                  >
+                    Edit Data
+                  </button>
+                )}
               </div>
             </div>
           </div>

@@ -1,7 +1,11 @@
 import { useState, useCallback, useEffect } from 'react';
 import employeeService from '../api/employeeService';
+import { useAuth } from '../context/AuthContext';
 
 export const useEmployees = () => {
+  const { user } = useAuth();
+  const isAtasan = user?.role === 'atasan';
+
   const [employees, setEmployees] = useState([]);
   const [summary, setSummary] = useState({ total: 0, tetap: 0, kontrak: 0, nonaktif: 0 });
   const [divisions, setDivisions] = useState([]);
@@ -15,7 +19,6 @@ export const useEmployees = () => {
   // Filter States
   const [search, setSearch] = useState('');
   const [selectedDivision, setSelectedDivision] = useState('');
-  const [selectedStatus, setSelectedStatus] = useState(''); // 'tetap', 'kontrak'
   const [activeTabFilter, setActiveTabFilter] = useState('all'); // 'all', 'tetap', 'kontrak', 'nonaktif'
 
   // Fetch Karyawan
@@ -27,7 +30,6 @@ export const useEmployees = () => {
       const params = {};
       if (search) params.search = search;
       if (selectedDivision) params.division_id = selectedDivision;
-      if (selectedStatus) params.employment_status = selectedStatus;
 
       if (activeTabFilter === 'tetap') {
         params.employment_status = 'tetap';
@@ -49,10 +51,11 @@ export const useEmployees = () => {
     } finally {
       setLoading(false);
     }
-  }, [search, selectedDivision, selectedStatus, activeTabFilter]);
+  }, [search, selectedDivision, activeTabFilter]);
 
-  // Fetch Referensi Dropdown
+  // Fetch Referensi Dropdown (khusus Admin & Super Admin karena endpoint terproteksi)
   const fetchReferences = useCallback(async () => {
+    if (isAtasan) return;
     try {
       const [divRes, locRes, supRes] = await Promise.all([
         employeeService.getDivisions(),
@@ -65,7 +68,7 @@ export const useEmployees = () => {
     } catch (err) {
       console.error('Gagal memuat referensi master:', err);
     }
-  }, []);
+  }, [isAtasan]);
 
   useEffect(() => {
     fetchReferences();
@@ -93,8 +96,6 @@ export const useEmployees = () => {
     setSearch,
     selectedDivision,
     setSelectedDivision,
-    selectedStatus,
-    setSelectedStatus,
     activeTabFilter,
     setActiveTabFilter,
     fetchEmployees,

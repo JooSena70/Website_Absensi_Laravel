@@ -404,4 +404,74 @@ class EmployeeManagementTest extends TestCase
             $this->assertEquals($this->division->id, $item['division_id']);
         }
     }
+
+    public function test_supervisor_can_list_and_view_division_employees_read_only(): void
+    {
+        $divisionOther = Division::create(['code' => '03', 'name' => 'Operasional', 'is_active' => true]);
+
+        $empDiv1 = User::create([
+            'employee_id' => '010926021',
+            'name' => 'Pegawai Divisi Satu',
+            'email' => 'div1@example.com',
+            'password' => Hash::make('password123'),
+            'role' => 'karyawan',
+            'employment_status' => 'tetap',
+            'division_id' => $this->division->id,
+            'office_location_id' => $this->location->id,
+            'supervisor_id' => $this->supervisor->id,
+            'join_date' => '2026-01-01',
+            'is_active' => true,
+        ]);
+
+        $empDiv2 = User::create([
+            'employee_id' => '030926022',
+            'name' => 'Pegawai Divisi Tiga',
+            'email' => 'div3@example.com',
+            'password' => Hash::make('password123'),
+            'role' => 'karyawan',
+            'employment_status' => 'kontrak',
+            'division_id' => $divisionOther->id,
+            'office_location_id' => $this->location->id,
+            'join_date' => '2026-01-01',
+            'is_active' => true,
+        ]);
+
+        // 1. Atasan dapat melihat daftar karyawan divisinya sendiri (tidak termasuk divisi lain maupun admin)
+        $listRes = $this->actingAs($this->supervisor)->getJson('/api/users');
+        $listRes->assertStatus(200);
+        $ids = collect($listRes->json('data'))->pluck('id')->all();
+        $this->assertContains($empDiv1->id, $ids);
+        $this->assertNotContains($empDiv2->id, $ids);
+        $this->assertNotContains($this->admin->id, $ids);
+
+        // 2. Atasan dapat melihat detail karyawan divisinya sendiri
+        $this->actingAs($this->supervisor)
+            ->getJson("/api/users/{$empDiv1->id}")
+            ->assertStatus(200)
+            ->assertJsonPath('data.id', $empDiv1->id);
+
+        // 3. Atasan ditolak melihat detail karyawan divisi lain
+        $this->actingAs($this->supervisor)
+            ->getJson("/api/users/{$empDiv2->id}")
+            ->assertStatus(403);
+
+        // 4. Atasan ditolak untuk mutasi & export (read-only)
+        $this->actingAs($this->supervisor)
+            ->postJson('/api/users', ['name' => 'Test'])
+            ->assertStatus(403);
+        $this->actingAs($this->supervisor)
+            ->putJson("/api/users/{$empDiv1->id}", ['name' => 'Edit'])
+            ->assertStatus(403);
+        $this->actingAs($this->supervisor)
+            ->deleteJson("/api/users/{$empDiv1->id}")
+            ->assertStatus(403);
+        $this->actingAs($this->supervisor)
+            ->get('/api/users/export')
+            ->assertStatus(403);
+
+        // 5. Karyawan biasa tetap ditolak mengakses daftar pegawai
+        $this->actingAs($empDiv1)
+            ->getJson('/api/users')
+            ->assertStatus(403);
+    }
 }

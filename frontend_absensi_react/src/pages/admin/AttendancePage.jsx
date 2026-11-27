@@ -3,8 +3,23 @@ import AppLayout from '../../components/AppLayout';
 import useAttendanceMonitoring from '../../hooks/useAttendanceMonitoring';
 import attendanceMonitoringService from '../../api/attendanceMonitoringService';
 import { formatTruncatedName } from './MasterDataPage';
+import { useAuth } from '../../context/AuthContext';
+
+const STATUS_LABELS = {
+  hadir: 'Tepat Waktu',
+  telat: 'Terlambat',
+  alpha: 'Alpha',
+  alpa: 'Alpha',
+  sakit: 'Sakit',
+  cuti: 'Cuti',
+  dinas: 'Dinas',
+};
 
 export const AttendancePage = () => {
+  const { user } = useAuth();
+  const isAtasan = user?.role === 'atasan';
+  const canApproveCorrection = ['super_admin', 'admin'].includes(user?.role);
+
   const {
     activeTab,
     setActiveTab,
@@ -14,6 +29,8 @@ export const AttendancePage = () => {
     setSelectedMonth,
     activeStatus,
     setActiveStatus,
+    correctionStatus,
+    setCorrectionStatus,
     search,
     setSearch,
     selectedDivision,
@@ -22,6 +39,9 @@ export const AttendancePage = () => {
     dailySummary,
     dailyPagination,
     monthlyRecords,
+    correctionRequests,
+    correctionSummary,
+    correctionPagination,
     divisions,
     loading,
     error,
@@ -30,6 +50,7 @@ export const AttendancePage = () => {
     setSuccessMessage,
     fetchDailyAttendances,
     fetchMonthlyReport,
+    fetchCorrectionRequests,
   } = useAttendanceMonitoring();
 
   // Modals
@@ -44,6 +65,14 @@ export const AttendancePage = () => {
   });
   const [correctionSubmitting, setCorrectionSubmitting] = useState(false);
   const [correctionError, setCorrectionError] = useState(null);
+
+  // Correction Approval / Rejection Modals
+  const [rejectModalOpen, setRejectModalOpen] = useState(false);
+  const [selectedCorrection, setSelectedCorrection] = useState(null);
+  const [rejectionReason, setRejectionReason] = useState('');
+  const [approvalSubmitting, setApprovalSubmitting] = useState(false);
+  const [approvalError, setApprovalError] = useState(null);
+  const [cancellingCorrection, setCancellingCorrection] = useState(false);
 
   // Monthly Detail Modal
   const [monthlyDetailOpen, setMonthlyDetailOpen] = useState(false);
@@ -83,15 +112,68 @@ export const AttendancePage = () => {
     setCorrectionError(null);
 
     try {
-      await attendanceMonitoringService.correctAttendance(selectedAttendance.id, correctionForm);
-      setSuccessMessage('Status kehadiran berhasil dikoreksi.');
+      const res = await attendanceMonitoringService.correctAttendance(selectedAttendance.id, correctionForm);
+      setSuccessMessage(
+        res.data?.message ||
+          (isAtasan
+            ? 'Usulan koreksi kehadiran berhasil dikirim ke Admin.'
+            : 'Status kehadiran berhasil dikoreksi.')
+      );
       setCorrectionModalOpen(false);
       fetchDailyAttendances(dailyPagination.current_page);
+      fetchCorrectionRequests(1, false);
     } catch (err) {
       console.error('Gagal koreksi kehadiran:', err);
       setCorrectionError(err.response?.data?.message || 'Gagal menyimpan koreksi kehadiran.');
     } finally {
       setCorrectionSubmitting(false);
+    }
+  };
+
+  // Proses Approval / Penolakan Usulan Koreksi (Khusus Admin / Super Admin)
+  const handleCorrectionApproval = async (correction, status, reason = '') => {
+    setApprovalSubmitting(true);
+    setApprovalError(null);
+    try {
+      const res = await attendanceMonitoringService.approveOrRejectCorrection(correction.id, {
+        status,
+        rejection_reason: status === 'ditolak' ? reason : undefined,
+      });
+      setSuccessMessage(
+        res.data?.message ||
+          (status === 'disetujui'
+            ? 'Usulan koreksi disetujui. Data kehadiran telah diperbarui.'
+            : 'Usulan koreksi ditolak.')
+      );
+      setRejectModalOpen(false);
+      setSelectedCorrection(null);
+      setRejectionReason('');
+      fetchCorrectionRequests(correctionPagination.current_page, true);
+    } catch (err) {
+      const msg = err.response?.data?.message || 'Gagal memproses usulan koreksi.';
+      if (status === 'ditolak') {
+        setApprovalError(msg);
+      } else {
+        setError(msg);
+      }
+    } finally {
+      setApprovalSubmitting(false);
+    }
+  };
+
+  // Batalkan Usulan Koreksi yang Masih Menunggu (Atasan pengusul / Admin)
+  const handleCancelCorrection = async (correctionId) => {
+    setCancellingCorrection(true);
+    try {
+      const res = await attendanceMonitoringService.cancelCorrectionRequest(correctionId);
+      setSuccessMessage(res.data?.message || 'Usulan koreksi kehadiran berhasil dibatalkan.');
+      setDetailModalOpen(false);
+      fetchDailyAttendances(dailyPagination.current_page);
+      fetchCorrectionRequests(correctionPagination.current_page, activeTab === 'koreksi');
+    } catch (err) {
+      setError(err.response?.data?.message || 'Gagal membatalkan usulan koreksi.');
+    } finally {
+      setCancellingCorrection(false);
     }
   };
 
@@ -301,19 +383,21 @@ export const AttendancePage = () => {
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
                 </svg>
               </button>
-            ) : (
+            ) : activeTab === 'bulanan' ? (
               <>
-                <button
-                  type="button"
-                  onClick={() => alert('Konfirmasi kehadiran bulan ini berhasil dikunci.')}
-                  className="inline-flex items-center gap-2 px-3.5 py-2 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-sm font-medium rounded-xl transition shadow-2xs"
-                >
-                  <span>Konfirmasi Kehadiran</span>
-                  <svg className="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2" strokeWidth="2" />
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M7 11V7a5 5 0 0110 0v4" />
-                  </svg>
-                </button>
+                {!isAtasan && (
+                  <button
+                    type="button"
+                    onClick={() => alert('Konfirmasi kehadiran bulan ini berhasil dikunci.')}
+                    className="inline-flex items-center gap-2 px-3.5 py-2 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-sm font-medium rounded-xl transition shadow-2xs"
+                  >
+                    <span>Konfirmasi Kehadiran</span>
+                    <svg className="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <rect x="3" y="11" width="18" height="11" rx="2" ry="2" strokeWidth="2" />
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M7 11V7a5 5 0 0110 0v4" />
+                    </svg>
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={handleExportMonthlyCsv}
@@ -325,7 +409,7 @@ export const AttendancePage = () => {
                   </svg>
                 </button>
               </>
-            )}
+            ) : null}
           </div>
         </div>
 
@@ -353,30 +437,32 @@ export const AttendancePage = () => {
               </div>
 
               {/* Date / Month Picker */}
-              <div className="relative w-full sm:w-44">
-                {activeTab === 'harian' ? (
-                  <input
-                    type="date"
-                    value={selectedDate}
-                    onChange={(e) => setSelectedDate(e.target.value)}
-                    className="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl text-slate-700 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition"
-                  />
-                ) : (
-                  <input
-                    type="month"
-                    value={selectedMonth}
-                    onChange={(e) => setSelectedMonth(e.target.value)}
-                    className="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl text-slate-700 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition"
-                  />
-                )}
-              </div>
+              {activeTab !== 'koreksi' && (
+                <div className="relative w-full sm:w-44">
+                  {activeTab === 'harian' ? (
+                    <input
+                      type="date"
+                      value={selectedDate}
+                      onChange={(e) => setSelectedDate(e.target.value)}
+                      className="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl text-slate-700 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition"
+                    />
+                  ) : (
+                    <input
+                      type="month"
+                      value={selectedMonth}
+                      onChange={(e) => setSelectedMonth(e.target.value)}
+                      className="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl text-slate-700 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition"
+                    />
+                  )}
+                </div>
+              )}
 
-              {/* Sub-Tab Pills: Data Harian & Data Bulanan */}
+              {/* Sub-Tab Pills: Data Harian, Data Bulanan, Usulan Koreksi */}
               <div className="inline-flex items-center bg-slate-100/80 p-1 rounded-xl border border-slate-200/60 shrink-0">
                 <button
                   type="button"
                   onClick={() => setActiveTab('harian')}
-                  className={`px-3.5 py-1.5 text-xs font-semibold rounded-lg transition ${
+                  className={`px-3.5 py-1.5 text-xs font-semibold rounded-lg transition cursor-pointer ${
                     activeTab === 'harian'
                       ? 'bg-blue-100 text-blue-700 shadow-2xs'
                       : 'text-slate-600 hover:text-slate-900'
@@ -387,7 +473,7 @@ export const AttendancePage = () => {
                 <button
                   type="button"
                   onClick={() => setActiveTab('bulanan')}
-                  className={`px-3.5 py-1.5 text-xs font-semibold rounded-lg transition ${
+                  className={`px-3.5 py-1.5 text-xs font-semibold rounded-lg transition cursor-pointer ${
                     activeTab === 'bulanan'
                       ? 'bg-blue-100 text-blue-700 shadow-2xs'
                       : 'text-slate-600 hover:text-slate-900'
@@ -395,17 +481,38 @@ export const AttendancePage = () => {
                 >
                   Data Bulanan
                 </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('koreksi')}
+                  className={`px-3.5 py-1.5 text-xs font-semibold rounded-lg transition inline-flex items-center gap-1.5 cursor-pointer ${
+                    activeTab === 'koreksi'
+                      ? 'bg-blue-100 text-blue-700 shadow-2xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  <span>Usulan Koreksi</span>
+                  {correctionSummary.menunggu > 0 && (
+                    <span className="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-amber-500 text-white">
+                      {correctionSummary.menunggu}
+                    </span>
+                  )}
+                </button>
               </div>
             </div>
 
-            {/* Kanan: Dropdown Divisi */}
+            {/* Kanan: Dropdown Divisi (terkunci untuk Atasan) */}
             <div className="w-full sm:w-48">
               <select
                 value={selectedDivision}
                 onChange={(e) => setSelectedDivision(e.target.value)}
-                className="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl text-slate-700 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition"
+                disabled={isAtasan}
+                className={`w-full px-3 py-2 text-sm border rounded-xl transition ${
+                  isAtasan
+                    ? 'bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed'
+                    : 'bg-slate-50 border-slate-200 text-slate-700 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500'
+                }`}
               >
-                <option value="">Semua divisi</option>
+                <option value="">{isAtasan ? 'Divisi Anda' : 'Semua divisi'}</option>
                 {divisions.map((div) => (
                   <option key={div.id} value={div.id}>
                     {div.name}
@@ -570,6 +677,34 @@ export const AttendancePage = () => {
             </div>
           )}
 
+          {/* Quick Filter Pills (Khusus Usulan Koreksi) */}
+          {activeTab === 'koreksi' && (
+            <div className="px-4 sm:px-5 py-3 bg-slate-50/50 border-b border-slate-100 flex flex-wrap items-center gap-2 overflow-x-auto">
+              {[
+                { key: '', label: 'Semua', count: correctionSummary.total, activeCls: 'bg-blue-500 text-white', badgeCls: 'bg-blue-600 text-white' },
+                { key: 'menunggu', label: 'Menunggu', count: correctionSummary.menunggu, activeCls: 'bg-amber-500 text-white', badgeCls: 'bg-amber-600 text-white' },
+                { key: 'disetujui', label: 'Disetujui', count: correctionSummary.disetujui, activeCls: 'bg-emerald-600 text-white', badgeCls: 'bg-emerald-700 text-white' },
+                { key: 'ditolak', label: 'Ditolak', count: correctionSummary.ditolak, activeCls: 'bg-rose-600 text-white', badgeCls: 'bg-rose-700 text-white' },
+              ].map((pill) => (
+                <button
+                  key={pill.key || 'all'}
+                  type="button"
+                  onClick={() => setCorrectionStatus(pill.key)}
+                  className={`px-2.5 py-1 text-xs font-medium rounded-lg transition flex items-center gap-1.5 cursor-pointer ${
+                    correctionStatus === pill.key
+                      ? `${pill.activeCls} font-semibold shadow-2xs`
+                      : 'bg-white text-slate-600 border border-slate-200/80 hover:bg-slate-100'
+                  }`}
+                >
+                  <span>{pill.label}</span>
+                  <span className={`px-1.5 py-0.2 rounded-md text-[11px] ${correctionStatus === pill.key ? pill.badgeCls : 'bg-slate-100 text-slate-700'}`}>
+                    {pill.count}
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
+
           {/* TABEL DATA HARIAN (Single-Page w-full table-fixed) */}
           {activeTab === 'harian' ? (
             <div className="w-full overflow-hidden">
@@ -613,6 +748,8 @@ export const AttendancePage = () => {
                       const shiftText = formatShiftText(item.shift);
                       const locName = item.user?.office_location?.name || 'Kantor Pusat';
 
+                      const pendingCorrection = item.corrections?.find((c) => c.status === 'menunggu');
+
                       return (
                         <tr key={item.id} className="hover:bg-slate-50/70 transition">
                           {/* Nama & NIK (Maks 18 Karakter) */}
@@ -637,7 +774,16 @@ export const AttendancePage = () => {
 
                           {/* Status */}
                           <td className="py-3 px-2 whitespace-nowrap">
-                            {getStatusBadge(item.status)}
+                            {pendingCorrection ? (
+                              <span
+                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-amber-50 text-amber-700 border border-amber-200"
+                                title={`Status saat ini: ${STATUS_LABELS[item.status] || item.status} | Menunggu persetujuan Admin`}
+                              >
+                                Usulan: {STATUS_LABELS[pendingCorrection.new_status] || pendingCorrection.new_status}
+                              </span>
+                            ) : (
+                              getStatusBadge(item.status)
+                            )}
                           </td>
 
                           {/* Lokasi Kerja */}
@@ -736,7 +882,7 @@ export const AttendancePage = () => {
                 </div>
               </div>
             </div>
-          ) : (
+          ) : activeTab === 'bulanan' ? (
             /* TABEL DATA BULANAN (Sesuai Kehadiran_Karyawan_Bulanan.png) */
             <div className="w-full overflow-hidden">
               <table className="table-fixed w-full border-collapse text-left">
@@ -838,6 +984,184 @@ export const AttendancePage = () => {
               {/* Footer Rekap */}
               <div className="p-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
                 <div>Menampilkan {monthlyRecords.length} baris data pegawai ({formattedMonthLabel})</div>
+              </div>
+            </div>
+          ) : (
+            /* TABEL USULAN KOREKSI KEHADIRAN (Opsi A) */
+            <div className="w-full overflow-x-auto">
+              <table className="w-full border-collapse text-left min-w-[820px]">
+                <thead>
+                  <tr className="border-b border-slate-200 bg-white text-[11px] font-semibold text-slate-500 tracking-wider">
+                    <th className="py-3 px-4 w-[20%]">Karyawan & Tanggal</th>
+                    <th className="py-3 px-3 w-[16%]">Pengusul</th>
+                    <th className="py-3 px-3 w-[22%]">Perubahan Status</th>
+                    <th className="py-3 px-3 w-[20%]">Alasan Usulan</th>
+                    <th className="py-3 px-3 w-[11%]">Status</th>
+                    <th className="py-3 px-4 w-[11%] text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 text-xs text-slate-700">
+                  {loading ? (
+                    <tr>
+                      <td colSpan="6" className="py-12 text-center text-slate-400">
+                        Memuat daftar usulan koreksi...
+                      </td>
+                    </tr>
+                  ) : correctionRequests.length === 0 ? (
+                    <tr>
+                      <td colSpan="6" className="py-12 text-center text-slate-400">
+                        Belum ada usulan koreksi kehadiran untuk filter ini.
+                      </td>
+                    </tr>
+                  ) : (
+                    correctionRequests.map((c) => {
+                      const emp = c.attendance?.user;
+                      const attDate = c.attendance?.date
+                        ? new Date(c.attendance.date).toLocaleDateString('id-ID', {
+                            day: '2-digit',
+                            month: 'short',
+                            year: 'numeric',
+                          })
+                        : '-';
+                      const checkoutChanged =
+                        c.new_checkout_status && c.new_checkout_status !== c.old_checkout_status;
+
+                      return (
+                        <tr key={c.id} className="hover:bg-slate-50/70 transition align-top">
+                          <td className="py-3 px-4">
+                            <div className="font-semibold text-slate-900">{emp?.name || '-'}</div>
+                            <div className="text-[11px] text-slate-400 font-mono">{emp?.employee_id || '-'}</div>
+                            <div className="text-[11px] text-blue-600 font-medium mt-0.5">{attDate}</div>
+                          </td>
+
+                          <td className="py-3 px-3">
+                            <div className="font-medium text-slate-800">{c.corrected_by_user?.name || '-'}</div>
+                            <div className="text-[11px] text-slate-400">{emp?.division?.name || '-'}</div>
+                          </td>
+
+                          <td className="py-3 px-3">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              {getStatusBadge(c.old_status)}
+                              <span className="text-slate-400 font-bold">➔</span>
+                              {getStatusBadge(c.new_status)}
+                            </div>
+                            {checkoutChanged && (
+                              <div className="text-[11px] text-slate-500 mt-1">
+                                Pulang: <span className="capitalize">{c.old_checkout_status || '-'}</span> ➔{' '}
+                                <strong className="capitalize text-slate-700">{c.new_checkout_status}</strong>
+                              </div>
+                            )}
+                          </td>
+
+                          <td className="py-3 px-3 text-slate-600 leading-relaxed">
+                            <p>{c.reason}</p>
+                            {c.status === 'ditolak' && c.rejection_reason && (
+                              <p className="text-[11px] text-rose-600 font-medium mt-1">
+                                Alasan tolak: {c.rejection_reason}
+                              </p>
+                            )}
+                          </td>
+
+                          <td className="py-3 px-3 whitespace-nowrap">
+                            {c.status === 'menunggu' ? (
+                              <span className="inline-flex px-2 py-0.5 rounded-md text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+                                Menunggu
+                              </span>
+                            ) : c.status === 'disetujui' ? (
+                              <div>
+                                <span className="inline-flex px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                  Disetujui
+                                </span>
+                                {c.approver?.name && (
+                                  <div className="text-[10px] text-slate-400 mt-0.5">oleh {c.approver.name}</div>
+                                )}
+                              </div>
+                            ) : (
+                              <div>
+                                <span className="inline-flex px-2 py-0.5 rounded-md text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">
+                                  Ditolak
+                                </span>
+                                {c.approver?.name && (
+                                  <div className="text-[10px] text-slate-400 mt-0.5">oleh {c.approver.name}</div>
+                                )}
+                              </div>
+                            )}
+                          </td>
+
+                          <td className="py-3 px-4 text-right whitespace-nowrap">
+                            {c.status === 'menunggu' && canApproveCorrection ? (
+                              <div className="inline-flex items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  disabled={approvalSubmitting}
+                                  onClick={() => handleCorrectionApproval(c, 'disetujui')}
+                                  className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-[11px] font-semibold transition cursor-pointer disabled:opacity-50"
+                                >
+                                  Setujui
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={approvalSubmitting}
+                                  onClick={() => {
+                                    setSelectedCorrection(c);
+                                    setRejectionReason('');
+                                    setApprovalError(null);
+                                    setRejectModalOpen(true);
+                                  }}
+                                  className="px-2.5 py-1 bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 rounded-lg text-[11px] font-semibold transition cursor-pointer disabled:opacity-50"
+                                >
+                                  Tolak
+                                </button>
+                              </div>
+                            ) : c.status === 'menunggu' && c.corrected_by === user?.id ? (
+                              <button
+                                type="button"
+                                disabled={cancellingCorrection}
+                                onClick={() => handleCancelCorrection(c.id)}
+                                className="px-2.5 py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-lg text-[11px] font-semibold transition cursor-pointer disabled:opacity-50"
+                              >
+                                {cancellingCorrection ? 'Membatalkan...' : 'Batalkan'}
+                              </button>
+                            ) : (
+                              <span className="text-[11px] text-slate-400">
+                                {c.status === 'menunggu' ? 'Menunggu Admin' : 'Selesai'}
+                              </span>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+
+              <div className="p-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+                <div>
+                  Menampilkan {correctionRequests.length} dari total {correctionPagination.total} usulan koreksi
+                </div>
+                {correctionPagination.last_page > 1 && (
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      disabled={correctionPagination.current_page <= 1}
+                      onClick={() => fetchCorrectionRequests(correctionPagination.current_page - 1, true)}
+                      className="w-7 h-7 flex items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50 disabled:opacity-40"
+                    >
+                      ‹
+                    </button>
+                    <span className="w-7 h-7 flex items-center justify-center rounded-lg bg-blue-600 text-white font-medium">
+                      {correctionPagination.current_page}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={correctionPagination.current_page >= correctionPagination.last_page}
+                      onClick={() => fetchCorrectionRequests(correctionPagination.current_page + 1, true)}
+                      className="w-7 h-7 flex items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50 disabled:opacity-40"
+                    >
+                      ›
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
           )}
@@ -1008,13 +1332,30 @@ export const AttendancePage = () => {
                   >
                     Batal
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => openCorrection(selectedAttendance)}
-                    className="px-4 py-2 bg-[#0070ba] hover:bg-[#005ea6] text-white rounded-xl text-xs font-semibold transition shadow-2xs"
-                  >
-                    Koreksi Kehadiran
-                  </button>
+                  {(() => {
+                    const pendingCorrection = selectedAttendance.corrections?.find((c) => c.status === 'menunggu');
+                    if (isAtasan && pendingCorrection) {
+                      return (
+                        <button
+                          type="button"
+                          disabled={cancellingCorrection}
+                          onClick={() => handleCancelCorrection(pendingCorrection.id)}
+                          className="px-4 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-xl text-xs font-semibold transition cursor-pointer disabled:opacity-50"
+                        >
+                          {cancellingCorrection ? 'Membatalkan...' : 'Batalkan Pengajuan'}
+                        </button>
+                      );
+                    }
+                    return (
+                      <button
+                        type="button"
+                        onClick={() => openCorrection(selectedAttendance)}
+                        className="px-4 py-2 bg-[#0070ba] hover:bg-[#005ea6] text-white rounded-xl text-xs font-semibold transition shadow-2xs cursor-pointer"
+                      >
+                        {isAtasan ? 'Ajukan Koreksi' : 'Koreksi Kehadiran'}
+                      </button>
+                    );
+                  })()}
                 </div>
               </div>
             </div>
@@ -1028,7 +1369,9 @@ export const AttendancePage = () => {
           <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
             <div className="bg-white rounded-2xl shadow-xl border border-slate-100 w-full max-w-lg overflow-hidden animate-in fade-in zoom-in-95 duration-150">
               <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
-                <h3 className="text-base font-bold text-slate-900">Koreksi Kehadiran</h3>
+                <h3 className="text-base font-bold text-slate-900">
+                  {isAtasan ? 'Ajukan Usulan Koreksi Kehadiran' : 'Koreksi Kehadiran'}
+                </h3>
                 <button
                   type="button"
                   onClick={() => setCorrectionModalOpen(false)}
@@ -1039,6 +1382,11 @@ export const AttendancePage = () => {
               </div>
 
               <form onSubmit={handleCorrectionSubmit} className="p-6 space-y-4 text-xs">
+                {isAtasan && (
+                  <div className="p-3 bg-blue-50 border border-blue-200 text-blue-800 rounded-xl text-[11px] leading-relaxed">
+                    Usulan koreksi akan dikirim ke Admin/Super Admin. Status kehadiran pegawai belum berubah sebelum disetujui.
+                  </div>
+                )}
                 {correctionError && (
                   <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-xs">
                     {correctionError}
@@ -1072,7 +1420,6 @@ export const AttendancePage = () => {
                       <option value="sakit">Sakit</option>
                       <option value="cuti">Cuti</option>
                       <option value="dinas">Dinas</option>
-                      <option value="izin">Izin</option>
                     </select>
                   </div>
 
@@ -1115,9 +1462,9 @@ export const AttendancePage = () => {
                   <button
                     type="submit"
                     disabled={correctionSubmitting}
-                    className="px-5 py-2 bg-[#0070ba] hover:bg-[#005ea6] text-white rounded-xl text-xs font-semibold transition disabled:opacity-50"
+                    className="px-5 py-2 bg-[#0070ba] hover:bg-[#005ea6] text-white rounded-xl text-xs font-semibold transition disabled:opacity-50 cursor-pointer"
                   >
-                    {correctionSubmitting ? 'Menyimpan...' : 'Simpan'}
+                    {correctionSubmitting ? 'Mengirim...' : isAtasan ? 'Ajukan Koreksi' : 'Simpan'}
                   </button>
                 </div>
               </form>
@@ -1286,6 +1633,69 @@ export const AttendancePage = () => {
                   </button>
                 </div>
               </div>
+            </div>
+          </div>
+        )}
+
+        {/* MODAL TOLAK USULAN KOREKSI (KHUSUS ADMIN/SUPER ADMIN) */}
+        {rejectModalOpen && selectedCorrection && (
+          <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+            <div className="bg-white rounded-2xl shadow-xl border border-slate-100 w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+              <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
+                <h3 className="text-base font-bold text-slate-900">Tolak Usulan Koreksi</h3>
+                <button
+                  type="button"
+                  onClick={() => setRejectModalOpen(false)}
+                  className="text-slate-400 hover:text-slate-600 text-lg font-bold"
+                >
+                  ✕
+                </button>
+              </div>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  handleCorrectionApproval(selectedCorrection, 'ditolak', rejectionReason);
+                }}
+                className="p-6 space-y-4 text-xs"
+              >
+                {approvalError && (
+                  <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl">
+                    {approvalError}
+                  </div>
+                )}
+                <p className="text-slate-600">
+                  Anda menolak usulan koreksi untuk{' '}
+                  <strong className="text-slate-900">{selectedCorrection.attendance?.user?.name}</strong> (diajukan oleh{' '}
+                  {selectedCorrection.corrected_by_user?.name}).
+                </p>
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">Alasan Penolakan</label>
+                  <textarea
+                    rows="3"
+                    required
+                    value={rejectionReason}
+                    onChange={(e) => setRejectionReason(e.target.value)}
+                    placeholder="Tuliskan alasan penolakan usulan koreksi..."
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-rose-500/20"
+                  />
+                </div>
+                <div className="pt-2 flex items-center justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setRejectModalOpen(false)}
+                    className="px-4 py-2 border border-slate-200 text-slate-600 hover:bg-slate-50 rounded-xl font-medium"
+                  >
+                    Batal
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={approvalSubmitting}
+                    className="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl font-semibold disabled:opacity-50 cursor-pointer"
+                  >
+                    {approvalSubmitting ? 'Memproses...' : 'Konfirmasi Tolak'}
+                  </button>
+                </div>
+              </form>
             </div>
           </div>
         )}

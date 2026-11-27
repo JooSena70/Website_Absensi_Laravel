@@ -9,6 +9,7 @@ use App\Models\Division;
 use App\Models\OfficeLocation;
 use App\Models\User;
 use App\Mail\NewUserWelcomeMail;
+use App\Services\ActivityLogger;
 use App\Services\EmployeeNumberService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
@@ -48,7 +49,21 @@ class UserController extends Controller
      */
     public function index(Request $request): JsonResponse
     {
+        $currentUser = $request->user();
+        if (!in_array($currentUser->role, ['super_admin', 'admin', 'atasan'])) {
+            abort(403, 'Akses ditolak.');
+        }
+
         $baseQuery = User::query();
+
+        // Atasan hanya dapat melihat karyawan di divisinya sendiri (atau bawahan langsung)
+        if ($currentUser->role === 'atasan') {
+            $baseQuery->whereIn('role', ['karyawan', 'atasan'])
+                ->where(function ($q) use ($currentUser) {
+                    $q->where('division_id', $currentUser->division_id)
+                      ->orWhere('supervisor_id', $currentUser->id);
+                });
+        }
 
         if ($request->filled('role')) {
             $baseQuery->where('role', $request->role);
@@ -68,7 +83,7 @@ class UserController extends Controller
             'supervisor:id,name,email,employee_id',
         ]);
 
-        if ($request->filled('division_id')) {
+        if ($request->filled('division_id') && in_array($currentUser->role, ['super_admin', 'admin'])) {
             $query->where('division_id', $request->division_id);
         }
 
@@ -195,6 +210,8 @@ class UserController extends Controller
             }
         }
 
+        ActivityLogger::log($request->user(), 'Menambah', 'Karyawan', "{$result['user']->name} ({$result['user']->employee_id})");
+
         return response()->json([
             'message' => 'Karyawan berhasil dibuat.',
             'data' => $result['user'],
@@ -212,8 +229,20 @@ class UserController extends Controller
      *     @OA\Response(response=200, description="Detail profil karyawan.")
      * )
      */
-    public function show(User $user): JsonResponse
+    public function show(Request $request, User $user): JsonResponse
     {
+        $currentUser = $request->user();
+        if (!in_array($currentUser->role, ['super_admin', 'admin', 'atasan'])) {
+            abort(403, 'Akses ditolak.');
+        }
+
+        if ($currentUser->role === 'atasan') {
+            $inDivision = $user->division_id === $currentUser->division_id || $user->supervisor_id === $currentUser->id;
+            if (!$inDivision || !in_array($user->role, ['karyawan', 'atasan'])) {
+                abort(403, 'Akses ditolak. Anda hanya dapat melihat detail pegawai di divisi Anda.');
+            }
+        }
+
         $user->load([
             'division:id,name,code',
             'officeLocation:id,name,address',
@@ -282,6 +311,8 @@ class UserController extends Controller
             'join_date' => $validated['join_date'] ?? $user->join_date,
         ]);
 
+        ActivityLogger::log($request->user(), 'Mengubah', 'Karyawan', "{$user->name} ({$user->employee_id})");
+
         return response()->json([
             'message' => 'Data karyawan berhasil diperbarui.',
             'data' => $user->fresh()->load([
@@ -310,9 +341,11 @@ class UserController extends Controller
             ], 422);
         }
 
+        $targetLabel = "{$user->name} ({$user->employee_id})";
         // Cabut token dan hapus
         $user->tokens()->delete();
         $user->delete();
+        ActivityLogger::log($request->user(), 'Menghapus', 'Karyawan', $targetLabel);
 
         return response()->json(['message' => 'Karyawan berhasil dihapus.']);
     }
@@ -345,6 +378,9 @@ class UserController extends Controller
             $user->tokens()->delete();
         }
 
+        $statusText = $isActive ? 'Mengaktifkan' : 'Menonaktifkan';
+        ActivityLogger::log($request->user(), 'Mengubah', 'Karyawan', "{$statusText} akun {$user->name} ({$user->employee_id})");
+
         return response()->json([
             'message' => $isActive ? 'Akun berhasil diaktifkan.' : 'Akun berhasil dinonaktifkan.',
             'data' => [
@@ -365,7 +401,7 @@ class UserController extends Controller
      *     @OA\Response(response=200, description="Password berhasil di-reset.")
      * )
      */
-    public function resetPassword(User $user): JsonResponse
+    public function resetPassword(Request $request, User $user): JsonResponse
     {
         $newPassword = $this->employeeNumberService->generateInitialPassword();
 
@@ -386,6 +422,7 @@ class UserController extends Controller
         }
 
         $user->tokens()->delete();
+        ActivityLogger::log($request->user(), 'Mengubah', 'Karyawan', "Reset kata sandi {$user->name} ({$user->employee_id})");
 
         return response()->json([
             'message' => 'Password user berhasil di-reset.',
@@ -407,8 +444,10 @@ class UserController extends Controller
      *     @OA\Response(response=200, description="File CSV berhasil diunduh.")
      * )
      */
-    public function export(): StreamedResponse
+    public function export(Request $request): StreamedResponse
     {
+        ActivityLogger::log($request->user(), 'Mengekspor', 'Karyawan', 'Data Karyawan CSV');
+
         $users = User::with(['division', 'officeLocation', 'supervisor'])
             ->where('role', 'karyawan')
             ->orderBy('name')
@@ -710,6 +749,7 @@ class UserController extends Controller
         }
 
         fclose($handle);
+        ActivityLogger::log($request->user(), 'Mengimpor', 'Karyawan', "Impor CSV ({$imported} berhasil, {$skipped} dilewati)");
 
         return response()->json([
             'message' => "Proses impor selesai. {$imported} data berhasil diimpor, {$skipped} baris dilewati.",

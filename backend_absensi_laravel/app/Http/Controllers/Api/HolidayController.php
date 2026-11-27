@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Holiday\HolidayRequest;
 use App\Models\Holiday;
+use App\Services\ActivityLogger;
+use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use OpenApi\Annotations as OA;
@@ -66,6 +68,8 @@ class HolidayController extends Controller
     public function store(HolidayRequest $request): JsonResponse
     {
         $holiday = Holiday::create($request->validated());
+        $dateStr = Carbon::parse($holiday->date)->format('Y-m-d');
+        ActivityLogger::log($request->user(), 'Menambah', 'Hari Libur', "{$holiday->name} ({$dateStr})");
 
         return response()->json([
             'message' => 'Hari libur berhasil ditambahkan.',
@@ -111,6 +115,8 @@ class HolidayController extends Controller
     public function update(HolidayRequest $request, Holiday $holiday): JsonResponse
     {
         $holiday->update($request->validated());
+        $dateStr = Carbon::parse($holiday->date)->format('Y-m-d');
+        ActivityLogger::log($request->user(), 'Mengubah', 'Hari Libur', "{$holiday->name} ({$dateStr})");
 
         return response()->json([
             'message' => 'Hari libur berhasil diperbarui.',
@@ -128,9 +134,12 @@ class HolidayController extends Controller
      *     @OA\Response(response=200, description="Hari libur berhasil dihapus.")
      * )
      */
-    public function destroy(Holiday $holiday): JsonResponse
+    public function destroy(Request $request, Holiday $holiday): JsonResponse
     {
+        $desc = $holiday->name;
+        $dateStr = Carbon::parse($holiday->date)->format('Y-m-d');
         $holiday->delete();
+        ActivityLogger::log($request->user(), 'Menghapus', 'Hari Libur', "{$desc} ({$dateStr})");
 
         return response()->json(['message' => 'Hari libur berhasil dihapus.']);
     }

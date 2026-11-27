@@ -379,4 +379,204 @@ class AttendanceMonitoringTest extends TestCase
         $day25 = $days->firstWhere('date', '2026-11-25');
         $this->assertNotEquals('hadir', $day25['status']);
     }
+
+    public function test_supervisor_proposes_correction_pending_admin_approval(): void
+    {
+        $today = '2026-11-15';
+        $attA = Attendance::create([
+            'user_id' => $this->employeeA->id,
+            'date' => $today,
+            'status' => 'alpha',
+            'checkout_status' => 'belum',
+            'is_manual' => false,
+        ]);
+
+        $attB = Attendance::create([
+            'user_id' => $this->employeeB->id,
+            'date' => $today,
+            'status' => 'alpha',
+            'checkout_status' => 'belum',
+            'is_manual' => false,
+        ]);
+
+        // Atasan tidak boleh koreksi pegawai divisi lain
+        $this->actingAs($this->supervisorA)
+            ->putJson("/api/admin/attendances/{$attB->id}", [
+                'status' => 'hadir',
+                'checkout_status' => 'sudah',
+                'reason' => 'Lintas divisi harus ditolak.',
+            ])
+            ->assertStatus(403);
+
+        // Atasan mengajukan usulan koreksi divisinya -> 201, status kehadiran BELUM berubah
+        $res = $this->actingAs($this->supervisorA)
+            ->putJson("/api/admin/attendances/{$attA->id}", [
+                'status' => 'hadir',
+                'checkout_status' => 'sudah',
+                'reason' => 'Pegawai hadir lapangan dengan bukti foto.',
+            ]);
+
+        $res->assertStatus(201)
+            ->assertJsonPath('pending_approval', true);
+
+        $this->assertDatabaseHas('attendances', [
+            'id' => $attA->id,
+            'status' => 'alpha',
+            'checkout_status' => 'belum',
+        ]);
+
+        $this->assertDatabaseHas('attendance_corrections', [
+            'attendance_id' => $attA->id,
+            'corrected_by' => $this->supervisorA->id,
+            'old_status' => 'alpha',
+            'new_status' => 'hadir',
+            'status' => 'menunggu',
+        ]);
+
+        // Tidak boleh mengirim usulan ganda saat masih menunggu
+        $this->actingAs($this->supervisorA)
+            ->putJson("/api/admin/attendances/{$attA->id}", [
+                'status' => 'sakit',
+                'reason' => 'Usulan ganda.',
+            ])
+            ->assertStatus(422);
+    }
+
+    public function test_admin_can_list_and_approve_or_reject_correction_proposal(): void
+    {
+        $today = '2026-11-15';
+        $att1 = Attendance::create([
+            'user_id' => $this->employeeA->id,
+            'date' => $today,
+            'status' => 'alpha',
+            'checkout_status' => 'belum',
+        ]);
+        $att2 = Attendance::create([
+            'user_id' => $this->employeeA->id,
+            'date' => '2026-11-16',
+            'status' => 'telat',
+            'checkout_status' => 'belum',
+        ]);
+
+        $corr1 = AttendanceCorrection::create([
+            'attendance_id' => $att1->id,
+            'corrected_by' => $this->supervisorA->id,
+            'old_status' => 'alpha',
+            'new_status' => 'hadir',
+            'old_checkout_status' => 'belum',
+            'new_checkout_status' => 'sudah',
+            'reason' => 'Lupa absen karena rapat pagi.',
+            'status' => 'menunggu',
+        ]);
+
+        $corr2 = AttendanceCorrection::create([
+            'attendance_id' => $att2->id,
+            'corrected_by' => $this->supervisorA->id,
+            'old_status' => 'telat',
+            'new_status' => 'hadir',
+            'old_checkout_status' => 'belum',
+            'new_checkout_status' => 'sudah',
+            'reason' => 'Kendala GPS.',
+            'status' => 'menunggu',
+        ]);
+
+        // Atasan dilarang memutuskan usulan
+        $this->actingAs($this->supervisorA)
+            ->patchJson("/api/attendance-corrections/{$corr1->id}/approval", [
+                'status' => 'disetujui',
+            ])
+            ->assertStatus(403);
+
+        // Admin mengambil daftar usulan koreksi
+        $this->actingAs($this->admin)
+            ->getJson('/api/attendance-corrections')
+            ->assertStatus(200)
+            ->assertJsonPath('summary.menunggu', 2)
+            ->assertJsonCount(2, 'data');
+
+        // Tolak tanpa alasan gagal 422
+        $this->actingAs($this->admin)
+            ->patchJson("/api/attendance-corrections/{$corr2->id}/approval", [
+                'status' => 'ditolak',
+            ])
+            ->assertStatus(422);
+
+        // Admin menolak corr2 dengan alasan -> Attendance tetap 'telat'
+        $this->actingAs($this->admin)
+            ->patchJson("/api/attendance-corrections/{$corr2->id}/approval", [
+                'status' => 'ditolak',
+                'rejection_reason' => 'Tidak ada bukti pendukung.',
+            ])
+            ->assertStatus(200)
+            ->assertJsonPath('data.status', 'ditolak');
+
+        $this->assertDatabaseHas('attendances', [
+            'id' => $att2->id,
+            'status' => 'telat',
+        ]);
+
+        // Admin menyetujui corr1 -> Attendance berubah ke 'hadir' & 'sudah'
+        $this->actingAs($this->admin)
+            ->patchJson("/api/attendance-corrections/{$corr1->id}/approval", [
+                'status' => 'disetujui',
+            ])
+            ->assertStatus(200)
+            ->assertJsonPath('data.status', 'disetujui')
+            ->assertJsonPath('data.approved_by', $this->admin->id);
+
+        $this->assertDatabaseHas('attendances', [
+            'id' => $att1->id,
+            'status' => 'hadir',
+            'checkout_status' => 'sudah',
+            'is_manual' => true,
+        ]);
+    }
+
+    public function test_supervisor_can_cancel_pending_correction_proposal(): void
+    {
+        $att = Attendance::create([
+            'user_id' => $this->employeeA->id,
+            'date' => '2026-11-17',
+            'status' => 'alpha',
+            'checkout_status' => 'belum',
+        ]);
+
+        $pending = AttendanceCorrection::create([
+            'attendance_id' => $att->id,
+            'corrected_by' => $this->supervisorA->id,
+            'old_status' => 'alpha',
+            'new_status' => 'hadir',
+            'reason' => 'Salah klik status.',
+            'status' => 'menunggu',
+        ]);
+
+        // Karyawan biasa tidak berhak membatalkan usulan atasan
+        $this->actingAs($this->employeeA)
+            ->deleteJson("/api/attendance-corrections/{$pending->id}")
+            ->assertStatus(403);
+
+        // Atasan pengusul berhasil membatalkan usulan yang masih menunggu
+        $this->actingAs($this->supervisorA)
+            ->deleteJson("/api/attendance-corrections/{$pending->id}")
+            ->assertStatus(200);
+
+        $this->assertDatabaseMissing('attendance_corrections', [
+            'id' => $pending->id,
+        ]);
+
+        // Usulan yang sudah disetujui tidak dapat dibatalkan
+        $approved = AttendanceCorrection::create([
+            'attendance_id' => $att->id,
+            'corrected_by' => $this->supervisorA->id,
+            'old_status' => 'alpha',
+            'new_status' => 'sakit',
+            'reason' => 'Sudah disetujui.',
+            'status' => 'disetujui',
+            'approved_by' => $this->admin->id,
+        ]);
+
+        $this->actingAs($this->supervisorA)
+            ->deleteJson("/api/attendance-corrections/{$approved->id}")
+            ->assertStatus(422);
+    }
 }

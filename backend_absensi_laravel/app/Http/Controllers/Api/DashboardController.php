@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Attendance;
+use App\Models\AttendanceCorrection;
 use App\Models\Division;
 use App\Models\LeaveRequest;
 use App\Models\User;
@@ -105,6 +106,14 @@ class DashboardController extends Controller
             })
             ->count();
 
+        // Usulan koreksi kehadiran dari atasan
+        $correctionBaseQuery = AttendanceCorrection::whereHas('attendance', function ($q) use ($scopedUserIds) {
+            $q->whereIn('user_id', $scopedUserIds);
+        });
+        $correctionPending = (clone $correctionBaseQuery)->where('status', 'menunggu')->count();
+        $correctionTotal = (clone $correctionBaseQuery)->count();
+        $correctionProcessed = (clone $correctionBaseQuery)->whereIn('status', ['disetujui', 'ditolak'])->count();
+
         $actionCenter = [
             'perizinan' => [
                 'pending' => $leaveRequestsPending,
@@ -118,6 +127,11 @@ class DashboardController extends Controller
             'belum_absen_pulang' => [
                 'count' => $belumPulangCount,
                 'hadir_count' => $hadirCount,
+            ],
+            'usulan_koreksi' => [
+                'pending' => $correctionPending,
+                'total' => $correctionTotal,
+                'processed' => $correctionProcessed,
             ],
             'presensi_mencurigakan' => [
                 'count' => $suspiciousCount,

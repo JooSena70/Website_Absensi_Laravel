@@ -5,7 +5,9 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Location\LocationRequest;
 use App\Models\OfficeLocation;
+use App\Services\ActivityLogger;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use OpenApi\Annotations as OA;
 
 class LocationController extends Controller
@@ -55,6 +57,7 @@ class LocationController extends Controller
         }
 
         $location = OfficeLocation::create($data);
+        ActivityLogger::log($request->user(), 'Menambah', 'Kantor', $location->name);
 
         return response()->json([
             'message' => 'Lokasi kantor berhasil ditambahkan.',
@@ -101,6 +104,7 @@ class LocationController extends Controller
     public function update(LocationRequest $request, OfficeLocation $location): JsonResponse
     {
         $location->update($request->validated());
+        ActivityLogger::log($request->user(), 'Mengubah', 'Kantor', $location->name);
 
         return response()->json([
             'message' => 'Lokasi kantor berhasil diperbarui.',
@@ -119,7 +123,7 @@ class LocationController extends Controller
      *     @OA\Response(response=422, description="Lokasi kantor tidak dapat dihapus karena masih digunakan")
      * )
      */
-    public function destroy(OfficeLocation $location): JsonResponse
+    public function destroy(Request $request, OfficeLocation $location): JsonResponse
     {
         if ($location->attendances()->exists()) {
             return response()->json([
@@ -133,7 +137,9 @@ class LocationController extends Controller
             ], 422);
         }
 
+        $name = $location->name;
         $location->delete();
+        ActivityLogger::log($request->user(), 'Menghapus', 'Kantor', $name);
 
         return response()->json(['message' => 'Lokasi kantor berhasil dihapus.']);
     }

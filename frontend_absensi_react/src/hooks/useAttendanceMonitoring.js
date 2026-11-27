@@ -5,6 +5,7 @@ import attendanceMonitoringService from '../api/attendanceMonitoringService';
 export const useAttendanceMonitoring = () => {
   const [searchParams] = useSearchParams();
   const initialDate = searchParams.get('date') || new Date().toISOString().split('T')[0];
+  const initialTab = searchParams.get('tab');
   const initialFilter = searchParams.get('filter');
   let initialStatus = '';
   if (initialFilter === 'suspicious') initialStatus = 'mencurigakan';
@@ -12,10 +13,13 @@ export const useAttendanceMonitoring = () => {
   else if (initialFilter === 'belum_pulang') initialStatus = 'belum_absen_pulang';
   else if (initialFilter) initialStatus = initialFilter;
 
-  const [activeTab, setActiveTab] = useState('harian'); // 'harian' | 'bulanan'
+  const [activeTab, setActiveTab] = useState(
+    ['harian', 'bulanan', 'koreksi'].includes(initialTab) ? initialTab : 'harian'
+  ); // 'harian' | 'bulanan' | 'koreksi'
   const [selectedDate, setSelectedDate] = useState(initialDate);
   const [selectedMonth, setSelectedMonth] = useState(initialDate.slice(0, 7));
   const [activeStatus, setActiveStatus] = useState(initialStatus);
+  const [correctionStatus, setCorrectionStatus] = useState('');
   const [search, setSearch] = useState('');
   const [selectedDivision, setSelectedDivision] = useState(searchParams.get('division_id') || '');
 
@@ -42,6 +46,21 @@ export const useAttendanceMonitoring = () => {
 
   // Data Bulanan
   const [monthlyRecords, setMonthlyRecords] = useState([]);
+
+  // Data Usulan Koreksi
+  const [correctionRequests, setCorrectionRequests] = useState([]);
+  const [correctionSummary, setCorrectionSummary] = useState({
+    total: 0,
+    menunggu: 0,
+    disetujui: 0,
+    ditolak: 0,
+  });
+  const [correctionPagination, setCorrectionPagination] = useState({
+    current_page: 1,
+    last_page: 1,
+    per_page: 15,
+    total: 0,
+  });
 
   // Referensi
   const [divisions, setDivisions] = useState([]);
@@ -106,13 +125,49 @@ export const useAttendanceMonitoring = () => {
     }
   }, [selectedMonth, selectedDivision, search]);
 
+  // Fetch Usulan Koreksi
+  const fetchCorrectionRequests = useCallback(
+    async (page = 1, showLoader = true) => {
+      if (showLoader) {
+        setLoading(true);
+        setError(null);
+      }
+      try {
+        const params = { page, per_page: 15 };
+        if (correctionStatus) params.status = correctionStatus;
+        if (selectedDivision) params.division_id = selectedDivision;
+        if (search) params.search = search;
+
+        const res = await attendanceMonitoringService.getCorrectionRequests(params);
+        setCorrectionRequests(res.data?.data || []);
+        if (res.data?.summary) setCorrectionSummary(res.data.summary);
+        if (res.data?.pagination) setCorrectionPagination(res.data.pagination);
+      } catch (err) {
+        if (showLoader) {
+          console.error('Gagal memuat usulan koreksi:', err);
+          setError(err.response?.data?.message || 'Gagal memuat daftar usulan koreksi.');
+        }
+      } finally {
+        if (showLoader) setLoading(false);
+      }
+    },
+    [correctionStatus, selectedDivision, search]
+  );
+
+  // Ambil ringkasan badge koreksi agar tetap akurat saat di tab Harian/Bulanan
+  useEffect(() => {
+    fetchCorrectionRequests(1, false);
+  }, [fetchCorrectionRequests]);
+
   useEffect(() => {
     if (activeTab === 'harian') {
       fetchDailyAttendances(1);
-    } else {
+    } else if (activeTab === 'bulanan') {
       fetchMonthlyReport();
+    } else if (activeTab === 'koreksi') {
+      fetchCorrectionRequests(1, true);
     }
-  }, [activeTab, fetchDailyAttendances, fetchMonthlyReport]);
+  }, [activeTab, fetchDailyAttendances, fetchMonthlyReport, fetchCorrectionRequests]);
 
   return {
     activeTab,
@@ -123,6 +178,8 @@ export const useAttendanceMonitoring = () => {
     setSelectedMonth,
     activeStatus,
     setActiveStatus,
+    correctionStatus,
+    setCorrectionStatus,
     search,
     setSearch,
     selectedDivision,
@@ -131,6 +188,9 @@ export const useAttendanceMonitoring = () => {
     dailySummary,
     dailyPagination,
     monthlyRecords,
+    correctionRequests,
+    correctionSummary,
+    correctionPagination,
     divisions,
     loading,
     error,
@@ -139,6 +199,7 @@ export const useAttendanceMonitoring = () => {
     setSuccessMessage,
     fetchDailyAttendances,
     fetchMonthlyReport,
+    fetchCorrectionRequests,
   };
 };
 

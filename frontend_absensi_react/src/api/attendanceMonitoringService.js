@@ -7,8 +7,11 @@ export const attendanceMonitoringService = {
   // 2. Ambil detail absensi (koordinat GPS, lokasi kantor, shift, foto, log koreksi)
   getAttendanceDetail: (id) => client.get(`/attendances/${id}`),
 
-  // 3. Koreksi kehadiran oleh admin
+  // 3. Koreksi / Usulan Koreksi Kehadiran
   correctAttendance: (id, data) => client.put(`/admin/attendances/${id}`, data),
+  getCorrectionRequests: (params) => client.get('/attendance-corrections', { params }),
+  approveOrRejectCorrection: (id, data) => client.patch(`/attendance-corrections/${id}/approval`, data),
+  cancelCorrectionRequest: (id) => client.delete(`/attendance-corrections/${id}`),
 
   // 4. Rekap kehadiran bulanan
   getMonthlyReport: (params) => client.get('/reports/monthly', { params }),

@@ -20,12 +20,17 @@ class AttendanceCorrection extends Model
         'old_checkout_status',
         'new_checkout_status',
         'reason',
+        'status',
+        'approved_by',
+        'approved_at',
+        'rejection_reason',
         'created_at',
     ];
 
     protected function casts(): array
     {
         return [
+            'approved_at' => 'datetime',
             'created_at' => 'datetime',
         ];
     }
@@ -38,5 +43,10 @@ class AttendanceCorrection extends Model
     public function correctedByUser(): BelongsTo
     {
         return $this->belongsTo(User::class, 'corrected_by');
+    }
+
+    public function approver(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'approved_by');
     }
 }
