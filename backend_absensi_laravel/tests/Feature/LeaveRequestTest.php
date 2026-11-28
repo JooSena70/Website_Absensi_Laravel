@@ -242,7 +242,7 @@ class LeaveRequestTest extends TestCase
         ]);
     }
 
-    public function test_can_submit_official_duty_with_spt_and_destination(): void
+    public function test_can_submit_official_duty_with_destination(): void
     {
         $file = UploadedFile::fake()->create('scan_spt.pdf', 300, 'application/pdf');
 
@@ -252,7 +252,6 @@ class LeaveRequestTest extends TestCase
                 'type' => 'dinas',
                 'start_date' => '2026-10-13',
                 'end_date' => '2026-10-15',
-                'spt_number' => 'SPT/042/X/2026',
                 'destination' => 'Jakarta',
                 'reason' => 'Rapat koordinasi teknis',
                 'attachment' => $file,
@@ -260,7 +259,6 @@ class LeaveRequestTest extends TestCase
 
         $response->assertStatus(201)
             ->assertJsonPath('data.type', 'dinas')
-            ->assertJsonPath('data.spt_number', 'SPT/042/X/2026')
             ->assertJsonPath('data.destination', 'Jakarta');
     }
 
@@ -440,6 +438,7 @@ class LeaveRequestTest extends TestCase
                 'start_date' => '2026-11-25',
                 'end_date' => '2026-11-26',
                 'reason' => 'Sakit demam',
+                'attachment' => UploadedFile::fake()->create('surat_dokter.pdf', 100, 'application/pdf'),
             ]);
 
         $response->assertStatus(201)
@@ -477,5 +476,41 @@ class LeaveRequestTest extends TestCase
             ->assertJsonPath('annual_leave_balance', 12)
             ->assertJsonPath('summary.total', 1)
             ->assertJsonPath('data.0.reason', 'Izin Sakit');
+    }
+
+    public function test_attachment_is_required_for_sakit_and_dinas_but_optional_for_cuti(): void
+    {
+        // 1. Sakit tanpa lampiran -> ditolak 422
+        $resSakit = $this->actingAs($this->employeeA)
+            ->postJson('/api/leave-requests', [
+                'type' => 'sakit',
+                'start_date' => '2026-11-28',
+                'end_date' => '2026-11-28',
+                'reason' => 'Demam tinggi',
+            ]);
+        $resSakit->assertStatus(422)->assertJsonValidationErrors(['attachment']);
+
+        // 2. Dinas tanpa lampiran -> ditolak 422
+        $resDinas = $this->actingAs($this->employeeA)
+            ->postJson('/api/leave-requests', [
+                'type' => 'dinas',
+                'start_date' => '2026-11-28',
+                'end_date' => '2026-11-28',
+                'destination' => 'Bandung',
+                'reason' => 'Kunjungan kerja',
+            ]);
+        $resDinas->assertStatus(422)->assertJsonValidationErrors(['attachment']);
+
+        // 3. Cuti tanpa lampiran (termasuk null) -> tetap 201 dan attachment_path null
+        $resCuti = $this->actingAs($this->employeeA)
+            ->postJson('/api/leave-requests', [
+                'type' => 'cuti',
+                'start_date' => '2026-11-28',
+                'end_date' => '2026-11-28',
+                'reason' => 'Keperluan keluarga',
+                'attachment' => null,
+            ]);
+        $resCuti->assertStatus(201)
+            ->assertJsonPath('data.attachment_path', null);
     }
 }

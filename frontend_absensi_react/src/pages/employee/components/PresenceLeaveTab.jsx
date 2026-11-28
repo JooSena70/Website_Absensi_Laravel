@@ -21,7 +21,6 @@ export default function PresenceLeaveTab({ userData }) {
   const [startDate, setStartDate] = useState(todayStr);
   const [endDate, setEndDate] = useState(todayStr);
   const [reason, setReason] = useState('');
-  const [sptNumber, setSptNumber] = useState('');
   const [destination, setDestination] = useState('');
   const [attachmentFile, setAttachmentFile] = useState(null);
 
@@ -96,7 +95,6 @@ export default function PresenceLeaveTab({ userData }) {
     setStartDate(todayStr);
     setEndDate(todayStr);
     setReason('');
-    setSptNumber('');
     setDestination('');
     setAttachmentFile(null);
     setFormError(null);
@@ -120,8 +118,12 @@ export default function PresenceLeaveTab({ userData }) {
       setFormError('Alasan / keterangan wajib diisi.');
       return;
     }
-    if (formType === 'sakit' && !attachmentFile) {
-      setFormError('Pengajuan izin sakit wajib menyertakan surat dokter.');
+    if ((formType === 'sakit' || formType === 'dinas') && !attachmentFile) {
+      setFormError(
+        formType === 'sakit'
+          ? 'Pengajuan izin sakit wajib menyertakan surat dokter.'
+          : 'Pengajuan izin dinas wajib menyertakan berkas SPT / Surat Tugas.'
+      );
       return;
     }
 
@@ -134,12 +136,11 @@ export default function PresenceLeaveTab({ userData }) {
       formData.append('reason', reason);
       formData.append('source', 'mobile');
 
-      if (formType === 'dinas') {
-        if (sptNumber) formData.append('spt_number', sptNumber);
-        if (destination) formData.append('destination', destination);
+      if (formType === 'dinas' && destination) {
+        formData.append('destination', destination);
       }
 
-      if (attachmentFile) {
+      if (formType !== 'cuti' && attachmentFile) {
         formData.append('attachment', attachmentFile);
       }
 
@@ -339,9 +340,7 @@ export default function PresenceLeaveTab({ userData }) {
                 {/* Baris 4: Divider & Metadata Footer */}
                 <div className="border-t border-slate-100 pt-2.5 flex items-center justify-between text-[11px] text-slate-400">
                   <div className="truncate max-w-[210px] text-slate-500 font-medium">
-                    {item.type === 'dinas' && item.spt_number ? (
-                      <span>SPT: {item.spt_number}</span>
-                    ) : item.status === 'disetujui' && item.approver?.name ? (
+                    {item.status === 'disetujui' && item.approver?.name ? (
                       <span>Disetujui oleh: {item.approver.name}</span>
                     ) : item.attachment_path ? (
                       <span className="flex items-center gap-1 text-blue-600">
@@ -407,7 +406,13 @@ export default function PresenceLeaveTab({ userData }) {
                 <div className="relative">
                   <select
                     value={formType}
-                    onChange={(e) => setFormType(e.target.value)}
+                    onChange={(e) => {
+                      const nextType = e.target.value;
+                      setFormType(nextType);
+                      if (nextType === 'cuti') {
+                        setAttachmentFile(null);
+                      }
+                    }}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-xs sm:text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 appearance-none pr-8 cursor-pointer"
                   >
                     <option value="sakit">Izin Sakit (Surat Dokter Wajib)</option>
@@ -454,33 +459,19 @@ export default function PresenceLeaveTab({ userData }) {
                 </div>
               </div>
 
-              {/* Khusus Dinas Luar: Nomor SPT & Destinasi */}
+              {/* Khusus Dinas Luar: Kota / Destinasi */}
               {formType === 'dinas' && (
-                <div className="grid grid-cols-2 gap-2.5 animate-in fade-in duration-150">
-                  <div>
-                    <label className="block text-xs font-bold text-slate-800 mb-1.5">
-                      Nomor SPT / Tugas
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="Contoh: 441/SPT/XI/2026"
-                      value={sptNumber}
-                      onChange={(e) => setSptNumber(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-800 mb-1.5">
-                      Kota / Destinasi
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="Contoh: Bekasi Barat"
-                      value={destination}
-                      onChange={(e) => setDestination(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    />
-                  </div>
+                <div className="animate-in fade-in duration-150">
+                  <label className="block text-xs font-bold text-slate-800 mb-1.5">
+                    Kota / Destinasi
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="Contoh: Bekasi Barat"
+                    value={destination}
+                    onChange={(e) => setDestination(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
                 </div>
               )}
 
@@ -499,54 +490,57 @@ export default function PresenceLeaveTab({ userData }) {
                 />
               </div>
 
-              {/* Field 4: Unggah Surat / Dokumen Pendukung */}
-              <div>
-                <label className="block text-xs font-bold text-slate-800 mb-1.5">
-                  Unggah Surat / Dokumen Pendukung
-                </label>
-                <div className="relative border border-slate-200 rounded-xl px-3 py-2.5 bg-white flex items-center justify-between text-xs">
-                  <input
-                    type="file"
-                    accept=".pdf,.jpg,.jpeg,.png"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      if (file) {
-                        if (file.size > 2 * 1024 * 1024) {
-                          setFormError('Ukuran file melebihi batas 2MB.');
-                          e.target.value = '';
-                          return;
+              {/* Field 4: Unggah Surat / Dokumen Pendukung (Hanya untuk Sakit & Dinas) */}
+              {formType !== 'cuti' && (
+                <div>
+                  <label className="block text-xs font-bold text-slate-800 mb-1.5">
+                    Unggah Surat / Dokumen Pendukung
+                    <span className="text-rose-500 ml-1">*</span>
+                  </label>
+                  <div className="relative border border-slate-200 rounded-xl px-3 py-2.5 bg-white flex items-center justify-between text-xs">
+                    <input
+                      type="file"
+                      accept=".pdf,.jpg,.jpeg,.png"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) {
+                          if (file.size > 2 * 1024 * 1024) {
+                            setFormError('Ukuran file melebihi batas 2MB.');
+                            e.target.value = '';
+                            return;
+                          }
+                          setAttachmentFile(file);
+                          setFormError(null);
                         }
-                        setAttachmentFile(file);
-                        setFormError(null);
-                      }
-                    }}
-                    className="absolute inset-0 opacity-0 w-full h-full cursor-pointer"
-                  />
-                  <div className="flex items-center gap-2 truncate">
-                    <span className="bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold px-2.5 py-1 rounded-lg border border-slate-200 whitespace-nowrap">
-                      Choose File
-                    </span>
-                    <span className="text-slate-500 truncate">
-                      {attachmentFile ? attachmentFile.name : 'No file chosen'}
-                    </span>
-                  </div>
-                  {attachmentFile && (
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setAttachmentFile(null);
                       }}
-                      className="text-slate-400 hover:text-rose-500 font-bold ml-1 text-sm z-10"
-                    >
-                      ✕
-                    </button>
-                  )}
+                      className="absolute inset-0 opacity-0 w-full h-full cursor-pointer"
+                    />
+                    <div className="flex items-center gap-2 truncate">
+                      <span className="bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold px-2.5 py-1 rounded-lg border border-slate-200 whitespace-nowrap">
+                        Choose File
+                      </span>
+                      <span className="text-slate-500 truncate">
+                        {attachmentFile ? attachmentFile.name : 'No file chosen'}
+                      </span>
+                    </div>
+                    {attachmentFile && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setAttachmentFile(null);
+                        }}
+                        className="text-slate-400 hover:text-rose-500 font-bold ml-1 text-sm z-10"
+                      >
+                        ✕
+                      </button>
+                    )}
+                  </div>
+                  <p className="text-[11px] text-slate-400 mt-1">
+                    Format: PDF, JPG, PNG (Maks. 2MB)
+                  </p>
                 </div>
-                <p className="text-[11px] text-slate-400 mt-1">
-                  Format: PDF, JPG, PNG (Maks. 2MB)
-                </p>
-              </div>
+              )}
 
               {/* Submit Button */}
               <button

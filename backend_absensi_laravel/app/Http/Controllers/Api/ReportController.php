@@ -73,7 +73,9 @@ class ReportController extends Controller
                 'Izin',
                 'Sakit',
                 'Cuti',
+                'Dinas',
                 'Total Menit Telat',
+                'Disiplin (%)',
             ]);
 
             // Baris Data Karyawan
@@ -90,7 +92,9 @@ class ReportController extends Controller
                     $row['izin'],
                     $row['sakit'],
                     $row['cuti'],
+                    $row['dinas'],
                     $row['total_late_minutes'],
+                    $row['discipline_rate'],
                 ]);
             }
 
@@ -189,6 +193,8 @@ class ReportController extends Controller
             $dinas = (int) ($userStats->firstWhere('status', 'dinas')?->count ?? 0);
             $totalLateMinutes = (int) ($userStats->sum('total_late_minutes'));
             $totalHadir = $hadir + $telat;
+            $evaluatedDays = $hadir + $telat + $alpa;
+            $disciplineRate = $evaluatedDays > 0 ? round(($hadir / $evaluatedDays) * 100, 1) : 0;
 
             $report[] = [
                 'user_id' => $u->id,
@@ -210,7 +216,28 @@ class ReportController extends Controller
                 'cuti' => $cuti,
                 'dinas' => $dinas,
                 'total_late_minutes' => $totalLateMinutes,
+                'discipline_rate' => $disciplineRate,
             ];
+        }
+
+        // Pengurutan opsional untuk halaman Peringkat Disiplin & Keterlambatan Bulanan
+        $sort = $request->input('sort');
+        if ($sort === 'discipline') {
+            usort($report, fn ($a, $b) =>
+                $b['discipline_rate'] <=> $a['discipline_rate']
+                ?: $b['hadir'] <=> $a['hadir']
+                ?: $a['total_late_minutes'] <=> $b['total_late_minutes']
+                ?: $a['alpa'] <=> $b['alpa']
+                ?: strcmp($a['name'], $b['name'])
+            );
+        } elseif ($sort === 'late') {
+            usort($report, fn ($a, $b) =>
+                $b['total_late_minutes'] <=> $a['total_late_minutes']
+                ?: $b['telat'] <=> $a['telat']
+                ?: $b['alpa'] <=> $a['alpa']
+                ?: $a['hadir'] <=> $b['hadir']
+                ?: strcmp($a['name'], $b['name'])
+            );
         }
 
         return $report;

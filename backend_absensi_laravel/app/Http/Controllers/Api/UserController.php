@@ -67,6 +67,8 @@ class UserController extends Controller
 
         if ($request->filled('role')) {
             $baseQuery->where('role', $request->role);
+        } else {
+            $baseQuery->whereIn('role', ['karyawan', 'atasan']);
         }
 
         // Summary counts untuk filter pills di atas tabel

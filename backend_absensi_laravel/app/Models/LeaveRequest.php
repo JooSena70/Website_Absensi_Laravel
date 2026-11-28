@@ -18,7 +18,6 @@ class LeaveRequest extends Model
         'total_days',
         'reason',
         'attachment_path',
-        'spt_number',
         'destination',
         'leave_type_name',
         'status',

@@ -43,7 +43,6 @@ export const LeaveRequestPage = () => {
     end_date: '',
     reason: '',
     destination: '',
-    spt_number: '',
   });
   const [attachmentFile, setAttachmentFile] = useState(null);
   const [formSubmitting, setFormSubmitting] = useState(false);
@@ -66,7 +65,6 @@ export const LeaveRequestPage = () => {
       end_date: today,
       reason: '',
       destination: '',
-      spt_number: '',
     });
     setIsCreateOpen(true);
   };
@@ -79,6 +77,14 @@ export const LeaveRequestPage = () => {
 
   const handleCreateSubmit = async (e) => {
     e.preventDefault();
+    if ((activeType === 'sakit' || activeType === 'dinas') && !attachmentFile) {
+      setFormError(
+        activeType === 'sakit'
+          ? 'Pengajuan izin sakit wajib mengunggah surat dokter.'
+          : 'Pengajuan izin dinas wajib mengunggah berkas SPT/Surat Tugas.'
+      );
+      return;
+    }
     setFormSubmitting(true);
     setFormError(null);
 
@@ -90,12 +96,11 @@ export const LeaveRequestPage = () => {
       payload.append('end_date', formData.end_date);
       payload.append('reason', formData.reason);
 
-      if (activeType === 'dinas') {
-        if (formData.destination) payload.append('destination', formData.destination);
-        if (formData.spt_number) payload.append('spt_number', formData.spt_number);
+      if (activeType === 'dinas' && formData.destination) {
+        payload.append('destination', formData.destination);
       }
 
-      if (attachmentFile) {
+      if (activeType !== 'cuti' && attachmentFile) {
         payload.append('attachment', attachmentFile);
       }
 
@@ -671,30 +676,18 @@ export const LeaveRequestPage = () => {
                   </div>
                 </div>
 
-                {/* Khusus Izin Dinas: Tempat Tujuan & Nomor SPT */}
+                {/* Khusus Izin Dinas: Tempat Tujuan */}
                 {activeType === 'dinas' && (
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <label className="block font-semibold text-slate-700 mb-1">Tempat Tujuan</label>
-                      <input
-                        type="text"
-                        required
-                        placeholder="Contoh: Jakarta"
-                        value={formData.destination}
-                        onChange={(e) => setFormData({ ...formData, destination: e.target.value })}
-                        className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20"
-                      />
-                    </div>
-                    <div>
-                      <label className="block font-semibold text-slate-700 mb-1">Nomor SPT</label>
-                      <input
-                        type="text"
-                        placeholder="Contoh: SPT/042/X/2026"
-                        value={formData.spt_number}
-                        onChange={(e) => setFormData({ ...formData, spt_number: e.target.value })}
-                        className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20"
-                      />
-                    </div>
+                  <div>
+                    <label className="block font-semibold text-slate-700 mb-1">Tempat Tujuan</label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="Contoh: Jakarta"
+                      value={formData.destination}
+                      onChange={(e) => setFormData({ ...formData, destination: e.target.value })}
+                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                    />
                   </div>
                 )}
 
@@ -719,48 +712,30 @@ export const LeaveRequestPage = () => {
                   />
                 </div>
 
-                {/* Upload Lampiran File */}
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
-                    {activeType === 'sakit' && 'Lampiran Surat Dokter'}
-                    {activeType === 'cuti' && 'Lampiran Surat Cuti (Mengikuti template)'}
-                    {activeType === 'dinas' && 'Lampiran Berkas (Scan SPT/Surat Tugas)'}
-                  </label>
-                  <div className="flex items-center gap-2">
-                    <input
-                      ref={fileInputRef}
-                      type="file"
-                      accept=".pdf,.jpg,.jpeg,.png"
-                      onChange={(e) => setAttachmentFile(e.target.files[0] || null)}
-                      className="block w-full text-xs text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-medium file:bg-slate-100 file:text-slate-700 hover:file:bg-slate-200 cursor-pointer border border-slate-200 rounded-xl bg-slate-50"
-                    />
+                {/* Upload Lampiran File (Hanya untuk Sakit & Dinas; Cuti tidak memakai berkas) */}
+                {activeType !== 'cuti' && (
+                  <div>
+                    <label className="block font-semibold text-slate-700 mb-1">
+                      {activeType === 'sakit' && 'Lampiran Surat Dokter'}
+                      {activeType === 'dinas' && 'Lampiran Berkas (Scan SPT/Surat Tugas)'}
+                      <span className="text-rose-500 ml-1">*</span>
+                    </label>
+                    <div className="flex items-center gap-2">
+                      <input
+                        ref={fileInputRef}
+                        type="file"
+                        required
+                        accept=".pdf,.jpg,.jpeg,.png"
+                        onChange={(e) => setAttachmentFile(e.target.files[0] || null)}
+                        className="block w-full text-xs text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-medium file:bg-slate-100 file:text-slate-700 hover:file:bg-slate-200 cursor-pointer border border-slate-200 rounded-xl bg-slate-50"
+                      />
+                    </div>
+                    <p className="text-[10px] text-slate-400 mt-1">PDF, JPG atau PNG (Maks 5MB)</p>
                   </div>
-                  <p className="text-[10px] text-slate-400 mt-1">PDF, JPG atau PNG (Maks 5MB)</p>
-                </div>
+                )}
 
                 {/* Actions Footer */}
                 <div className="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
-                  {activeType === 'cuti' && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        // Unduh template cuti sederhana
-                        const templateContent = 'SURAT PENGAJUAN PERIZINAN CUTI TAHUNAN\n\nNama:\nNIK:\nDivisi:\nTanggal Mulai:\nTanggal Selesai:\nAlasan Cuti:\n\nTanda Tangan Pemohon:\n(....................)';
-                        const blob = new Blob([templateContent], { type: 'text/plain' });
-                        const url = window.URL.createObjectURL(blob);
-                        const a = document.createElement('a');
-                        a.href = url;
-                        a.download = 'Template_Formulir_Cuti.txt';
-                        a.click();
-                      }}
-                      className="mr-auto inline-flex items-center gap-1 px-3 py-2 border border-slate-200 text-slate-600 hover:bg-slate-50 rounded-xl text-xs font-medium transition"
-                    >
-                      <span>Download Template</span>
-                      <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-                      </svg>
-                    </button>
-                  )}
                   <button
                     type="button"
                     onClick={closeCreateModal}
@@ -886,45 +861,45 @@ export const LeaveRequestPage = () => {
                 </div>
 
                 {/* Kotak Lampiran Berkas / Surat */}
-                <div>
-                  <span className="text-[11px] font-semibold text-slate-700 block mb-1.5">
-                    {selectedRequest.type === 'sakit' && 'Lampiran Surat Dokter'}
-                    {selectedRequest.type === 'cuti' && 'Lampiran Surat Izin Cuti'}
-                    {selectedRequest.type === 'dinas' && 'Lampiran Surat Izin Cuti / Berkas SPT'}
-                  </span>
-                  <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between">
-                    <div className="flex items-center gap-2 text-slate-700 font-mono text-xs">
-                      <svg className="w-5 h-5 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                      </svg>
-                      <span>
-                        {selectedRequest.attachment_path
-                          ? selectedRequest.attachment_path.split('/').pop()
-                          : selectedRequest.type === 'sakit'
-                          ? 'surat_dokter.pdf'
-                          : selectedRequest.type === 'cuti'
-                          ? 'surat_Cuti.pdf'
-                          : 'surat_tugas.pdf'}
-                      </span>
-                    </div>
-                    {selectedRequest.attachment_path ? (
-                      <button
-                        type="button"
-                        disabled={downloadingAttachment}
-                        onClick={() => handleDownloadAttachment(selectedRequest)}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-600 hover:text-blue-700 font-semibold rounded-lg text-xs transition border border-blue-200 disabled:opacity-50 cursor-pointer ml-3 shadow-2xs"
-                        title="Download Berkas Lampiran"
-                      >
-                        <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                {(selectedRequest.type !== 'cuti' || selectedRequest.attachment_path) && (
+                  <div>
+                    <span className="text-[11px] font-semibold text-slate-700 block mb-1.5">
+                      {selectedRequest.type === 'sakit' && 'Lampiran Surat Dokter'}
+                      {selectedRequest.type === 'cuti' && 'Lampiran Surat Izin Cuti'}
+                      {selectedRequest.type === 'dinas' && 'Lampiran Berkas SPT / Surat Tugas'}
+                    </span>
+                    <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between">
+                      <div className="flex items-center gap-2 text-slate-700 font-mono text-xs">
+                        <svg className="w-5 h-5 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                         </svg>
-                        <span>{downloadingAttachment ? 'Mengunduh...' : 'Download'}</span>
-                      </button>
-                    ) : (
-                      <span className="text-slate-400 text-xs italic ml-3">Tidak ada berkas</span>
-                    )}
+                        <span>
+                          {selectedRequest.attachment_path
+                            ? selectedRequest.attachment_path.split('/').pop()
+                            : selectedRequest.type === 'sakit'
+                            ? 'surat_dokter.pdf'
+                            : 'surat_tugas.pdf'}
+                        </span>
+                      </div>
+                      {selectedRequest.attachment_path ? (
+                        <button
+                          type="button"
+                          disabled={downloadingAttachment}
+                          onClick={() => handleDownloadAttachment(selectedRequest)}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-600 hover:text-blue-700 font-semibold rounded-lg text-xs transition border border-blue-200 disabled:opacity-50 cursor-pointer ml-3 shadow-2xs"
+                          title="Download Berkas Lampiran"
+                        >
+                          <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                          </svg>
+                          <span>{downloadingAttachment ? 'Mengunduh...' : 'Download'}</span>
+                        </button>
+                      ) : (
+                        <span className="text-slate-400 text-xs italic ml-3">Tidak ada berkas</span>
+                      )}
+                    </div>
                   </div>
-                </div>
+                )}
 
                 {/* Stepper Progress Visual (Mockup Process) */}
                 <div className="pt-2">

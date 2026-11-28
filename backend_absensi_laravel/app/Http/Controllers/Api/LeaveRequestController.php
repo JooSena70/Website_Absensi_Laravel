@@ -78,15 +78,14 @@ class LeaveRequestController extends Controller
             });
         }
 
-        // Search nama, NIK, atau no SPT
+        // Search nama, NIK, atau alasan pengajuan
         if ($request->filled('search')) {
             $search = $request->search;
             $query->where(function ($q) use ($search) {
                 $q->whereHas('user', function ($qu) use ($search) {
                     $qu->where('name', 'like', "%{$search}%")
                        ->orWhere('employee_id', 'like', "%{$search}%");
-                })->orWhere('spt_number', 'like', "%{$search}%")
-                  ->orWhere('reason', 'like', "%{$search}%");
+                })->orWhere('reason', 'like', "%{$search}%");
             });
         }
 
@@ -124,7 +123,6 @@ class LeaveRequestController extends Controller
      *                 @OA\Property(name="start_date", type="string", format="date"),
      *                 @OA\Property(name="end_date", type="string", format="date"),
      *                 @OA\Property(name="reason", type="string"),
-     *                 @OA\Property(name="spt_number", type="string"),
      *                 @OA\Property(name="destination", type="string"),
      *                 @OA\Property(name="attachment", type="string", format="binary")
      *             )
@@ -143,8 +141,7 @@ class LeaveRequestController extends Controller
             'start_date' => 'required|date',
             'end_date' => 'required|date|after_or_equal:start_date',
             'reason' => 'required|string',
-            'attachment' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:5120',
-            'spt_number' => 'nullable|string|max:100',
+            'attachment' => 'required_if:type,sakit,dinas|nullable|file|mimes:pdf,jpg,jpeg,png|max:5120',
             'destination' => 'nullable|string|max:255',
         ];
 
@@ -153,7 +150,9 @@ class LeaveRequestController extends Controller
             $rules['user_id'] = 'nullable|exists:users,id';
         }
 
-        $validated = $request->validate($rules);
+        $validated = $request->validate($rules, [
+            'attachment.required_if' => 'Lampiran berkas wajib diunggah untuk pengajuan sakit dan dinas.',
+        ]);
 
         $targetUserId = in_array($currentUser->role, ['admin', 'super_admin', 'atasan']) && !empty($validated['user_id'])
             ? (int) $validated['user_id']
@@ -188,9 +187,9 @@ class LeaveRequestController extends Controller
             }
         }
 
-        // Upload attachment jika ada
+        // Upload attachment hanya untuk pengajuan sakit dan dinas (cuti tidak menggunakan berkas)
         $attachmentPath = null;
-        if ($request->hasFile('attachment')) {
+        if ($validated['type'] !== 'cuti' && $request->hasFile('attachment')) {
             $attachmentPath = $request->file('attachment')->store('leave_attachments', 'public');
         }
 
@@ -202,7 +201,6 @@ class LeaveRequestController extends Controller
             'total_days' => $totalDays,
             'reason' => $validated['reason'],
             'attachment_path' => $attachmentPath,
-            'spt_number' => $validated['spt_number'] ?? null,
             'destination' => $validated['destination'] ?? null,
             'status' => 'menunggu',
         ]);
@@ -437,7 +435,6 @@ class LeaveRequestController extends Controller
                 'Tanggal Selesai',
                 'Durasi (Hari)',
                 'Keterangan / Alasan',
-                'No SPT',
                 'Tujuan Dinas',
                 'Status',
                 'Diproses Oleh',
@@ -456,7 +453,6 @@ class LeaveRequestController extends Controller
                     $req->end_date ? Carbon::parse($req->end_date)->format('Y-m-d') : '-',
                     $req->total_days,
                     $req->reason ?? '-',
-                    $req->spt_number ?? '-',
                     $req->destination ?? '-',
                     ucfirst($req->status),
                     $req->approver?->name ?? '-',

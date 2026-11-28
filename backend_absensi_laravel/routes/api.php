@@ -33,15 +33,17 @@ Route::middleware(['auth:sanctum', 'ensure.password.changed'])->group(function (
     Route::get('/auth/me', [AuthController::class, 'me']);
     Route::post('/auth/change-password', [AuthController::class, 'changePassword']);
     
-    // Absensi Inti (Karyawan, Atasan, Admin)
-    Route::get('/presence/today', [EmployeePresenceController::class, 'today']);
-    Route::get('/presence/history', [EmployeePresenceController::class, 'history']);
-    Route::post('/presence/check-in', [EmployeePresenceController::class, 'checkIn']);
-    Route::post('/presence/check-out', [EmployeePresenceController::class, 'checkOut']);
-    Route::post('/presence/manual', [EmployeePresenceController::class, 'manual']);
-    Route::get('/attendance/today', [AttendanceController::class, 'today']);
-    Route::post('/attendance/check-in', [AttendanceController::class, 'checkIn']);
-    Route::get('/attendance/history', [AttendanceController::class, 'history']);
+    // Absensi Inti (Khusus Karyawan & Atasan; Super Admin & Admin hanya mengelola dashboard)
+    Route::middleware('role:atasan,karyawan')->group(function () {
+        Route::get('/presence/today', [EmployeePresenceController::class, 'today']);
+        Route::get('/presence/history', [EmployeePresenceController::class, 'history']);
+        Route::post('/presence/check-in', [EmployeePresenceController::class, 'checkIn']);
+        Route::post('/presence/check-out', [EmployeePresenceController::class, 'checkOut']);
+        Route::post('/presence/manual', [EmployeePresenceController::class, 'manual']);
+        Route::get('/attendance/today', [AttendanceController::class, 'today']);
+        Route::post('/attendance/check-in', [AttendanceController::class, 'checkIn']);
+        Route::get('/attendance/history', [AttendanceController::class, 'history']);
+    });
     Route::get('/attendances/{attendance}/photo', [AttendanceController::class, 'photo']);
 
         // Dashboard & Monitoring

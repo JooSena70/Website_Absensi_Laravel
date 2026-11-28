@@ -54,14 +54,14 @@ class DashboardTest extends TestCase
         ]);
 
         $this->admin = User::create([
-            'employee_id' => '010126001',
+            'employee_id' => 'AD1126001',
             'name' => 'Admin User',
             'email' => 'admin@absensi.local',
             'password' => Hash::make('Secret123!'),
             'role' => 'admin',
             'employment_status' => 'tetap',
-            'division_id' => $this->divisi1->id,
-            'office_location_id' => $this->office->id,
+            'division_id' => null,
+            'office_location_id' => null,
             'join_date' => '2026-01-01',
             'must_change_password' => false,
             'is_active' => true,
@@ -241,8 +241,8 @@ class DashboardTest extends TestCase
 
         $response->assertStatus(200);
 
-        // Karyawan aktif dalam divisi 1 (admin, atasan, karyawan1)
+        // Karyawan aktif dalam divisi 1 (hanya atasan dan karyawan1; admin tidak ikut dihitung)
         $data = $response->json('data');
-        $this->assertEquals(3, $data['employee_status']['total_aktif']);
+        $this->assertEquals(2, $data['employee_status']['total_aktif']);
     }
 }
