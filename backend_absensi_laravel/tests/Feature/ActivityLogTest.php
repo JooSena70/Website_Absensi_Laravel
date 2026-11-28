@@ -214,6 +214,7 @@ class ActivityLogTest extends TestCase
                 'start_date' => '2026-11-28',
                 'end_date' => '2026-11-28',
                 'reason' => 'Flu berat',
+                'attachment' => UploadedFile::fake()->create('surat_dokter_1.pdf', 100, 'application/pdf'),
                 'source' => 'mobile',
             ])
             ->assertStatus(201);
@@ -224,6 +225,7 @@ class ActivityLogTest extends TestCase
                 'start_date' => '2026-11-29',
                 'end_date' => '2026-11-29',
                 'reason' => 'Sakit kepala',
+                'attachment' => UploadedFile::fake()->create('surat_dokter_2.pdf', 100, 'application/pdf'),
                 'source' => 'mobile',
             ])
             ->assertStatus(201);

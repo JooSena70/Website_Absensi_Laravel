@@ -138,21 +138,29 @@ class DashboardUserController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
             'role' => ['required', Rule::in(['super_admin', 'admin', 'atasan'])],
-            'division_id' => ['nullable', 'exists:divisions,id'],
+            'division_id' => [Rule::requiredIf(fn () => $request->input('role') === 'atasan'), 'nullable', 'exists:divisions,id'],
             'is_active' => ['boolean'],
         ]);
 
-        $divisionCode = '01';
-        if (!empty($validated['division_id'])) {
-            $division = Division::find($validated['division_id']);
+        $role = $validated['role'];
+        // Super Admin & Admin tidak terikat divisi dan memakai awalan SA/AD
+        $divisionId = $role === 'atasan' ? ($validated['division_id'] ?? null) : null;
+        $idPrefix = match ($role) {
+            'super_admin' => 'SA',
+            'admin' => 'AD',
+            default => '01',
+        };
+        if ($role === 'atasan' && !empty($divisionId)) {
+            $division = Division::find($divisionId);
             if ($division) {
-                $divisionCode = $division->code;
+                $idPrefix = $division->code;
             }
         }
 
-        $result = DB::transaction(function () use ($validated, $divisionCode) {
-            $joinYear = (int) date('Y');
-            $employeeId = $this->employeeNumberService->generate($divisionCode, $joinYear);
+        $result = DB::transaction(function () use ($validated, $idPrefix, $divisionId) {
+            $now = now('Asia/Jakarta');
+            $joinYear = $now->year;
+            $employeeId = $this->employeeNumberService->generate($idPrefix, $joinYear, $now->month);
             $initialPassword = $this->employeeNumberService->generateInitialPassword();
 
             $user = User::create([
@@ -161,9 +169,9 @@ class DashboardUserController extends Controller
                 'email' => $validated['email'],
                 'password' => Hash::make($initialPassword),
                 'role' => $validated['role'],
-                'division_id' => $validated['division_id'] ?? null,
+                'division_id' => $divisionId,
                 'join_year' => $joinYear,
-                'join_date' => now()->toDateString(),
+                'join_date' => $now->toDateString(),
                 'employment_status' => 'tetap',
                 'must_change_password' => true,
                 'is_active' => $validated['is_active'] ?? true,
@@ -250,9 +258,13 @@ class DashboardUserController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
             'role' => ['required', Rule::in(['super_admin', 'admin', 'atasan'])],
-            'division_id' => ['nullable', 'exists:divisions,id'],
+            'division_id' => [Rule::requiredIf(fn () => $request->input('role') === 'atasan'), 'nullable', 'exists:divisions,id'],
             'is_active' => ['boolean'],
         ]);
+
+        if (in_array($validated['role'], ['super_admin', 'admin'])) {
+            $validated['division_id'] = null;
+        }
 
         $user->update($validated);
         ActivityLogger::log($currentUser, 'Mengubah', 'Dashboard User', "{$user->name} ({$user->role})");

@@ -16,6 +16,7 @@ import EmployeePage from './pages/admin/EmployeePage';
 import AdminAttendancePage from './pages/admin/AttendancePage';
 import LeaveRequestPage from './pages/admin/LeaveRequestPage';
 import ActivityLogPage from './pages/admin/ActivityLogPage';
+import DisciplineRankingPage from './pages/admin/DisciplineRankingPage';
 import AdminSchedulePage from './pages/admin/AdminSchedulePage';
 import AdminMonitoringPage from './pages/admin/AdminMonitoringPage';
 import AdminCalendarPage from './pages/admin/AdminCalendarPage';
@@ -75,11 +76,9 @@ function App() {
           {/* Rute Root / Beranda (Dialihkan sesuai role) */}
           <Route path="/" element={<RoleBasedRedirect />} />
 
-          {/* Rute Presensi Mandiri (Bisa diakses seluruh role: Karyawan, Atasan, Admin, Super Admin) */}
-          <Route path="/presensi" element={<EmployeePresencePage />} />
-
           {/* Rute Karyawan & Atasan (Bisa Melakukan Absensi) */}
           <Route element={<RoleRoute allowedRoles={['karyawan', 'atasan']} />}>
+            <Route path="/presensi" element={<EmployeePresencePage />} />
             <Route path="/attendance" element={<AttendancePage />} />
             <Route path="/history" element={<PersonalHistoryPage />} />
           </Route>
@@ -96,6 +95,7 @@ function App() {
             <Route path="/admin/kehadiran" element={<AdminAttendancePage />} />
             <Route path="/admin/pengajuan" element={<LeaveRequestPage />} />
             <Route path="/admin/pengumuman" element={<PlaceholderWrapper title="Papan Pengumuman Kedinasan" desc="Kelola maklumat dan pengumuman resmi instansi untuk seluruh pegawai." />} />
+            <Route path="/admin/disiplin-bulanan" element={<DisciplineRankingPage />} />
             <Route path="/admin/monitoring" element={<AdminMonitoringPage />} />
             <Route path="/admin/master-data" element={<AdminMasterDataPage />} />
             <Route path="/admin/users" element={<Navigate to="/admin/karyawan" replace />} />

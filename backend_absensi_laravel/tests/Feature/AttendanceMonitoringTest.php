@@ -579,4 +579,81 @@ class AttendanceMonitoringTest extends TestCase
             ->deleteJson("/api/attendance-corrections/{$approved->id}")
             ->assertStatus(422);
     }
+
+    public function test_monthly_report_supports_discipline_and_late_ranking_sorts(): void
+    {
+        $month = '2026-11';
+
+        // Employee A: 3 hari hadir tepat waktu -> 100% disiplin, 3 hadir
+        foreach (['02', '03', '04'] as $day) {
+            Attendance::create([
+                'user_id' => $this->employeeA->id,
+                'date' => "{$month}-{$day}",
+                'status' => 'hadir',
+                'late_minutes' => 0,
+            ]);
+        }
+
+        // Supervisor A: 2 hari hadir tepat waktu -> 100% disiplin, 2 hadir
+        foreach (['02', '03'] as $day) {
+            Attendance::create([
+                'user_id' => $this->supervisorA->id,
+                'date' => "{$month}-{$day}",
+                'status' => 'hadir',
+                'late_minutes' => 0,
+            ]);
+        }
+
+        // Employee B (Divisi B): 1 hadir, 2 telat (25+40=65 menit), 1 alpha -> 25% disiplin
+        Attendance::create([
+            'user_id' => $this->employeeB->id,
+            'date' => "{$month}-02",
+            'status' => 'hadir',
+            'late_minutes' => 0,
+        ]);
+        Attendance::create([
+            'user_id' => $this->employeeB->id,
+            'date' => "{$month}-03",
+            'status' => 'telat',
+            'late_minutes' => 25,
+        ]);
+        Attendance::create([
+            'user_id' => $this->employeeB->id,
+            'date' => "{$month}-04",
+            'status' => 'telat',
+            'late_minutes' => 40,
+        ]);
+        Attendance::create([
+            'user_id' => $this->employeeB->id,
+            'date' => "{$month}-05",
+            'status' => 'alpha',
+            'late_minutes' => 0,
+        ]);
+
+        // 1. Sort paling disiplin
+        $resDiscipline = $this->actingAs($this->admin)
+            ->getJson("/api/reports/monthly?month={$month}&sort=discipline");
+
+        $resDiscipline->assertStatus(200)
+            ->assertJsonPath('data.0.user_id', $this->employeeA->id)
+            ->assertJsonPath('data.0.discipline_rate', 100)
+            ->assertJsonPath('data.1.user_id', $this->supervisorA->id)
+            ->assertJsonPath('data.2.user_id', $this->employeeB->id)
+            ->assertJsonPath('data.2.discipline_rate', 25);
+
+        // 2. Sort keterlambatan tertinggi
+        $resLate = $this->actingAs($this->admin)
+            ->getJson("/api/reports/monthly?month={$month}&sort=late");
+
+        $resLate->assertStatus(200)
+            ->assertJsonPath('data.0.user_id', $this->employeeB->id)
+            ->assertJsonPath('data.0.total_late_minutes', 65);
+
+        // 3. Supervisor hanya melihat divisinya sendiri
+        $resSup = $this->actingAs($this->supervisorA)
+            ->getJson("/api/reports/monthly?month={$month}&sort=discipline");
+
+        $resSup->assertStatus(200)
+            ->assertJsonMissing(['user_id' => $this->employeeB->id]);
+    }
 }

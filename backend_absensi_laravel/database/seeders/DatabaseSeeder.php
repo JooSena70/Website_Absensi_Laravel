@@ -76,35 +76,37 @@ class DatabaseSeeder extends Seeder
         ]);
 
         // 4. Akun Default (Super Admin, Admin, Atasan, Karyawan)
+        $mmyy = now('Asia/Jakarta')->format('my');
+
         $superAdmin = User::create([
-            'employee_id' => '010126001',
+            'employee_id' => "SA{$mmyy}001",
             'name' => 'Super Administrator',
             'email' => 'superadmin@absensi.local',
             'phone' => '081200000001',
             'password' => Hash::make(env('INITIAL_SUPER_ADMIN_PASSWORD', 'SuperAdmin123!')),
             'role' => 'super_admin',
             'employment_status' => 'tetap',
-            'division_id' => $divisiTU->id,
-            'office_location_id' => $office->id,
+            'division_id' => null,
+            'office_location_id' => null,
             'supervisor_id' => null,
-            'join_date' => '2026-01-01',
+            'join_date' => now('Asia/Jakarta')->toDateString(),
             'annual_leave_balance' => 12,
             'must_change_password' => false,
             'is_active' => true,
         ]);
 
         $admin = User::create([
-            'employee_id' => '010126002',
+            'employee_id' => "AD{$mmyy}001",
             'name' => 'Administrator Kepegawaian',
             'email' => 'admin@absensi.local',
             'phone' => '081200000002',
             'password' => Hash::make(env('INITIAL_ADMIN_PASSWORD', 'AdminPass123!')),
             'role' => 'admin',
             'employment_status' => 'tetap',
-            'division_id' => $divisiTU->id,
-            'office_location_id' => $office->id,
+            'division_id' => null,
+            'office_location_id' => null,
             'supervisor_id' => null,
-            'join_date' => '2026-01-01',
+            'join_date' => now('Asia/Jakarta')->toDateString(),
             'annual_leave_balance' => 12,
             'must_change_password' => true,
             'is_active' => true,

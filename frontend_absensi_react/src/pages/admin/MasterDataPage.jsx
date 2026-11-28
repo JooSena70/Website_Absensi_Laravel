@@ -248,8 +248,12 @@ export const MasterDataPage = () => {
         setSuccessMessage('Hari libur berhasil ditambahkan.');
         await fetchHolidays();
       } else if (modalType === 'dashboardUser') {
+        const payload = {
+          ...formData,
+          division_id: formData.role === 'atasan' ? formData.division_id || null : null,
+        };
         if (modalMode === 'create') {
-          const res = await masterDataService.createDashboardUser(formData);
+          const res = await masterDataService.createDashboardUser(payload);
           setSuccessMessage('Pengguna dashboard berhasil ditambahkan.');
           // Tampilkan pop up kredensial awal
           setCredentialModal({
@@ -261,7 +265,7 @@ export const MasterDataPage = () => {
             copied: false,
           });
         } else {
-          await masterDataService.updateDashboardUser(editingItem.id, formData);
+          await masterDataService.updateDashboardUser(editingItem.id, payload);
           setSuccessMessage('Data pengguna dashboard berhasil diperbarui.');
         }
         await fetchDashboardUsers();
@@ -1276,12 +1280,19 @@ export const MasterDataPage = () => {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className={formData.role === 'atasan' ? 'grid grid-cols-2 gap-3' : ''}>
                 <div>
                   <label className="block font-medium text-slate-700 mb-1">Peran</label>
                   <select
                     value={formData.role || 'admin'}
-                    onChange={(e) => setFormData({ ...formData, role: e.target.value })}
+                    onChange={(e) => {
+                      const nextRole = e.target.value;
+                      setFormData({
+                        ...formData,
+                        role: nextRole,
+                        division_id: nextRole === 'atasan' ? formData.division_id : '',
+                      });
+                    }}
                     className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none bg-white"
                   >
                     {/* Super Admin can assign Super Admin, Admin, Atasan. Admin can only assign Admin & Atasan */}
@@ -1292,21 +1303,24 @@ export const MasterDataPage = () => {
                     <option value="atasan">Atasan</option>
                   </select>
                 </div>
-                <div>
-                  <label className="block font-medium text-slate-700 mb-1">Divisi</label>
-                  <select
-                    value={formData.division_id || ''}
-                    onChange={(e) => setFormData({ ...formData, division_id: e.target.value })}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none bg-white"
-                  >
-                    <option value="">-- Tanpa Divisi --</option>
-                    {divisions.map((d) => (
-                      <option key={d.id} value={d.id}>
-                        {d.name} ({d.code})
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                {formData.role === 'atasan' && (
+                  <div>
+                    <label className="block font-medium text-slate-700 mb-1">Divisi *</label>
+                    <select
+                      required
+                      value={formData.division_id || ''}
+                      onChange={(e) => setFormData({ ...formData, division_id: e.target.value })}
+                      className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none bg-white"
+                    >
+                      <option value="">-- Pilih Divisi --</option>
+                      {divisions.map((d) => (
+                        <option key={d.id} value={d.id}>
+                          {d.name} ({d.code})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
               </div>
 
               <div className="flex items-center gap-2 pt-1">

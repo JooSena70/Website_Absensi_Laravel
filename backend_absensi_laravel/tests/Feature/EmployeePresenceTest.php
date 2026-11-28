@@ -397,4 +397,46 @@ class EmployeePresenceTest extends TestCase
             ->assertJsonPath('data.user.leave_quota.used', 0)
             ->assertJsonPath('data.user.leave_quota.remaining', 0);
     }
+
+    public function test_super_admin_and_admin_are_blocked_from_presence_endpoints(): void
+    {
+        $superAdmin = User::create([
+            'employee_id' => 'SA1126001',
+            'name' => 'Super Administrator',
+            'email' => 'sa@absensi.local',
+            'password' => Hash::make('Secret123!'),
+            'role' => 'super_admin',
+            'employment_status' => 'tetap',
+            'division_id' => null,
+            'join_date' => '2026-11-01',
+            'must_change_password' => false,
+            'is_active' => true,
+        ]);
+
+        $admin = User::create([
+            'employee_id' => 'AD1126001',
+            'name' => 'Admin HRD',
+            'email' => 'ad@absensi.local',
+            'password' => Hash::make('Secret123!'),
+            'role' => 'admin',
+            'employment_status' => 'tetap',
+            'division_id' => null,
+            'join_date' => '2026-11-01',
+            'must_change_password' => false,
+            'is_active' => true,
+        ]);
+
+        foreach ([$superAdmin, $admin] as $account) {
+            $this->actingAs($account)->getJson('/api/presence/today')->assertStatus(403);
+            $this->actingAs($account)->getJson('/api/presence/history')->assertStatus(403);
+            $this->actingAs($account)->postJson('/api/presence/check-in', [])->assertStatus(403);
+            $this->actingAs($account)->postJson('/api/presence/check-out', [])->assertStatus(403);
+            $this->actingAs($account)->postJson('/api/presence/manual', [])->assertStatus(403);
+        }
+
+        // Atasan masih tetap boleh mengakses portal presensi
+        $this->actingAs($this->supervisor)
+            ->getJson('/api/presence/today')
+            ->assertStatus(200);
+    }
 }
