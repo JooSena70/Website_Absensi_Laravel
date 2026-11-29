@@ -106,7 +106,10 @@ export default function EmployeePresencePage() {
                 userData={todayData?.user || user}
                 todayData={todayData}
                 onNavigateTab={(tab) => setActiveTab(tab)}
-                onOpenManualModal={() => setShowManualModal(true)}
+                onOpenManualModal={() => {
+                  setManualType('masuk');
+                  setShowManualModal(true);
+                }}
                 onOpenActionModal={(type) => setActiveModal(type)}
               />
             )}
@@ -149,13 +152,13 @@ export default function EmployeePresencePage() {
           </>
         )}
 
-        {/* 5-ITEM BOTTOM NAVIGATION BAR DENGAN TOMBOL FLOATING KAMERA TENGAH (SESUAI MOCKUP) */}
-        <div className="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-white border-t border-slate-200/90 py-1.5 px-3 flex justify-between items-center z-40 shadow-lg">
+        {/* 4-ITEM BOTTOM NAVIGATION BAR */}
+        <div className="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-white border-t border-slate-200/90 py-1.5 px-3 flex justify-around items-center z-40 shadow-lg">
           {/* 1. Beranda */}
           <button
             type="button"
             onClick={() => setActiveTab('home')}
-            className={`flex flex-col items-center justify-center py-1 w-14 transition-colors ${
+            className={`flex flex-col items-center justify-center py-1 w-16 transition-colors cursor-pointer ${
               activeTab === 'home'
                 ? 'text-[#2563eb] font-bold'
                 : 'text-slate-500 hover:text-slate-700 font-medium'
@@ -171,7 +174,7 @@ export default function EmployeePresencePage() {
           <button
             type="button"
             onClick={() => setActiveTab('history')}
-            className={`flex flex-col items-center justify-center py-1 w-14 transition-colors ${
+            className={`flex flex-col items-center justify-center py-1 w-16 transition-colors cursor-pointer ${
               activeTab === 'history'
                 ? 'text-[#2563eb] font-bold'
                 : 'text-slate-500 hover:text-slate-700 font-medium'
@@ -183,26 +186,11 @@ export default function EmployeePresencePage() {
             <span className="text-[10px] leading-tight">Riwayat</span>
           </button>
 
-          {/* 3. TOMBOL TENGAH FLOATING ELEVATED KAMERA (ACTION BUTTON UTAMA) */}
-          <div className="flex flex-col items-center justify-center -mt-6">
-            <button
-              type="button"
-              onClick={() => setActiveTab('camera')}
-              title="Ambil Swafoto & Presensi"
-              className="w-13 h-13 rounded-full bg-gradient-to-tr from-[#1d4ed8] to-[#2563eb] hover:from-blue-700 hover:to-blue-800 text-white flex items-center justify-center shadow-lg shadow-blue-500/40 border-4 border-white active:scale-95 transition-all cursor-pointer"
-            >
-              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
-              </svg>
-            </button>
-          </div>
-
-          {/* 4. Pengajuan */}
+          {/* 3. Pengajuan */}
           <button
             type="button"
             onClick={() => setActiveTab('leave')}
-            className={`flex flex-col items-center justify-center py-1 w-14 transition-colors ${
+            className={`flex flex-col items-center justify-center py-1 w-16 transition-colors cursor-pointer ${
               activeTab === 'leave'
                 ? 'text-[#2563eb] font-bold'
                 : 'text-slate-500 hover:text-slate-700 font-medium'
@@ -214,11 +202,11 @@ export default function EmployeePresencePage() {
             <span className="text-[10px] leading-tight">Pengajuan</span>
           </button>
 
-          {/* 5. Profil */}
+          {/* 4. Profil */}
           <button
             type="button"
             onClick={() => setActiveTab('profile')}
-            className={`flex flex-col items-center justify-center py-1 w-14 transition-colors ${
+            className={`flex flex-col items-center justify-center py-1 w-16 transition-colors cursor-pointer ${
               activeTab === 'profile'
                 ? 'text-[#2563eb] font-bold'
                 : 'text-slate-500 hover:text-slate-700 font-medium'
@@ -263,7 +251,9 @@ export default function EmployeePresencePage() {
                   <div className="p-3 bg-amber-50 rounded-xl border border-amber-200 text-amber-800 text-[11px] space-y-1">
                     <div className="flex items-center justify-between font-bold">
                       <span>Jalur Darurat (Maks. 2x / Bulan)</span>
-                      <span className="bg-amber-200 text-amber-900 px-2 py-0.5 rounded-full text-[10px]">Kuota: 1/2 Terpakai</span>
+                      <span className="bg-amber-200 text-amber-900 px-2 py-0.5 rounded-full text-[10px]">
+                        Kuota: {todayData?.manual_quota?.used ?? 0}/{todayData?.manual_quota?.limit ?? 2} Terpakai
+                      </span>
                     </div>
                     <p className="text-amber-700">
                       Pengajuan ini memerlukan verifikasi dan persetujuan langsung dari atasan Anda di Dashboard agar absensi diakui sah.
@@ -287,14 +277,17 @@ export default function EmployeePresencePage() {
                       </button>
                       <button
                         type="button"
+                        disabled={!todayData?.attendance?.checked_in_at}
                         onClick={() => setManualType('pulang')}
                         className={`py-2 px-3 rounded-xl border text-center font-bold transition-colors ${
-                          manualType === 'pulang'
+                          !todayData?.attendance?.checked_in_at
+                            ? 'bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed'
+                            : manualType === 'pulang'
                             ? 'bg-blue-50 border-blue-600 text-blue-700'
                             : 'border-slate-200 text-slate-600 hover:bg-slate-50'
                         }`}
                       >
-                        Presensi Pulang
+                        Absen Pulang
                       </button>
                     </div>
                   </div>

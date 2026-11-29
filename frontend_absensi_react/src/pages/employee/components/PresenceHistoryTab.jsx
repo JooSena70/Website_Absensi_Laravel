@@ -385,7 +385,7 @@ export default function PresenceHistoryTab({ userData }) {
                   {formattedSelectedDate}
                 </h3>
                 <p className="text-xs text-slate-500 font-medium mt-0.5">
-                  {selectedAtt?.shift_name || 'Shift Reguler (08:00 - 17:00)'}
+                  {selectedAtt?.shift_name || '-'}
                 </p>
               </div>
               <button
@@ -414,46 +414,56 @@ export default function PresenceHistoryTab({ userData }) {
               </div>
             </div>
 
-            {/* Card Detail Swafoto & Koordinat GPS */}
-            <div className="flex items-center gap-3.5 pt-1">
-              {/* Foto Swafoto */}
-              <div className="w-24 h-24 bg-slate-900 rounded-2xl overflow-hidden relative shrink-0 flex items-center justify-center border border-slate-800 shadow-xs">
-                {selectedAtt?.checkin_photo_url && !imgError ? (
-                  <img
-                    src={formatPhotoUrl(selectedAtt.checkin_photo_url)}
-                    alt="Swafoto Presensi"
-                    onError={() => setImgError(true)}
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  <div className="flex flex-col items-center justify-center text-slate-500">
-                    <svg className="w-8 h-8 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                    </svg>
-                  </div>
-                )}
-                {/* Badge "Swafoto" Mini di Bawah */}
-                <span className="absolute bottom-1.5 bg-black/60 backdrop-blur-xs text-white text-[9px] px-2 py-0.5 rounded-full font-semibold border border-white/20">
-                  Swafoto
-                </span>
-              </div>
+            {/* Card Detail Swafoto & Koordinat GPS (hanya jika ada catatan presensi fisik) */}
+            {selectedAtt && (selectedAtt.checked_in_at || selectedAtt.checkin_photo_url || selectedAtt.latitude) && (
+              <div className="flex items-center gap-3.5 pt-1">
+                {/* Foto Swafoto */}
+                <div className="w-24 h-24 bg-slate-900 rounded-2xl overflow-hidden relative shrink-0 flex items-center justify-center border border-slate-800 shadow-xs">
+                  {selectedAtt?.checkin_photo_url && !imgError ? (
+                    <img
+                      src={formatPhotoUrl(selectedAtt.checkin_photo_url)}
+                      alt="Swafoto Presensi"
+                      onError={() => setImgError(true)}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <div className="flex flex-col items-center justify-center text-slate-500">
+                      <svg className="w-8 h-8 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                      </svg>
+                    </div>
+                  )}
+                  <span className="absolute bottom-1.5 bg-black/60 backdrop-blur-xs text-white text-[9px] px-2 py-0.5 rounded-full font-semibold border border-white/20">
+                    Swafoto
+                  </span>
+                </div>
 
-              {/* Rincian Lokasi GPS */}
-              <div className="flex-1 min-w-0 text-xs space-y-1">
-                <div className="text-slate-600 truncate">
-                  Lokasi Kerja: <strong className="text-slate-800">{selectedAtt?.office_name || 'Kantor Pusat Jakarta'}</strong>
-                </div>
-                <div className="text-slate-600">
-                  Jarak Presensi: <strong className="text-emerald-600">{selectedAtt?.distance_m ?? 38} meter</strong>
-                </div>
-                <div className="text-slate-600">
-                  Akurasi GPS: <span className="text-slate-800 font-medium">±{selectedAtt?.accuracy_m ?? 6} meter</span>
-                </div>
-                <div className="text-slate-400 font-mono text-[10px] truncate">
-                  Koordinat: {selectedAtt?.latitude ? `${Number(selectedAtt.latitude).toFixed(4)}, ${Number(selectedAtt.longitude).toFixed(4)}` : '-6.1754, 106.8271'}
+                {/* Rincian Lokasi GPS */}
+                <div className="flex-1 min-w-0 text-xs space-y-1">
+                  <div className="text-slate-600 truncate">
+                    Lokasi Kerja: <strong className="text-slate-800">{selectedAtt.office_name || '-'}</strong>
+                  </div>
+                  <div className="text-slate-600">
+                    Jarak Presensi:{' '}
+                    <strong className="text-emerald-600">
+                      {selectedAtt.distance_m != null ? `${selectedAtt.distance_m} meter` : '-'}
+                    </strong>
+                  </div>
+                  <div className="text-slate-600">
+                    Akurasi GPS:{' '}
+                    <span className="text-slate-800 font-medium">
+                      {selectedAtt.accuracy_m != null ? `±${selectedAtt.accuracy_m} meter` : '-'}
+                    </span>
+                  </div>
+                  <div className="text-slate-400 font-mono text-[10px] truncate">
+                    Koordinat:{' '}
+                    {selectedAtt.latitude != null && selectedAtt.longitude != null
+                      ? `${Number(selectedAtt.latitude).toFixed(4)}, ${Number(selectedAtt.longitude).toFixed(4)}`
+                      : '-'}
+                  </div>
                 </div>
               </div>
-            </div>
+            )}
 
             {/* Catatan Khusus bila Presensi Manual */}
             {selectedAtt?.is_manual && selectedAtt.manual_reason && (

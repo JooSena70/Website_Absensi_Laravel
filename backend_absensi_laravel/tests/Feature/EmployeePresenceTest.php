@@ -196,90 +196,103 @@ class EmployeePresenceTest extends TestCase
     public function test_employee_can_check_in_with_selfie_and_valid_gps(): void
     {
         Storage::fake('local');
-        $token = $this->karyawan->createToken('test')->plainTextToken;
+        Carbon::setTestNow(Carbon::parse('2026-11-30 08:05:00', 'Asia/Jakarta'));
+        try {
+            $token = $this->karyawan->createToken('test')->plainTextToken;
+            $photo = UploadedFile::fake()->image('selfie.jpg', 640, 480);
 
-        $photo = UploadedFile::fake()->image('selfie.jpg', 640, 480);
+            $response = $this->withHeader('Authorization', 'Bearer ' . $token)
+                ->postJson('/api/presence/check-in', [
+                    'latitude' => -6.1754,
+                    'longitude' => 106.8271,
+                    'accuracy' => 10.0,
+                    'photo' => $photo,
+                ]);
 
-        $response = $this->withHeader('Authorization', 'Bearer ' . $token)
-            ->postJson('/api/presence/check-in', [
-                'latitude' => -6.1754,
-                'longitude' => 106.8271,
-                'accuracy' => 10.0,
-                'photo' => $photo,
+            $response->assertStatus(200)
+                ->assertJson([
+                    'status' => 'success',
+                    'message' => 'Presensi masuk berhasil dicatat.',
+                ]);
+
+            $this->assertDatabaseHas('attendances', [
+                'user_id' => $this->karyawan->id,
+                'checkout_status' => 'belum',
+                'is_manual' => false,
             ]);
-
-        $response->assertStatus(200)
-            ->assertJson([
-                'status' => 'success',
-                'message' => 'Presensi masuk berhasil dicatat.',
-            ]);
-
-        $this->assertDatabaseHas('attendances', [
-            'user_id' => $this->karyawan->id,
-            'checkout_status' => 'belum',
-            'is_manual' => false,
-        ]);
+        } finally {
+            Carbon::setTestNow();
+        }
     }
 
     public function test_employee_rejected_when_check_in_outside_office_radius(): void
     {
         Storage::fake('local');
-        $token = $this->karyawan->createToken('test')->plainTextToken;
+        Carbon::setTestNow(Carbon::parse('2026-11-30 08:05:00', 'Asia/Jakarta'));
+        try {
+            $token = $this->karyawan->createToken('test')->plainTextToken;
+            $photo = UploadedFile::fake()->image('selfie.jpg', 640, 480);
 
-        $photo = UploadedFile::fake()->image('selfie.jpg', 640, 480);
+            $response = $this->withHeader('Authorization', 'Bearer ' . $token)
+                ->postJson('/api/presence/check-in', [
+                    'latitude' => -6.9175, // Bandung (jauh dari Jakarta)
+                    'longitude' => 107.6191,
+                    'accuracy' => 10.0,
+                    'photo' => $photo,
+                ]);
 
-        $response = $this->withHeader('Authorization', 'Bearer ' . $token)
-            ->postJson('/api/presence/check-in', [
-                'latitude' => -6.9175, // Bandung (jauh dari Jakarta)
-                'longitude' => 107.6191,
-                'accuracy' => 10.0,
-                'photo' => $photo,
-            ]);
-
-        $response->assertStatus(422)
-            ->assertJsonStructure([
-                'status',
-                'message',
-            ]);
+            $response->assertStatus(422)
+                ->assertJsonStructure([
+                    'status',
+                    'message',
+                ]);
+        } finally {
+            Carbon::setTestNow();
+        }
     }
 
     public function test_employee_can_check_out_with_selfie(): void
     {
         Storage::fake('local');
-        $token = $this->karyawan->createToken('test')->plainTextToken;
-        $today = Carbon::now('Asia/Jakarta')->toDateString();
+        Carbon::setTestNow(Carbon::parse('2026-11-30 17:15:00', 'Asia/Jakarta'));
+        try {
+            $token = $this->karyawan->createToken('test')->plainTextToken;
+            $today = Carbon::now('Asia/Jakarta')->toDateString();
 
-        $attendance = Attendance::create([
-            'user_id' => $this->karyawan->id,
-            'date' => $today,
-            'shift_id' => $this->shift->id,
-            'status' => 'hadir',
-            'checked_in_at' => $today . ' 07:54:12',
-            'late_minutes' => 0,
-            'checkout_status' => 'belum',
-            'is_manual' => false,
-        ]);
-
-        $photo = UploadedFile::fake()->image('checkout.jpg', 640, 480);
-
-        $response = $this->withHeader('Authorization', 'Bearer ' . $token)
-            ->postJson('/api/presence/check-out', [
-                'latitude' => -6.1754,
-                'longitude' => 106.8271,
-                'accuracy' => 10.0,
-                'photo' => $photo,
+            $attendance = Attendance::create([
+                'user_id' => $this->karyawan->id,
+                'date' => $today,
+                'shift_id' => $this->shift->id,
+                'status' => 'hadir',
+                'checked_in_at' => $today . ' 07:54:12',
+                'late_minutes' => 0,
+                'checkout_status' => 'belum',
+                'is_manual' => false,
             ]);
 
-        $response->assertStatus(200)
-            ->assertJson([
-                'status' => 'success',
-                'message' => 'Presensi pulang berhasil dicatat.',
-            ]);
+            $photo = UploadedFile::fake()->image('checkout.jpg', 640, 480);
 
-        $this->assertDatabaseHas('attendances', [
-            'id' => $attendance->id,
-            'checkout_status' => 'sudah',
-        ]);
+            $response = $this->withHeader('Authorization', 'Bearer ' . $token)
+                ->postJson('/api/presence/check-out', [
+                    'latitude' => -6.1754,
+                    'longitude' => 106.8271,
+                    'accuracy' => 10.0,
+                    'photo' => $photo,
+                ]);
+
+            $response->assertStatus(200)
+                ->assertJson([
+                    'status' => 'success',
+                    'message' => 'Presensi pulang berhasil dicatat.',
+                ]);
+
+            $this->assertDatabaseHas('attendances', [
+                'id' => $attendance->id,
+                'checkout_status' => 'sudah',
+            ]);
+        } finally {
+            Carbon::setTestNow();
+        }
     }
 
     public function test_employee_can_submit_manual_presence(): void
@@ -438,5 +451,151 @@ class EmployeePresenceTest extends TestCase
         $this->actingAs($this->supervisor)
             ->getJson('/api/presence/today')
             ->assertStatus(200);
+    }
+
+    public function test_inactive_employee_cannot_record_presence_or_manual_attendance(): void
+    {
+        $this->karyawan->update(['is_active' => false]);
+        $photo = UploadedFile::fake()->image('selfie.jpg', 300, 300);
+
+        $this->actingAs($this->karyawan)
+            ->postJson('/api/presence/check-in', [
+                'latitude' => -6.1753924,
+                'longitude' => 106.8271528,
+                'accuracy' => 10,
+                'photo' => $photo,
+            ])
+            ->assertStatus(403);
+
+        $this->actingAs($this->karyawan)
+            ->postJson('/api/presence/check-out', [
+                'latitude' => -6.1753924,
+                'longitude' => 106.8271528,
+                'accuracy' => 10,
+                'photo' => $photo,
+            ])
+            ->assertStatus(403);
+
+        $this->actingAs($this->karyawan)
+            ->postJson('/api/presence/manual', [
+                'type' => 'masuk',
+                'reason' => 'Kendala perangkat',
+            ])
+            ->assertStatus(403);
+
+        $this->assertEquals(0, Attendance::where('user_id', $this->karyawan->id)->count());
+    }
+
+    public function test_check_in_rejected_outside_shift_window(): void
+    {
+        Storage::fake('local');
+        $photo = UploadedFile::fake()->image('selfie.jpg', 300, 300);
+
+        // Terlalu pagi (06:00 < 07:15) -> ditolak 422
+        Carbon::setTestNow(Carbon::parse('2026-11-30 06:00:00', 'Asia/Jakarta'));
+        try {
+            $this->actingAs($this->karyawan)
+                ->postJson('/api/presence/check-in', [
+                    'latitude' => -6.1754,
+                    'longitude' => 106.8271,
+                    'accuracy' => 10,
+                    'photo' => $photo,
+                ])
+                ->assertStatus(422);
+
+            // Sudah melewati jam pulang shift (17:05 > 17:00) -> ditolak 422
+            Carbon::setTestNow(Carbon::parse('2026-11-30 17:05:00', 'Asia/Jakarta'));
+            $this->actingAs($this->karyawan)
+                ->postJson('/api/presence/check-in', [
+                    'latitude' => -6.1754,
+                    'longitude' => 106.8271,
+                    'accuracy' => 10,
+                    'photo' => $photo,
+                ])
+                ->assertStatus(422);
+        } finally {
+            Carbon::setTestNow();
+        }
+    }
+
+    public function test_check_out_enforces_checkin_and_120_minute_grace_period(): void
+    {
+        Storage::fake('local');
+        $photo = UploadedFile::fake()->image('selfie_out.jpg', 300, 300);
+
+        try {
+            // 1. Belum presensi masuk pada 17:15 -> tidak bisa absen pulang (422)
+            Carbon::setTestNow(Carbon::parse('2026-11-30 17:15:00', 'Asia/Jakarta'));
+            $this->actingAs($this->karyawan)
+                ->postJson('/api/presence/check-out', [
+                    'latitude' => -6.1754,
+                    'longitude' => 106.8271,
+                    'accuracy' => 10,
+                    'photo' => $photo,
+                ])
+                ->assertStatus(422);
+
+            // Catat presensi masuk hari ini
+            Attendance::create([
+                'user_id' => $this->karyawan->id,
+                'date' => '2026-11-30',
+                'shift_id' => $this->shift->id,
+                'status' => 'hadir',
+                'checked_in_at' => '2026-11-30 07:55:00',
+                'late_minutes' => 0,
+                'checkout_status' => 'belum',
+                'is_manual' => false,
+            ]);
+
+            // 2. Belum jam pulang (16:30 < 17:00) -> ditolak 422
+            Carbon::setTestNow(Carbon::parse('2026-11-30 16:30:00', 'Asia/Jakarta'));
+            $this->actingAs($this->karyawan)
+                ->postJson('/api/presence/check-out', [
+                    'latitude' => -6.1754,
+                    'longitude' => 106.8271,
+                    'accuracy' => 10,
+                    'photo' => $photo,
+                ])
+                ->assertStatus(422);
+
+            // 3. Lewat batas 120 menit setelah jam pulang (19:05 > 19:00) -> ditutup (422)
+            Carbon::setTestNow(Carbon::parse('2026-11-30 19:05:00', 'Asia/Jakarta'));
+            $this->actingAs($this->karyawan)
+                ->postJson('/api/presence/check-out', [
+                    'latitude' => -6.1754,
+                    'longitude' => 106.8271,
+                    'accuracy' => 10,
+                    'photo' => $photo,
+                ])
+                ->assertStatus(422);
+
+            // 4. Di dalam rentang 17:00 - 19:00 (17:30) -> sukses (200)
+            Carbon::setTestNow(Carbon::parse('2026-11-30 17:30:00', 'Asia/Jakarta'));
+            $this->actingAs($this->karyawan)
+                ->postJson('/api/presence/check-out', [
+                    'latitude' => -6.1754,
+                    'longitude' => 106.8271,
+                    'accuracy' => 10,
+                    'photo' => $photo,
+                ])
+                ->assertStatus(200);
+        } finally {
+            Carbon::setTestNow();
+        }
+    }
+
+    public function test_manual_quota_returns_zero_for_new_user_and_blocks_checkout_without_checkin(): void
+    {
+        $res = $this->actingAs($this->karyawan)->getJson('/api/presence/today');
+        $res->assertStatus(200)
+            ->assertJsonPath('data.manual_quota.used', 0)
+            ->assertJsonPath('data.manual_quota.limit', 2);
+
+        $this->actingAs($this->karyawan)
+            ->postJson('/api/presence/manual', [
+                'type' => 'pulang',
+                'reason' => 'Kendala Jaringan',
+            ])
+            ->assertStatus(422);
     }
 }
