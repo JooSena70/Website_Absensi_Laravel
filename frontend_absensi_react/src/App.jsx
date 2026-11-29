@@ -8,8 +8,6 @@ import ForgotPasswordPage from './pages/auth/ForgotPasswordPage';
 import ResetPasswordPage from './pages/auth/ResetPasswordPage';
 import DashboardPage from './pages/admin/DashboardPage';
 import AppLayout from './components/AppLayout';
-import AttendancePage from './pages/employee/AttendancePage';
-import PersonalHistoryPage from './pages/employee/PersonalHistoryPage';
 import SupervisorDashboardPage from './pages/supervisor/SupervisorDashboardPage';
 import AdminMasterDataPage from './pages/admin/AdminMasterDataPage';
 import EmployeePage from './pages/admin/EmployeePage';
@@ -79,8 +77,8 @@ function App() {
           {/* Rute Karyawan & Atasan (Bisa Melakukan Absensi) */}
           <Route element={<RoleRoute allowedRoles={['karyawan', 'atasan']} />}>
             <Route path="/presensi" element={<EmployeePresencePage />} />
-            <Route path="/attendance" element={<AttendancePage />} />
-            <Route path="/history" element={<PersonalHistoryPage />} />
+            <Route path="/attendance" element={<Navigate to="/presensi" replace />} />
+            <Route path="/history" element={<Navigate to="/presensi" replace />} />
           </Route>
 
           {/* Rute Khusus Atasan */}

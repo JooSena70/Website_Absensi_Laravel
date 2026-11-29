@@ -18,6 +18,7 @@ export default function PresenceLeaveTab({ userData }) {
   // Form Fields
   const todayStr = new Date().toISOString().split('T')[0];
   const [formType, setFormType] = useState('sakit');
+  const [leaveTypeName, setLeaveTypeName] = useState('Cuti Tahunan');
   const [startDate, setStartDate] = useState(todayStr);
   const [endDate, setEndDate] = useState(todayStr);
   const [reason, setReason] = useState('');
@@ -92,6 +93,7 @@ export default function PresenceLeaveTab({ userData }) {
   // Reset form
   const handleResetForm = () => {
     setFormType('sakit');
+    setLeaveTypeName('Cuti Tahunan');
     setStartDate(todayStr);
     setEndDate(todayStr);
     setReason('');
@@ -118,11 +120,14 @@ export default function PresenceLeaveTab({ userData }) {
       setFormError('Alasan / keterangan wajib diisi.');
       return;
     }
-    if ((formType === 'sakit' || formType === 'dinas') && !attachmentFile) {
+    const isCutiMelahirkan = formType === 'cuti' && leaveTypeName === 'Cuti Melahirkan';
+    if ((formType === 'sakit' || formType === 'dinas' || isCutiMelahirkan) && !attachmentFile) {
       setFormError(
         formType === 'sakit'
           ? 'Pengajuan izin sakit wajib menyertakan surat dokter.'
-          : 'Pengajuan izin dinas wajib menyertakan berkas SPT / Surat Tugas.'
+          : formType === 'dinas'
+          ? 'Pengajuan izin dinas wajib menyertakan berkas SPT / Surat Tugas.'
+          : 'Pengajuan cuti melahirkan wajib menyertakan surat keterangan dokter.'
       );
       return;
     }
@@ -131,6 +136,9 @@ export default function PresenceLeaveTab({ userData }) {
       setSubmitting(true);
       const formData = new FormData();
       formData.append('type', formType);
+      if (formType === 'cuti') {
+        formData.append('leave_type_name', leaveTypeName);
+      }
       formData.append('start_date', startDate);
       formData.append('end_date', endDate);
       formData.append('reason', reason);
@@ -140,7 +148,7 @@ export default function PresenceLeaveTab({ userData }) {
         formData.append('destination', destination);
       }
 
-      if (formType !== 'cuti' && attachmentFile) {
+      if ((formType !== 'cuti' || isCutiMelahirkan) && attachmentFile) {
         formData.append('attachment', attachmentFile);
       }
 
@@ -257,8 +265,7 @@ export default function PresenceLeaveTab({ userData }) {
       <div className="space-y-3">
         {loading ? (
           <div className="p-8 text-center bg-white rounded-2xl border border-slate-100 shadow-2xs">
-            <div className="w-8 h-8 border-3 border-blue-200 border-t-[#2563eb] rounded-full animate-spin mx-auto mb-2" />
-            <p className="text-xs font-semibold text-slate-500">Memuat riwayat pengajuan...</p>
+            <p className="text-xs text-slate-400">Memuat riwayat pengajuan...</p>
           </div>
         ) : error ? (
           <div className="p-6 text-center bg-white rounded-2xl border border-rose-100 shadow-2xs">
@@ -289,7 +296,7 @@ export default function PresenceLeaveTab({ userData }) {
             let typeLabel = 'Izin Sakit';
             let typeBadgeStyle = 'bg-purple-50 text-purple-700 border-purple-200/80';
             if (item.type === 'cuti') {
-              typeLabel = 'Cuti Tahunan';
+              typeLabel = item.leave_type_name || 'Cuti Tahunan';
               typeBadgeStyle = 'bg-blue-50 text-blue-700 border-blue-200/80';
             } else if (item.type === 'dinas') {
               typeLabel = 'Dinas Lapangan';
@@ -410,13 +417,14 @@ export default function PresenceLeaveTab({ userData }) {
                       const nextType = e.target.value;
                       setFormType(nextType);
                       if (nextType === 'cuti') {
+                        setLeaveTypeName('Cuti Tahunan');
                         setAttachmentFile(null);
                       }
                     }}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-xs sm:text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 appearance-none pr-8 cursor-pointer"
                   >
                     <option value="sakit">Izin Sakit (Surat Dokter Wajib)</option>
-                    <option value="cuti">Cuti Tahunan</option>
+                    <option value="cuti">Izin Cuti</option>
                     <option value="dinas">Tugas Dinas Luar</option>
                   </select>
                   <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400 text-xs">
@@ -424,6 +432,35 @@ export default function PresenceLeaveTab({ userData }) {
                   </div>
                 </div>
               </div>
+
+              {/* Jenis Cuti: Tahunan / Cuti Besar / Cuti Melahirkan */}
+              {formType === 'cuti' && (
+                <div>
+                  <label className="block text-xs font-bold text-slate-800 mb-1.5">
+                    Jenis Cuti
+                  </label>
+                  <div className="relative">
+                    <select
+                      value={leaveTypeName}
+                      onChange={(e) => {
+                        const nextLeaveType = e.target.value;
+                        setLeaveTypeName(nextLeaveType);
+                        if (nextLeaveType !== 'Cuti Melahirkan') {
+                          setAttachmentFile(null);
+                        }
+                      }}
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-xs sm:text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 appearance-none pr-8 cursor-pointer"
+                    >
+                      <option value="Cuti Tahunan">Cuti Tahunan (Jatah 12 hari/thn)</option>
+                      <option value="Cuti Besar">Cuti Besar (60 hari · Min. kerja 5 tahun)</option>
+                      <option value="Cuti Melahirkan">Cuti Melahirkan (Maks. 90 hari · Wajib surat dokter)</option>
+                    </select>
+                    <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400 text-xs">
+                      ▼
+                    </div>
+                  </div>
+                </div>
+              )}
 
               {/* Field 2: Tanggal Mulai & Tanggal Selesai (2 Kolom) */}
               <div className="grid grid-cols-2 gap-2.5">
@@ -490,11 +527,13 @@ export default function PresenceLeaveTab({ userData }) {
                 />
               </div>
 
-              {/* Field 4: Unggah Surat / Dokumen Pendukung (Hanya untuk Sakit & Dinas) */}
-              {formType !== 'cuti' && (
+              {/* Field 4: Unggah Surat / Dokumen Pendukung (Wajib untuk Sakit, Dinas, dan Cuti Melahirkan) */}
+              {(formType !== 'cuti' || leaveTypeName === 'Cuti Melahirkan') && (
                 <div>
                   <label className="block text-xs font-bold text-slate-800 mb-1.5">
-                    Unggah Surat / Dokumen Pendukung
+                    {formType === 'sakit' || leaveTypeName === 'Cuti Melahirkan'
+                      ? 'Unggah Surat Keterangan Dokter'
+                      : 'Unggah Berkas SPT / Surat Tugas'}
                     <span className="text-rose-500 ml-1">*</span>
                   </label>
                   <div className="relative border border-slate-200 rounded-xl px-3 py-2.5 bg-white flex items-center justify-between text-xs">

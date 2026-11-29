@@ -484,8 +484,7 @@ export const EmployeePage = () => {
           <div className="w-full">
             {loading ? (
               <div className="py-16 text-center text-slate-400 text-xs">
-                <div className="inline-block animate-spin w-6 h-6 border-2 border-blue-600 border-t-transparent rounded-full mb-2"></div>
-                <div>Memuat data karyawan...</div>
+                Memuat data karyawan...
               </div>
             ) : paginatedEmployees.length === 0 ? (
               <div className="py-16 text-center text-slate-400 text-xs">
@@ -1129,7 +1128,7 @@ export const EmployeePage = () => {
                 <div>
                   <span className="text-slate-400 block text-[11px]">Jatah Cuti Tahunan Terpakai</span>
                   <span className="text-slate-800 font-medium">
-                    {selectedEmployee.leave_entitlement?.status_label || 'Belum berhak cuti (Masa kerja < 12 bulan)'}
+                    {selectedEmployee.leave_entitlement?.status_label || 'Masa kerja kurang dari 12 bulan'}
                   </span>
                 </div>
               </div>

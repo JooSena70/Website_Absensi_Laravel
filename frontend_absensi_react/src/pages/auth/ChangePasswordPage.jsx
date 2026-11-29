@@ -50,7 +50,7 @@ export const ChangePasswordPage = () => {
       setTimeout(() => {
         const defaultPath = ['super_admin', 'admin', 'atasan'].includes(user?.role)
           ? '/admin/dashboard'
-          : '/attendance';
+          : '/presensi';
         navigate(defaultPath, { replace: true });
       }, 1000);
     } catch (err) {

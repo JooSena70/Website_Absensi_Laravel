@@ -77,11 +77,10 @@ export default function EmployeePresencePage() {
       {/* Container Layar Ponsel Responsif (Bersih tanpa bingkai fisik ponsel) */}
       <div className="w-full max-w-md bg-white sm:rounded-3xl sm:shadow-xl border-x sm:border border-slate-200/90 flex flex-col min-h-screen relative pb-20 overflow-hidden">
         
-        {/* Loading Spinner */}
+        {/* Loading */}
         {loading && !todayData ? (
           <div className="flex-1 flex flex-col items-center justify-center p-8 text-center bg-slate-50 min-h-[450px]">
-            <div className="w-10 h-10 border-3 border-blue-200 border-t-[#2563eb] rounded-full animate-spin mb-3" />
-            <p className="text-xs font-semibold text-slate-600">Memuat data presensi...</p>
+            <p className="text-xs text-slate-400">Memuat data presensi...</p>
           </div>
         ) : error && !todayData ? (
           <div className="flex-1 flex flex-col items-center justify-center p-6 text-center bg-slate-50 min-h-[450px]">

@@ -20,7 +20,7 @@ export const LoginPage = () => {
     }
     const defaultPath = ['super_admin', 'admin', 'atasan'].includes(user.role) 
       ? '/admin/dashboard' 
-      : '/attendance';
+      : '/presensi';
     return <Navigate to={defaultPath} replace />;
   }
 
@@ -44,7 +44,7 @@ export const LoginPage = () => {
       } else {
         const defaultPath = ['super_admin', 'admin', 'atasan'].includes(loggedInUser.role)
           ? '/admin/dashboard'
-          : '/attendance';
+          : '/presensi';
         navigate(defaultPath, { replace: true });
       }
     } catch (err) {

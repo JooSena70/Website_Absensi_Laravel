@@ -16,6 +16,7 @@ class Attendance extends Model
         'date',
         'shift_id',
         'status',
+        'leave_type_name',
         'checked_in_at',
         'late_minutes',
         'checkin_latitude',
