@@ -61,6 +61,9 @@ export default function PresenceHomeTab({
 
   // Nama kantor
   const officeName = user?.office_location?.name || 'Kantor Pusat Jakarta';
+  const officeRadius = user?.office_location?.radius_m ?? 100;
+  const checkinWin = todayData?.presence_windows?.checkin || { open: false, message: '' };
+  const checkoutWin = todayData?.presence_windows?.checkout || { open: false, message: '' };
   const divisionName = user?.division?.name || 'Supplier & Logistik';
   const employeeId = user?.employee_id || '010926021';
 
@@ -157,7 +160,7 @@ export default function PresenceHomeTab({
             )}
           </div>
 
-          {/* Kotak Radar Geofence GPS Validasi Radius Kantor */}
+          {/* Kotak Lokasi Kantor & Geofence */}
           <div className="bg-slate-50/90 border border-slate-200/80 rounded-xl p-2.5 flex items-center gap-3 mt-3 text-left">
             <div className="w-8 h-8 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
               <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
@@ -165,51 +168,96 @@ export default function PresenceHomeTab({
               </svg>
             </div>
             <div className="flex-1 min-w-0">
-              <div className="text-xs font-bold text-slate-800 leading-tight">
-                Radius Kantor: Terverifikasi (38m)
+              <div className="text-xs font-bold text-slate-800 leading-tight truncate">
+                {attendance?.checkin_distance_m != null
+                  ? `Radius Kantor: ${attendance.checkin_distance_m}m`
+                  : `Lokasi Kantor: ${officeName}`}
               </div>
               <div className="text-[10px] text-slate-500 leading-tight mt-0.5 truncate">
-                Titik koordinat Anda berada di dalam radius aman kantor
+                Batas radius aman presensi: {officeRadius} meter
               </div>
             </div>
           </div>
 
           {/* Tombol Aksi Utama Presensi */}
           {isCheckedOut ? (
-            <button
-              type="button"
-              disabled
-              className="w-full mt-3.5 py-3 px-4 bg-slate-100 text-slate-400 font-bold rounded-xl flex items-center justify-center gap-2 text-sm cursor-not-allowed border border-slate-200"
-            >
-              <svg className="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M5 13l4 4L19 7" />
-              </svg>
-              <span>Presensi Hari Ini Selesai</span>
-            </button>
+            <div className="mt-3.5 space-y-2">
+              <button
+                type="button"
+                disabled
+                className="w-full py-3 px-4 bg-slate-200 text-slate-500 font-bold rounded-xl flex items-center justify-center gap-2 text-sm cursor-not-allowed border border-slate-300"
+              >
+                <svg className="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M5 13l4 4L19 7" />
+                </svg>
+                <span>Presensi Masuk &amp; Absen Pulang Selesai</span>
+              </button>
+            </div>
           ) : isCheckedIn ? (
+            <div className="mt-3.5 space-y-2">
+              <button
+                type="button"
+                disabled
+                className="w-full py-2.5 px-4 bg-slate-200 text-slate-500 font-bold rounded-xl flex items-center justify-center gap-2 text-xs cursor-not-allowed border border-slate-300"
+              >
+                <svg className="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M5 13l4 4L19 7" />
+                </svg>
+                <span>Presensi Masuk (Sudah Tercatat)</span>
+              </button>
+
+              {checkoutWin.open ? (
+                <button
+                  type="button"
+                  onClick={() => onNavigateTab('camera')}
+                  className="w-full py-3 px-4 bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-700 hover:to-emerald-800 active:scale-[0.99] text-white font-bold rounded-xl flex items-center justify-center gap-2 shadow-md shadow-emerald-500/25 text-sm transition-all cursor-pointer"
+                >
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                  </svg>
+                  <span>Absen Pulang</span>
+                </button>
+              ) : (
+                <div className="space-y-1">
+                  <button
+                    type="button"
+                    disabled
+                    className="w-full py-3 px-4 bg-slate-200 text-slate-500 font-bold rounded-xl flex items-center justify-center gap-2 text-sm cursor-not-allowed border border-slate-300"
+                  >
+                    <span>Absen Pulang</span>
+                  </button>
+                  {checkoutWin.message && (
+                    <p className="text-[10.5px] text-slate-500">{checkoutWin.message}</p>
+                  )}
+                </div>
+              )}
+            </div>
+          ) : checkinWin.open ? (
             <button
               type="button"
               onClick={() => onNavigateTab('camera')}
-              className="w-full mt-3.5 py-3 px-4 bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-700 hover:to-emerald-800 active:scale-[0.99] text-white font-bold rounded-xl flex items-center justify-center gap-2 shadow-md shadow-emerald-500/25 text-sm transition-all"
-            >
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-              </svg>
-              <span>Presensi Pulang</span>
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => onNavigateTab('camera')}
-              className="w-full mt-3.5 py-3 px-4 bg-gradient-to-r from-[#2563eb] to-[#1d4ed8] hover:from-blue-700 hover:to-blue-800 active:scale-[0.99] text-white font-bold rounded-xl flex items-center justify-center gap-2 shadow-md shadow-blue-500/25 text-sm transition-all"
+              className="w-full mt-3.5 py-3 px-4 bg-gradient-to-r from-[#2563eb] to-[#1d4ed8] hover:from-blue-700 hover:to-blue-800 active:scale-[0.99] text-white font-bold rounded-xl flex items-center justify-center gap-2 shadow-md shadow-blue-500/25 text-sm transition-all cursor-pointer"
             >
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
               </svg>
-              <span>Ambil Swafoto & Presensi Masuk</span>
+              <span>Presensi Masuk</span>
             </button>
+          ) : (
+            <div className="mt-3.5 space-y-1">
+              <button
+                type="button"
+                disabled
+                className="w-full py-3 px-4 bg-slate-200 text-slate-500 font-bold rounded-xl flex items-center justify-center gap-2 text-sm cursor-not-allowed border border-slate-300"
+              >
+                <span>Presensi Masuk</span>
+              </button>
+              {checkinWin.message && (
+                <p className="text-[10.5px] text-slate-500">{checkinWin.message}</p>
+              )}
+            </div>
           )}
 
           {/* Link Presensi Manual (Opsi A) */}
@@ -312,6 +360,17 @@ export default function PresenceHomeTab({
               const outTime = act.checked_out_at ? new Date(act.checked_out_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : '-';
               const actDate = act.date ? new Date(act.date).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' }) : '-';
               const isLate = act.status === 'telat' || (act.late_minutes && act.late_minutes > 0);
+              const badge = isLate
+                ? { text: `Terlambat ${act.late_minutes || 0}m`, cls: 'bg-amber-50 text-amber-700 border-amber-100' }
+                : act.status === 'hadir'
+                ? { text: 'Tepat Waktu', cls: 'bg-emerald-50 text-emerald-700 border-emerald-100' }
+                : act.status === 'sakit'
+                ? { text: 'Sakit', cls: 'bg-purple-50 text-purple-700 border-purple-100' }
+                : act.status === 'cuti'
+                ? { text: act.leave_type_name || 'Cuti', cls: 'bg-blue-50 text-blue-700 border-blue-100' }
+                : act.status === 'dinas'
+                ? { text: 'Dinas', cls: 'bg-cyan-50 text-cyan-700 border-cyan-100' }
+                : { text: 'Alpha', cls: 'bg-rose-50 text-rose-700 border-rose-100' };
 
               return (
                 <div
@@ -327,50 +386,17 @@ export default function PresenceHomeTab({
                     </div>
                   </div>
                   <div>
-                    {isLate ? (
-                      <span className="bg-amber-50 text-amber-700 text-[10.5px] font-bold px-2 py-0.5 rounded-md border border-amber-100">
-                        Terlambat {act.late_minutes || 14}m
-                      </span>
-                    ) : (
-                      <span className="bg-emerald-50 text-emerald-700 text-[10.5px] font-bold px-2 py-0.5 rounded-md border border-emerald-100">
-                        Tepat Waktu
-                      </span>
-                    )}
+                    <span className={`text-[10.5px] font-bold px-2 py-0.5 rounded-md border ${badge.cls}`}>
+                      {badge.text}
+                    </span>
                   </div>
                 </div>
               );
             })
           ) : (
-            <>
-              {/* Fallback data preview sesuai gambar mockup jika belum ada log database */}
-              <div className="bg-white border border-slate-100 rounded-xl p-3 shadow-2xs flex items-center justify-between">
-                <div>
-                  <div className="text-xs font-bold text-slate-800">
-                    Jumat, 20 Nov 2026
-                  </div>
-                  <div className="text-[11px] text-slate-500 mt-0.5">
-                    Masuk: 07:50 • Pulang: 17:06
-                  </div>
-                </div>
-                <span className="bg-emerald-50 text-emerald-700 text-[10.5px] font-bold px-2.5 py-0.5 rounded-md border border-emerald-100">
-                  Tepat Waktu
-                </span>
-              </div>
-
-              <div className="bg-white border border-slate-100 rounded-xl p-3 shadow-2xs flex items-center justify-between">
-                <div>
-                  <div className="text-xs font-bold text-slate-800">
-                    Kamis, 19 Nov 2026
-                  </div>
-                  <div className="text-[11px] text-slate-500 mt-0.5">
-                    Masuk: 08:14 • Pulang: 17:02
-                  </div>
-                </div>
-                <span className="bg-amber-50 text-amber-700 text-[10.5px] font-bold px-2.5 py-0.5 rounded-md border border-amber-100">
-                  Terlambat 14m
-                </span>
-              </div>
-            </>
+            <div className="bg-white border border-slate-100 rounded-xl p-5 text-center text-xs text-slate-400">
+              Belum ada riwayat aktivitas presensi.
+            </div>
           )}
         </div>
       </div>

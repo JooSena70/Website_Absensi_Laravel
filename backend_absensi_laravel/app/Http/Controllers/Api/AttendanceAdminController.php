@@ -90,7 +90,12 @@ class AttendanceAdminController extends Controller
      */
     public function store(StoreManualAttendanceRequest $request): JsonResponse
     {
-        $schedule = Schedule::findOrFail($request->schedule_id);
+        $schedule = Schedule::with('user')->findOrFail($request->schedule_id);
+        if (!$schedule->user || !$schedule->user->is_active) {
+            return response()->json([
+                'message' => 'Karyawan berstatus nonaktif tidak dapat dicatat kehadirannya.',
+            ], 422);
+        }
 
         $attendance = DB::transaction(function () use ($request, $schedule) {
             $now = Carbon::now('Asia/Jakarta');

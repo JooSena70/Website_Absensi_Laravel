@@ -6,7 +6,6 @@ export default function PresenceLeaveTab({ userData }) {
   const [filterType, setFilterType] = useState('all');
   const [loading, setLoading] = useState(true);
   const [leaveRequests, setLeaveRequests] = useState([]);
-  const [annualLeaveBalance, setAnnualLeaveBalance] = useState(userData?.annual_leave_balance ?? 10);
   const [error, setError] = useState(null);
 
   // Modal State
@@ -33,9 +32,6 @@ export default function PresenceLeaveTab({ userData }) {
       const res = await presenceService.getMyLeaveRequests();
       if (res.status === 'success') {
         setLeaveRequests(res.data || []);
-        if (typeof res.annual_leave_balance === 'number') {
-          setAnnualLeaveBalance(res.annual_leave_balance);
-        }
       }
     } catch (err) {
       console.error('Gagal mengambil daftar pengajuan perizinan:', err);
@@ -178,9 +174,6 @@ export default function PresenceLeaveTab({ userData }) {
         <h1 className="text-lg font-extrabold text-slate-800 tracking-tight">
           Pengajuan Perizinan
         </h1>
-        <span className="text-sm font-bold text-blue-600 bg-blue-50/80 px-2.5 py-1 rounded-lg border border-blue-100">
-          Kuota Cuti: {annualLeaveBalance} Hari
-        </span>
       </div>
 
       {/* Success Notification Banner */}

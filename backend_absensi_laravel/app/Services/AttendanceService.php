@@ -26,10 +26,16 @@ class AttendanceService
     {
         $now = Carbon::now('Asia/Jakarta');
 
-        // Validasi 1: Role harus karyawan atau atasan (Admin tidak boleh absen)
+        // Validasi 1: Role harus karyawan atau atasan dan berstatus aktif
         if (!in_array($user->role, ['karyawan', 'atasan'])) {
             throw new HttpResponseException(response()->json([
                 'message' => 'Akses ditolak. Admin tidak melakukan absensi.',
+            ], 403));
+        }
+
+        if (!$user->is_active) {
+            throw new HttpResponseException(response()->json([
+                'message' => 'Akun berstatus nonaktif dan tidak dapat mencatat kehadiran.',
             ], 403));
         }
 

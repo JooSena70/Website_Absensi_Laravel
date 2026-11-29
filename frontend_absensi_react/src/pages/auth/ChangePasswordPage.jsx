@@ -165,17 +165,30 @@ export const ChangePasswordPage = () => {
           <button
             type="submit"
             disabled={loading}
-            className="w-full mt-2 py-3.5 px-4 bg-teal-700 hover:bg-teal-800 text-white font-semibold rounded-xl transition-all shadow-md hover:shadow-lg disabled:opacity-60 flex items-center justify-center gap-2 text-sm"
+            className="w-full mt-2 py-3.5 px-4 bg-teal-700 hover:bg-teal-800 text-white font-semibold rounded-xl transition-all shadow-md hover:shadow-lg disabled:opacity-60 flex items-center justify-center gap-2 text-sm cursor-pointer"
           >
-            {loading ? 'Menyimpan...' : 'Perbarui Password & Masuk'}
+            {loading
+              ? 'Menyimpan...'
+              : user?.must_change_password
+              ? 'Perbarui Password & Masuk'
+              : 'Simpan Kata Sandi'}
           </button>
         </form>
 
-        <div className="mt-8 pt-6 border-t border-slate-200 text-center">
+        <div className="mt-8 pt-6 border-t border-slate-200 flex items-center justify-center gap-4">
+          {!user?.must_change_password && (
+            <button
+              type="button"
+              onClick={() => navigate(-1)}
+              className="text-xs font-semibold text-slate-600 hover:text-slate-800 transition-colors cursor-pointer"
+            >
+              Kembali
+            </button>
+          )}
           <button
             type="button"
             onClick={logout}
-            className="text-xs font-semibold text-rose-600 hover:text-rose-700 transition-colors"
+            className="text-xs font-semibold text-rose-600 hover:text-rose-700 transition-colors cursor-pointer"
           >
             Keluar Sesi (Logout)
           </button>

@@ -23,14 +23,6 @@ export const ProtectedRoute = () => {
     return <Navigate to="/change-password" replace />;
   }
 
-  // Jika sudah ganti password tapi mencoba membuka /change-password lagi, kembalikan ke home
-  if (!user?.must_change_password && location.pathname === '/change-password') {
-    const defaultPath = ['super_admin', 'admin', 'atasan'].includes(user?.role)
-      ? '/admin/dashboard'
-      : '/presensi';
-    return <Navigate to={defaultPath} replace />;
-  }
-
   return <Outlet />;
 };
 

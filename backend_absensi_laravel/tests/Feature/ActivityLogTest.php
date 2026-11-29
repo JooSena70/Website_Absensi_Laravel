@@ -9,6 +9,7 @@ use App\Models\LeaveRequest;
 use App\Models\OfficeLocation;
 use App\Models\Shift;
 use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
@@ -196,16 +197,21 @@ class ActivityLogTest extends TestCase
             'password' => 'password123',
         ])->assertStatus(200);
 
-        // Karyawan check-in selfie tidak dicatat
-        $photo = UploadedFile::fake()->image('selfie.jpg', 320, 320);
-        $this->actingAs($this->karyawan)
-            ->post('/api/presence/check-in', [
-                'latitude' => -6.91,
-                'longitude' => 107.61,
-                'accuracy' => 10,
-                'photo' => $photo,
-            ])
-            ->assertStatus(200);
+        // Karyawan check-in selfie tidak dicatat (pada jam shift aktif 08:05 WIB)
+        Carbon::setTestNow(Carbon::parse('2026-11-30 08:05:00', 'Asia/Jakarta'));
+        try {
+            $photo = UploadedFile::fake()->image('selfie.jpg', 320, 320);
+            $this->actingAs($this->karyawan)
+                ->post('/api/presence/check-in', [
+                    'latitude' => -6.91,
+                    'longitude' => 107.61,
+                    'accuracy' => 10,
+                    'photo' => $photo,
+                ])
+                ->assertStatus(200);
+        } finally {
+            Carbon::setTestNow();
+        }
 
         // Karyawan maupun Admin yang mengajukan izin lewat portal mobile (source=mobile) tidak dicatat
         $this->actingAs($this->karyawan)

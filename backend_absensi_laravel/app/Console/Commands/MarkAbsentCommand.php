@@ -28,8 +28,9 @@ class MarkAbsentCommand extends Command
         $now = Carbon::now('Asia/Jakarta');
         $this->info("Memulai pengecekan alpa otomatis pada: {$now->toDateTimeString()} WIB");
 
-        // Ambil jadwal yang belum memiliki record absensi hingga hari ini (rentang 30 hari ke belakang)
+        // Ambil jadwal milik pegawai aktif saja yang belum memiliki record absensi hingga hari ini
         $schedules = Schedule::with(['shift', 'user'])
+            ->whereHas('user', fn ($q) => $q->where('is_active', true)->whereIn('role', ['karyawan', 'atasan']))
             ->doesntHave('attendance')
             ->whereDate('date', '<=', $now->toDateString())
             ->whereDate('date', '>=', $now->copy()->subDays(30)->toDateString())
@@ -41,7 +42,7 @@ class MarkAbsentCommand extends Command
         foreach ($schedules as $schedule) {
             $shift = $schedule->shift;
 
-            if (!$shift) {
+            if (!$shift || !$schedule->user || !$schedule->user->is_active) {
                 continue;
             }
 
