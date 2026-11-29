@@ -724,14 +724,8 @@ export const AttendancePage = () => {
                 <tbody className="divide-y divide-slate-100 text-xs text-slate-700">
                   {loading ? (
                     <tr>
-                      <td colSpan="8" className="py-12 text-center text-slate-400">
-                        <div className="inline-flex items-center gap-2">
-                          <svg className="animate-spin h-5 w-5 text-blue-500" fill="none" viewBox="0 0 24 24">
-                            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
-                          </svg>
-                          <span>Memuat data absensi...</span>
-                        </div>
+                      <td colSpan="8" className="py-12 text-center text-slate-400 text-xs">
+                        Memuat data absensi...
                       </td>
                     </tr>
                   ) : dailyAttendances.length === 0 ? (
@@ -900,14 +894,8 @@ export const AttendancePage = () => {
                 <tbody className="divide-y divide-slate-100 text-xs text-slate-700">
                   {loading ? (
                     <tr>
-                      <td colSpan="7" className="py-12 text-center text-slate-400">
-                        <div className="inline-flex items-center gap-2">
-                          <svg className="animate-spin h-5 w-5 text-blue-500" fill="none" viewBox="0 0 24 24">
-                            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
-                          </svg>
-                          <span>Memuat rekap bulanan...</span>
-                        </div>
+                      <td colSpan="7" className="py-12 text-center text-slate-400 text-xs">
+                        Memuat rekap bulanan...
                       </td>
                     </tr>
                   ) : monthlyRecords.length === 0 ? (
@@ -1209,8 +1197,13 @@ export const AttendancePage = () => {
                     <span className="text-xs font-mono text-slate-500 block mb-2">
                       {selectedAttendance.user?.employee_id}
                     </span>
-                    <div className="flex items-center gap-2 mb-3">
+                    <div className="flex items-center gap-2 mb-3 flex-wrap">
                       {getStatusBadge(selectedAttendance.status)}
+                      {selectedAttendance.status === 'cuti' && selectedAttendance.leave_type_name && (
+                        <span className="inline-flex px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100 text-slate-700 border border-slate-200">
+                          {selectedAttendance.leave_type_name}
+                        </span>
+                      )}
                       {selectedAttendance.is_suspicious && (
                         <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300">
                           <span>⚠️ Mencurigakan</span>
@@ -1321,6 +1314,15 @@ export const AttendancePage = () => {
                       {selectedAttendance.checkout_status === 'sudah' ? 'Sudah' : 'Belum'}
                     </span>
                   </div>
+
+                  {selectedAttendance.status === 'cuti' && (
+                    <div>
+                      <span className="text-[11px] text-slate-400 block mb-0.5">Keterangan Cuti</span>
+                      <span className="font-semibold text-slate-800">
+                        {selectedAttendance.leave_type_name || 'Cuti Tahunan'}
+                      </span>
+                    </div>
+                  )}
                 </div>
 
                 {/* Footer Buttons */}

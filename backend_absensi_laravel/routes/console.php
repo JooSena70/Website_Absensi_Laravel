@@ -10,3 +10,6 @@ Artisan::command('inspire', function () {
 
 // Scheduler B9: Menandai alpa otomatis setiap 15 menit (PRD Tahap B9)
 Schedule::command('attendance:mark-absent')->everyFifteenMinutes();
+
+// Reset kuota cuti tahunan pada tanggal ulang tahun bergabung masing-masing karyawan
+Schedule::command('leave:reset-anniversary')->timezone('Asia/Jakarta')->dailyAt('00:05');

@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Mail\NewUserWelcomeMail;
 use App\Services\ActivityLogger;
 use App\Services\EmployeeNumberService;
+use App\Services\LeaveQuotaService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -252,33 +253,34 @@ class UserController extends Controller
             'subordinates:id,name,employee_id,role',
         ]);
 
-        // Perhitungan Masa Kerja & Hak Cuti Tahunan (PRD 6.4: Minimal 12 bulan)
+        $user = app(LeaveQuotaService::class)->syncAnniversaryReset($user);
+
+        // Perhitungan Masa Kerja & Hak Cuti (Tahunan >= 12 bln, Cuti Besar >= 5 thn)
         $serviceMonths = 0;
         $eligibleForLeave = false;
+        $eligibleCutiBesar = false;
         if ($user->join_date) {
-            $serviceMonths = (int) Carbon::parse($user->join_date)->diffInMonths(now());
-            $eligibleForLeave = $serviceMonths >= 12;
+            $joinCarbon = Carbon::parse($user->join_date);
+            $serviceMonths = (int) $joinCarbon->diffInMonths(now());
+            $eligibleForLeave = (bool) $user->is_active && $serviceMonths >= 12;
+            $eligibleCutiBesar = (bool) $user->is_active && $joinCarbon->copy()->addYearsNoOverflow(5)->lte(now());
         }
 
-        // Hitung cuti yang sudah terpakai di tahun ini (jika ada relasi leaveRequests)
-        $usedLeaveDays = 0;
-        if (method_exists($user, 'leaveRequests')) {
-            $usedLeaveDays = (int) $user->leaveRequests()
-                ->where('type', 'cuti')
-                ->where('status', 'approved')
-                ->whereYear('start_date', now()->year)
-                ->sum('total_days');
-        }
+        // Hitung kuota tahunan tersisa & terpakai untuk siklus berjalan
+        $remainingDays = $eligibleForLeave ? max(0, (int) ($user->annual_leave_balance ?? 12)) : 0;
+        $totalBalance = $eligibleForLeave ? max(12, $remainingDays) : 0;
+        $usedLeaveDays = $eligibleForLeave ? max(0, $totalBalance - $remainingDays) : 0;
 
         $leaveEntitlement = [
             'eligible' => $eligibleForLeave,
+            'eligible_cuti_besar' => $eligibleCutiBesar,
             'service_months' => $serviceMonths,
-            'total_balance' => $eligibleForLeave ? 12 : 0,
+            'total_balance' => $totalBalance,
             'used_days' => $usedLeaveDays,
-            'remaining_days' => $eligibleForLeave ? max(0, 12 - $usedLeaveDays) : 0,
+            'remaining_days' => $remainingDays,
             'status_label' => $eligibleForLeave
-                ? "{$usedLeaveDays} dari 12 hari"
-                : 'Belum berhak cuti (Masa kerja < 12 bulan)',
+                ? "{$usedLeaveDays} dari {$totalBalance} hari"
+                : ($user->is_active ? 'Masa kerja kurang dari 12 bulan' : 'Akun nonaktif (Tidak berhak cuti)'),
         ];
 
         $userData = $user->toArray();

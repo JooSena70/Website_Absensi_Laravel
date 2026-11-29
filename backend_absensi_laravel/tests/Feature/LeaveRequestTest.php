@@ -513,4 +513,179 @@ class LeaveRequestTest extends TestCase
         $resCuti->assertStatus(201)
             ->assertJsonPath('data.attachment_path', null);
     }
+
+    public function test_inactive_employee_cannot_submit_cuti_and_absence_does_not_forfeit_quota(): void
+    {
+        // Kehadiran sakit/alpha/dinas sebelumnya tidak menggugurkan kuota cuti tahunan 12 hari
+        Attendance::create(['user_id' => $this->employeeA->id, 'date' => '2026-10-01', 'status' => 'alpha']);
+        Attendance::create(['user_id' => $this->employeeA->id, 'date' => '2026-10-02', 'status' => 'sakit']);
+
+        $resActive = $this->actingAs($this->employeeA)
+            ->postJson('/api/leave-requests', [
+                'type' => 'cuti',
+                'leave_type_name' => 'Cuti Tahunan',
+                'start_date' => '2026-12-01',
+                'end_date' => '2026-12-01',
+                'reason' => 'Cuti tahunan normal',
+            ]);
+        $resActive->assertStatus(201);
+
+        // Karyawan yang sudah berhenti / nonaktif (hubungan kerja terputus) ditolak
+        $this->employeeA->update(['is_active' => false]);
+        $resInactive = $this->actingAs($this->employeeA)
+            ->postJson('/api/leave-requests', [
+                'type' => 'cuti',
+                'leave_type_name' => 'Cuti Tahunan',
+                'start_date' => '2026-12-05',
+                'end_date' => '2026-12-05',
+                'reason' => 'Sudah nonaktif',
+            ]);
+        $resInactive->assertStatus(422);
+    }
+
+    public function test_annual_leave_resets_to_12_on_join_anniversary(): void
+    {
+        \Carbon\Carbon::setTestNow(\Carbon\Carbon::parse('2026-11-29 08:00:00', 'Asia/Jakarta'));
+        try {
+            // Pegawai A ulang tahun bergabung tepat hari ini (2024-11-29 -> 2026-11-29)
+            $this->employeeA->update([
+                'join_date' => '2024-11-29',
+                'annual_leave_balance' => 3,
+                'last_leave_reset_at' => '2025-11-29',
+            ]);
+
+            // Pegawai lain belum ulang tahun bergabung (2024-12-15)
+            $other = User::create([
+                'employee_id' => '011224099',
+                'name' => 'Belum Anniversary',
+                'email' => 'belum@example.com',
+                'password' => Hash::make('password123'),
+                'role' => 'karyawan',
+                'division_id' => $this->divisionA->id,
+                'join_date' => '2024-12-15',
+                'annual_leave_balance' => 5,
+                'last_leave_reset_at' => '2025-12-15',
+                'employment_status' => 'tetap',
+                'is_active' => true,
+                'must_change_password' => false,
+            ]);
+
+            $this->artisan('leave:reset-anniversary')->assertExitCode(0);
+
+            $this->assertEquals(12, $this->employeeA->fresh()->annual_leave_balance);
+            $this->assertEquals('2026-11-29', $this->employeeA->fresh()->last_leave_reset_at?->toDateString());
+            $this->assertEquals(5, $other->fresh()->annual_leave_balance);
+        } finally {
+            \Carbon\Carbon::setTestNow();
+        }
+    }
+
+    public function test_cuti_besar_requires_5_years_tenure_and_max_60_days_without_deducting_annual_quota(): void
+    {
+        // employeeA baru ~1.8 tahun (< 5 tahun) -> ditolak 422
+        $resTooYoung = $this->actingAs($this->employeeA)
+            ->postJson('/api/leave-requests', [
+                'type' => 'cuti',
+                'leave_type_name' => 'Cuti Besar',
+                'start_date' => '2026-11-10',
+                'end_date' => '2026-11-12',
+                'reason' => 'Cuti besar sebelum 5 tahun',
+            ]);
+        $resTooYoung->assertStatus(422);
+
+        // Ubah masa kerja jadi >= 5 tahun (2020-01-01)
+        $this->employeeA->update(['join_date' => '2020-01-01', 'annual_leave_balance' => 12]);
+
+        // Melebihi 60 hari -> ditolak 422
+        $resOver60 = $this->actingAs($this->employeeA)
+            ->postJson('/api/leave-requests', [
+                'type' => 'cuti',
+                'leave_type_name' => 'Cuti Besar',
+                'start_date' => '2026-11-01',
+                'end_date' => '2027-01-05', // 66 hari
+                'reason' => 'Terlalu lama',
+            ]);
+        $resOver60->assertStatus(422);
+
+        // Pengajuan sah 10 hari (tanpa berkas) -> 201
+        $resValid = $this->actingAs($this->employeeA)
+            ->postJson('/api/leave-requests', [
+                'type' => 'cuti',
+                'leave_type_name' => 'Cuti Besar',
+                'start_date' => '2026-11-01',
+                'end_date' => '2026-11-10',
+                'reason' => 'Istirahat 5 tahunan',
+            ]);
+        $resValid->assertStatus(201)->assertJsonPath('data.leave_type_name', 'Cuti Besar');
+
+        $leaveId = $resValid->json('data.id');
+        $this->actingAs($this->admin)
+            ->patchJson("/api/leave-requests/{$leaveId}/approval", ['status' => 'disetujui'])
+            ->assertStatus(200);
+
+        // Kuota cuti tahunan tidak terpotong & Attendance menyimpan keterangan Cuti Besar
+        $this->assertEquals(12, $this->employeeA->fresh()->annual_leave_balance);
+        $this->assertTrue(
+            Attendance::where('user_id', $this->employeeA->id)
+                ->whereDate('date', '2026-11-01')
+                ->where('status', 'cuti')
+                ->where('leave_type_name', 'Cuti Besar')
+                ->exists()
+        );
+    }
+
+    public function test_cuti_melahirkan_requires_doctor_attachment_and_max_90_days_without_deducting_annual_quota(): void
+    {
+        // Tanpa surat dokter -> wajib 422
+        $resNoFile = $this->actingAs($this->employeeB)
+            ->postJson('/api/leave-requests', [
+                'type' => 'cuti',
+                'leave_type_name' => 'Cuti Melahirkan',
+                'start_date' => '2026-11-01',
+                'end_date' => '2026-11-30',
+                'reason' => 'Persiapan melahirkan',
+            ]);
+        $resNoFile->assertStatus(422)->assertJsonValidationErrors(['attachment']);
+
+        $file = UploadedFile::fake()->create('surat_dokter_kandungan.pdf', 150, 'application/pdf');
+
+        // Lebih dari 90 hari -> ditolak 422
+        $resOver90 = $this->actingAs($this->employeeB)
+            ->postJson('/api/leave-requests', [
+                'type' => 'cuti',
+                'leave_type_name' => 'Cuti Melahirkan',
+                'start_date' => '2026-11-01',
+                'end_date' => '2027-02-15', // > 90 hari
+                'reason' => 'Terlalu panjang',
+                'attachment' => $file,
+            ]);
+        $resOver90->assertStatus(422);
+
+        // Sah 90 hari dengan surat dokter (meski masa kerja employeeB baru 3 bulan)
+        $resValid = $this->actingAs($this->employeeB)
+            ->postJson('/api/leave-requests', [
+                'type' => 'cuti',
+                'leave_type_name' => 'Cuti Melahirkan',
+                'start_date' => '2026-11-01',
+                'end_date' => '2027-01-29', // 90 hari
+                'reason' => 'Cuti melahirkan resmi',
+                'attachment' => $file,
+            ]);
+        $resValid->assertStatus(201)
+            ->assertJsonPath('data.leave_type_name', 'Cuti Melahirkan');
+
+        $leaveId = $resValid->json('data.id');
+        $this->actingAs($this->admin)
+            ->patchJson("/api/leave-requests/{$leaveId}/approval", ['status' => 'disetujui'])
+            ->assertStatus(200);
+
+        $this->assertEquals(12, $this->employeeB->fresh()->annual_leave_balance);
+        $this->assertTrue(
+            Attendance::where('user_id', $this->employeeB->id)
+                ->whereDate('date', '2026-11-01')
+                ->where('status', 'cuti')
+                ->where('leave_type_name', 'Cuti Melahirkan')
+                ->exists()
+        );
+    }
 }

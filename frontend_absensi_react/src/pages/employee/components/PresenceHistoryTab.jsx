@@ -313,9 +313,8 @@ export default function PresenceHistoryTab({ userData }) {
 
         {/* Grid Tanggal */}
         {loading ? (
-          <div className="py-12 flex flex-col items-center justify-center text-center">
-            <div className="w-8 h-8 border-3 border-blue-200 border-t-blue-600 rounded-full animate-spin mb-2" />
-            <span className="text-xs text-slate-500 font-medium">Memuat kalender...</span>
+          <div className="py-12 text-center">
+            <span className="text-xs text-slate-400">Memuat kalender...</span>
           </div>
         ) : (
           <div className="grid grid-cols-7 gap-1.5 text-xs text-center">

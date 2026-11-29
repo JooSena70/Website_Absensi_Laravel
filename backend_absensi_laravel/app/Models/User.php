@@ -26,6 +26,7 @@ class User extends Authenticatable
         'supervisor_id',
         'join_date',
         'annual_leave_balance',
+        'last_leave_reset_at',
         'must_change_password',
         'is_active',
     ];
@@ -41,6 +42,7 @@ class User extends Authenticatable
             'password' => 'hashed',
             'join_date' => 'date',
             'annual_leave_balance' => 'integer',
+            'last_leave_reset_at' => 'date',
             'must_change_password' => 'boolean',
             'is_active' => 'boolean',
         ];

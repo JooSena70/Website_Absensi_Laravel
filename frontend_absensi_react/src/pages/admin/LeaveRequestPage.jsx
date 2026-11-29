@@ -39,6 +39,7 @@ export const LeaveRequestPage = () => {
   // Form State untuk Tambah Pengajuan
   const [formData, setFormData] = useState({
     user_id: '',
+    leave_type_name: 'Cuti Tahunan',
     start_date: '',
     end_date: '',
     reason: '',
@@ -61,6 +62,7 @@ export const LeaveRequestPage = () => {
     const today = new Date().toISOString().slice(0, 10);
     setFormData({
       user_id: employees[0]?.id || '',
+      leave_type_name: 'Cuti Tahunan',
       start_date: today,
       end_date: today,
       reason: '',
@@ -77,11 +79,14 @@ export const LeaveRequestPage = () => {
 
   const handleCreateSubmit = async (e) => {
     e.preventDefault();
-    if ((activeType === 'sakit' || activeType === 'dinas') && !attachmentFile) {
+    const isCutiMelahirkan = activeType === 'cuti' && formData.leave_type_name === 'Cuti Melahirkan';
+    if ((activeType === 'sakit' || activeType === 'dinas' || isCutiMelahirkan) && !attachmentFile) {
       setFormError(
         activeType === 'sakit'
           ? 'Pengajuan izin sakit wajib mengunggah surat dokter.'
-          : 'Pengajuan izin dinas wajib mengunggah berkas SPT/Surat Tugas.'
+          : activeType === 'dinas'
+          ? 'Pengajuan izin dinas wajib mengunggah berkas SPT/Surat Tugas.'
+          : 'Pengajuan cuti melahirkan wajib mengunggah surat keterangan dokter.'
       );
       return;
     }
@@ -96,11 +101,15 @@ export const LeaveRequestPage = () => {
       payload.append('end_date', formData.end_date);
       payload.append('reason', formData.reason);
 
+      if (activeType === 'cuti') {
+        payload.append('leave_type_name', formData.leave_type_name || 'Cuti Tahunan');
+      }
+
       if (activeType === 'dinas' && formData.destination) {
         payload.append('destination', formData.destination);
       }
 
-      if (activeType !== 'cuti' && attachmentFile) {
+      if ((activeType !== 'cuti' || isCutiMelahirkan) && attachmentFile) {
         payload.append('attachment', attachmentFile);
       }
 
@@ -441,14 +450,8 @@ export const LeaveRequestPage = () => {
               <tbody className="divide-y divide-slate-100 text-xs text-slate-700">
                 {loading ? (
                   <tr>
-                    <td colSpan="8" className="py-12 text-center text-slate-400">
-                      <div className="inline-flex items-center gap-2">
-                        <svg className="animate-spin h-5 w-5 text-blue-500" fill="none" viewBox="0 0 24 24">
-                          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
-                        </svg>
-                        <span>Memuat data pengajuan...</span>
-                      </div>
+                    <td colSpan="8" className="py-12 text-center text-slate-400 text-xs">
+                      Memuat data pengajuan...
                     </td>
                   </tr>
                 ) : leaveRequests.length === 0 ? (
@@ -470,6 +473,8 @@ export const LeaveRequestPage = () => {
                     let descriptionText = item.reason || '-';
                     if (item.type === 'dinas' && item.destination) {
                       descriptionText = `${item.destination}, ${item.reason}`;
+                    } else if (item.type === 'cuti' && item.leave_type_name) {
+                      descriptionText = `[${item.leave_type_name}] ${item.reason || '-'}`;
                     }
 
                     return (
@@ -651,6 +656,29 @@ export const LeaveRequestPage = () => {
                   </div>
                 </div>
 
+                {/* Khusus Izin Cuti: Pilihan Jenis Cuti */}
+                {activeType === 'cuti' && (
+                  <div>
+                    <label className="block font-semibold text-slate-700 mb-1">Jenis Cuti</label>
+                    <select
+                      value={formData.leave_type_name || 'Cuti Tahunan'}
+                      onChange={(e) => {
+                        const nextLeaveType = e.target.value;
+                        setFormData({ ...formData, leave_type_name: nextLeaveType });
+                        if (nextLeaveType !== 'Cuti Melahirkan') {
+                          setAttachmentFile(null);
+                          if (fileInputRef.current) fileInputRef.current.value = '';
+                        }
+                      }}
+                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                    >
+                      <option value="Cuti Tahunan">Cuti Tahunan (Jatah 12 hari/thn, min. kerja 12 bulan)</option>
+                      <option value="Cuti Besar">Cuti Besar (Jatah 60 hari, min. kerja 5 tahun)</option>
+                      <option value="Cuti Melahirkan">Cuti Melahirkan (Jatah 90 hari, wajib surat dokter)</option>
+                    </select>
+                  </div>
+                )}
+
                 {/* Tanggal Mulai & Tanggal Selesai */}
                 <div className="grid grid-cols-2 gap-3">
                   <div>
@@ -712,11 +740,12 @@ export const LeaveRequestPage = () => {
                   />
                 </div>
 
-                {/* Upload Lampiran File (Hanya untuk Sakit & Dinas; Cuti tidak memakai berkas) */}
-                {activeType !== 'cuti' && (
+                {/* Upload Lampiran File (Sakit, Dinas, dan Cuti Melahirkan) */}
+                {(activeType !== 'cuti' || formData.leave_type_name === 'Cuti Melahirkan') && (
                   <div>
                     <label className="block font-semibold text-slate-700 mb-1">
                       {activeType === 'sakit' && 'Lampiran Surat Dokter'}
+                      {activeType === 'cuti' && 'Lampiran Surat Keterangan Dokter (Cuti Melahirkan)'}
                       {activeType === 'dinas' && 'Lampiran Berkas (Scan SPT/Surat Tugas)'}
                       <span className="text-rose-500 ml-1">*</span>
                     </label>
@@ -836,6 +865,15 @@ export const LeaveRequestPage = () => {
                     </span>
                   </div>
 
+                  {selectedRequest.type === 'cuti' && (
+                    <div>
+                      <span className="text-[11px] text-slate-400 block mb-0.5">Jenis Cuti</span>
+                      <span className="font-semibold text-slate-800">
+                        {selectedRequest.leave_type_name || 'Cuti Tahunan'}
+                      </span>
+                    </div>
+                  )}
+
                   {selectedRequest.type === 'dinas' && (
                     <div>
                       <span className="text-[11px] text-slate-400 block mb-0.5">Lokasi</span>
@@ -861,11 +899,11 @@ export const LeaveRequestPage = () => {
                 </div>
 
                 {/* Kotak Lampiran Berkas / Surat */}
-                {(selectedRequest.type !== 'cuti' || selectedRequest.attachment_path) && (
+                {(selectedRequest.type !== 'cuti' || selectedRequest.leave_type_name === 'Cuti Melahirkan' || selectedRequest.attachment_path) && (
                   <div>
                     <span className="text-[11px] font-semibold text-slate-700 block mb-1.5">
                       {selectedRequest.type === 'sakit' && 'Lampiran Surat Dokter'}
-                      {selectedRequest.type === 'cuti' && 'Lampiran Surat Izin Cuti'}
+                      {selectedRequest.type === 'cuti' && 'Lampiran Surat Keterangan Dokter'}
                       {selectedRequest.type === 'dinas' && 'Lampiran Berkas SPT / Surat Tugas'}
                     </span>
                     <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between">

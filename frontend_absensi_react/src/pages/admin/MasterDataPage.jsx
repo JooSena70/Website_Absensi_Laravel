@@ -466,9 +466,8 @@ export const MasterDataPage = () => {
           {/* Table Container - FIXED TO 1 PAGE (Zero horizontal scrollbar) */}
           <div className="w-full">
             {loading ? (
-              <div className="py-16 text-center text-slate-400 text-sm">
-                <div className="inline-block animate-spin w-6 h-6 border-2 border-blue-600 border-t-transparent rounded-full mb-2"></div>
-                <div>Memuat data master...</div>
+              <div className="py-16 text-center text-slate-400 text-xs">
+                Memuat data master...
               </div>
             ) : paginatedItems.length === 0 ? (
               <div className="py-16 text-center text-slate-400 text-sm">

@@ -7,11 +7,13 @@ use App\Models\Attendance;
 use App\Models\LeaveRequest;
 use App\Models\User;
 use App\Services\ActivityLogger;
+use App\Services\LeaveQuotaService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 use OpenApi\Annotations as OA;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -91,12 +93,13 @@ class LeaveRequestController extends Controller
 
         $perPage = (int) $request->input('per_page', 10);
         $paginated = $query->orderByDesc('created_at')->paginate($perPage);
+        $freshCurrentUser = app(LeaveQuotaService::class)->syncAnniversaryReset($currentUser);
 
         return response()->json([
             'status' => 'success',
             'data' => $paginated->items(),
             'summary' => $summary,
-            'annual_leave_balance' => (int) ($currentUser->annual_leave_balance ?? 0),
+            'annual_leave_balance' => (int) ($freshCurrentUser->annual_leave_balance ?? 0),
             'pagination' => [
                 'current_page' => $paginated->currentPage(),
                 'last_page' => $paginated->lastPage(),
@@ -138,10 +141,18 @@ class LeaveRequestController extends Controller
 
         $rules = [
             'type' => 'required|in:sakit,cuti,dinas',
+            'leave_type_name' => ['nullable', Rule::in(['Cuti Tahunan', 'Cuti Besar', 'Cuti Melahirkan'])],
             'start_date' => 'required|date',
             'end_date' => 'required|date|after_or_equal:start_date',
             'reason' => 'required|string',
-            'attachment' => 'required_if:type,sakit,dinas|nullable|file|mimes:pdf,jpg,jpeg,png|max:5120',
+            'attachment' => [
+                Rule::requiredIf(fn () => in_array($request->input('type'), ['sakit', 'dinas'])
+                    || ($request->input('type') === 'cuti' && $request->input('leave_type_name') === 'Cuti Melahirkan')),
+                'nullable',
+                'file',
+                'mimes:pdf,jpg,jpeg,png',
+                'max:5120',
+            ],
             'destination' => 'nullable|string|max:255',
         ];
 
@@ -151,7 +162,7 @@ class LeaveRequestController extends Controller
         }
 
         $validated = $request->validate($rules, [
-            'attachment.required_if' => 'Lampiran berkas wajib diunggah untuk pengajuan sakit dan dinas.',
+            'attachment.required' => 'Lampiran berkas wajib diunggah untuk izin sakit, dinas, dan cuti melahirkan.',
         ]);
 
         $targetUserId = in_array($currentUser->role, ['admin', 'super_admin', 'atasan']) && !empty($validated['user_id'])
@@ -167,35 +178,76 @@ class LeaveRequestController extends Controller
             ], 403);
         }
 
+        if (!$targetUser->is_active) {
+            return response()->json([
+                'message' => 'Pegawai sudah tidak aktif (berhenti/resign) sehingga tidak dapat mengajukan perizinan.',
+            ], 422);
+        }
+
         $startDate = Carbon::parse($validated['start_date'])->startOfDay();
         $endDate = Carbon::parse($validated['end_date'])->startOfDay();
         $totalDays = $startDate->diffInDays($endDate) + 1;
+        $leaveTypeName = $validated['type'] === 'cuti'
+            ? ($validated['leave_type_name'] ?? 'Cuti Tahunan')
+            : null;
 
-        // Validasi Bisnis Cuti Tahunan (PRD 6.4)
+        // Validasi Bisnis Cuti (Tahunan, Cuti Besar, Cuti Melahirkan)
         if ($validated['type'] === 'cuti') {
+            $targetUser = app(LeaveQuotaService::class)->syncAnniversaryReset($targetUser);
             $joinDate = Carbon::parse($targetUser->join_date)->startOfDay();
-            if ($joinDate->diffInMonths($startDate) < 12) {
-                return response()->json([
-                    'message' => 'Pegawai belum memiliki masa kerja minimal 12 bulan untuk mengajukan cuti tahunan.',
-                ], 422);
-            }
 
-            if ($targetUser->annual_leave_balance < $totalDays) {
-                return response()->json([
-                    'message' => "Sisa kuota cuti tahunan tidak mencukupi (sisa: {$targetUser->annual_leave_balance} hari, diajukan: {$totalDays} hari).",
-                ], 422);
+            if ($leaveTypeName === 'Cuti Tahunan') {
+                if ($joinDate->diffInMonths($startDate) < 12) {
+                    return response()->json([
+                        'message' => 'Pegawai belum memiliki masa kerja minimal 12 bulan untuk mengajukan cuti tahunan.',
+                    ], 422);
+                }
+
+                if ($targetUser->annual_leave_balance < $totalDays) {
+                    return response()->json([
+                        'message' => "Sisa kuota cuti tahunan tidak mencukupi (sisa: {$targetUser->annual_leave_balance} hari, diajukan: {$totalDays} hari).",
+                    ], 422);
+                }
+            } elseif ($leaveTypeName === 'Cuti Besar') {
+                if ($joinDate->copy()->addYearsNoOverflow(5)->gt($startDate)) {
+                    return response()->json([
+                        'message' => 'Pegawai belum memiliki masa kerja minimal 5 tahun terus-menerus untuk mengajukan cuti besar.',
+                    ], 422);
+                }
+
+                $milestoneYear = intdiv((int) $joinDate->diffInYears($startDate), 5) * 5;
+                $cycleStart = $joinDate->copy()->addYearsNoOverflow($milestoneYear)->toDateString();
+                $usedCutiBesar = (int) LeaveRequest::where('user_id', $targetUser->id)
+                    ->where('type', 'cuti')
+                    ->where('leave_type_name', 'Cuti Besar')
+                    ->where('status', 'disetujui')
+                    ->where('start_date', '>=', $cycleStart)
+                    ->sum('total_days');
+
+                if (($usedCutiBesar + $totalDays) > 60) {
+                    return response()->json([
+                        'message' => "Sisa jatah cuti besar tidak mencukupi (terpakai: {$usedCutiBesar}/60 hari, diajukan: {$totalDays} hari).",
+                    ], 422);
+                }
+            } elseif ($leaveTypeName === 'Cuti Melahirkan') {
+                if ($totalDays > 90) {
+                    return response()->json([
+                        'message' => "Durasi pengajuan cuti melahirkan maksimal 90 hari (diajukan: {$totalDays} hari).",
+                    ], 422);
+                }
             }
         }
 
-        // Upload attachment hanya untuk pengajuan sakit dan dinas (cuti tidak menggunakan berkas)
+        // Upload attachment untuk sakit, dinas, atau cuti melahirkan
         $attachmentPath = null;
-        if ($validated['type'] !== 'cuti' && $request->hasFile('attachment')) {
+        if (($validated['type'] !== 'cuti' || $leaveTypeName === 'Cuti Melahirkan') && $request->hasFile('attachment')) {
             $attachmentPath = $request->file('attachment')->store('leave_attachments', 'public');
         }
 
         $leaveRequest = LeaveRequest::create([
             'user_id' => $targetUser->id,
             'type' => $validated['type'],
+            'leave_type_name' => $leaveTypeName,
             'start_date' => $validated['start_date'],
             'end_date' => $validated['end_date'],
             'total_days' => $totalDays,
@@ -207,7 +259,7 @@ class LeaveRequestController extends Controller
 
         // Catat hanya jika diajukan dari Dashboard Admin/Atasan (bukan dari portal presensi mobile)
         if ($request->input('source') !== 'mobile' && in_array($currentUser->role, ['super_admin', 'admin', 'atasan'])) {
-            $typeLabel = strtoupper($validated['type']);
+            $typeLabel = $leaveTypeName ? strtoupper($validated['type']) . " ({$leaveTypeName})" : strtoupper($validated['type']);
             ActivityLogger::log($currentUser, 'Menambah', 'Pengajuan', "{$typeLabel} - {$targetUser->name} ({$totalDays} hari)");
         }
 
@@ -331,8 +383,12 @@ class LeaveRequestController extends Controller
                     'rejection_reason' => null,
                 ]);
 
-                // Jika cuti tahunan, potong kuota cuti
-                if ($leaveRequest->type === 'cuti') {
+                // Hanya Cuti Tahunan yang memotong saldo kuota tahunan 12 hari
+                $leaveTypeName = $leaveRequest->type === 'cuti'
+                    ? ($leaveRequest->leave_type_name ?? 'Cuti Tahunan')
+                    : null;
+
+                if ($leaveRequest->type === 'cuti' && $leaveTypeName === 'Cuti Tahunan') {
                     $user = $leaveRequest->user;
                     $user->decrement('annual_leave_balance', $leaveRequest->total_days);
                 }
@@ -353,6 +409,7 @@ class LeaveRequestController extends Controller
                         [
                             'shift_id' => $defaultShiftId,
                             'status' => $leaveRequest->type, // sakit, cuti, dinas
+                            'leave_type_name' => $leaveTypeName,
                             'checkout_status' => '-',
                         ]
                     );
