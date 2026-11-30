@@ -78,7 +78,9 @@ class SettingTest extends TestCase
             ->assertJsonPath('data.checkin_open_before_min', 45)
             ->assertJsonPath('data.login_lockout_min', 5)
             ->assertJsonPath('data.late_tolerance_min', 15)
-            ->assertJsonPath('data.checkout_grace_period_min', 120);
+            ->assertJsonPath('data.checkout_grace_period_min', 120)
+            ->assertJsonPath('data.annual_leave_quota', 12)
+            ->assertJsonPath('data.cuti_melahirkan_quota', 90);
     }
 
     public function test_admin_can_update_settings(): void
@@ -109,9 +111,32 @@ class SettingTest extends TestCase
             'checkin_open_before_min' => -5,
             'login_lockout_min' => 0, // min:1
             'late_tolerance_min' => -10,
+            'annual_leave_quota' => 0, // min:1
+            'cuti_melahirkan_quota' => 0, // min:1
         ]);
 
         $response->assertStatus(422)
-            ->assertJsonValidationErrors(['checkin_open_before_min', 'login_lockout_min', 'late_tolerance_min']);
+            ->assertJsonValidationErrors([
+                'checkin_open_before_min',
+                'login_lockout_min',
+                'late_tolerance_min',
+                'annual_leave_quota',
+                'cuti_melahirkan_quota',
+            ]);
+    }
+
+    public function test_admin_can_update_leave_settings(): void
+    {
+        $response = $this->actingAs($this->admin)->putJson('/api/settings', [
+            'annual_leave_quota' => 15,
+            'cuti_melahirkan_quota' => 100,
+        ]);
+
+        $response->assertStatus(200)
+            ->assertJsonPath('data.annual_leave_quota', 15)
+            ->assertJsonPath('data.cuti_melahirkan_quota', 100);
+
+        $this->assertEquals('15', Setting::get('annual_leave_quota'));
+        $this->assertEquals('100', Setting::get('cuti_melahirkan_quota'));
     }
 }

@@ -17,6 +17,10 @@ export const useLeaveRequests = () => {
 
   const [divisions, setDivisions] = useState([]);
   const [employees, setEmployees] = useState([]);
+  const [leavePolicy, setLeavePolicy] = useState({
+    annual_leave_quota: 12,
+    cuti_melahirkan_quota: 90,
+  });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [successMessage, setSuccessMessage] = useState(null);
@@ -57,6 +61,7 @@ export const useLeaveRequests = () => {
         const res = await leaveRequestService.getLeaveRequests(params);
         setLeaveRequests(res.data?.data || []);
         if (res.data?.summary) setSummary(res.data.summary);
+        if (res.data?.leave_policy) setLeavePolicy(res.data.leave_policy);
         if (res.data?.pagination) setPagination(res.data.pagination);
       } catch (err) {
         console.error('Gagal memuat daftar pengajuan:', err);
@@ -86,6 +91,7 @@ export const useLeaveRequests = () => {
     pagination,
     divisions,
     employees,
+    leavePolicy,
     loading,
     error,
     setError,

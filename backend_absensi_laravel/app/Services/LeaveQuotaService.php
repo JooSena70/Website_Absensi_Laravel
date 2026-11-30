@@ -2,13 +2,25 @@
 
 namespace App\Services;
 
+use App\Models\Setting;
 use App\Models\User;
 use Carbon\Carbon;
 
 class LeaveQuotaService
 {
     /**
-     * Reset kuota cuti tahunan menjadi 12 hari saat melewati tanggal ulang tahun bergabung.
+     * Kebijakan jatah cuti aktif dari tabel settings.
+     */
+    public function policy(): array
+    {
+        return [
+            'annual_leave_quota' => max(1, (int) Setting::get('annual_leave_quota', 12)),
+            'cuti_melahirkan_quota' => max(1, (int) Setting::get('cuti_melahirkan_quota', 90)),
+        ];
+    }
+
+    /**
+     * Reset kuota cuti tahunan sesuai pengaturan saat melewati tanggal ulang tahun bergabung.
      */
     public function syncAnniversaryReset(User $user, ?Carbon $asOf = null): User
     {
@@ -23,6 +35,7 @@ class LeaveQuotaService
             return $user;
         }
 
+        $annualQuota = $this->policy()['annual_leave_quota'];
         $yearsWorked = (int) $joinDate->diffInYears($today);
         $latestAnniversary = $joinDate->copy()->addYearsNoOverflow($yearsWorked);
 
@@ -31,16 +44,16 @@ class LeaveQuotaService
             : null;
 
         if (!$lastReset) {
-            // Jika tepat ulang tahun bergabung hari ini, reset ke 12; jika ulang tahun sudah lewat di siklus berjalan, catat tanggalnya tanpa menimpa saldo berjalan
+            // Jika tepat ulang tahun bergabung hari ini, reset sesuai kebijakan; jika sudah lewat di siklus berjalan, catat tanggalnya tanpa menimpa saldo berjalan
             $payload = ['last_leave_reset_at' => $latestAnniversary->toDateString()];
             if ($latestAnniversary->isSameDay($today)) {
-                $payload['annual_leave_balance'] = 12;
+                $payload['annual_leave_balance'] = $annualQuota;
             }
             $user->update($payload);
             $user->refresh();
         } elseif ($lastReset->lt($latestAnniversary)) {
             $user->update([
-                'annual_leave_balance' => 12,
+                'annual_leave_balance' => $annualQuota,
                 'last_leave_reset_at' => $latestAnniversary->toDateString(),
             ]);
             $user->refresh();

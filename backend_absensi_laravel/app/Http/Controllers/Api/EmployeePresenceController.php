@@ -180,7 +180,9 @@ class EmployeePresenceController extends Controller
      */
     public function today(Request $request): JsonResponse
     {
-        $user = app(LeaveQuotaService::class)->syncAnniversaryReset(
+        $leaveQuotaService = app(LeaveQuotaService::class);
+        $policy = $leaveQuotaService->policy();
+        $user = $leaveQuotaService->syncAnniversaryReset(
             $request->user()->load(['division', 'officeLocation', 'supervisor']),
             Carbon::now('Asia/Jakarta')
         );
@@ -189,9 +191,8 @@ class EmployeePresenceController extends Controller
 
         $serviceMonths = $user->join_date ? (int) Carbon::parse($user->join_date)->diffInMonths($now) : 0;
         $eligibleForLeave = (bool) $user->is_active && $serviceMonths >= 12;
-        $eligibleForCutiBesar = (bool) $user->is_active && $user->join_date && Carbon::parse($user->join_date)->addYearsNoOverflow(5)->lte($now);
         $remainingQuota = $eligibleForLeave ? max(0, (int) ($user->annual_leave_balance ?? 0)) : 0;
-        $totalQuota = $eligibleForLeave ? max(12, $remainingQuota) : 0;
+        $totalQuota = $eligibleForLeave ? max($policy['annual_leave_quota'], $remainingQuota) : 0;
         $usedQuota = $eligibleForLeave ? max(0, $totalQuota - $remainingQuota) : 0;
 
         // Resolusi Shift
@@ -273,7 +274,6 @@ class EmployeePresenceController extends Controller
                     'annual_leave_balance' => (int) ($user->annual_leave_balance ?? 0),
                     'leave_quota' => [
                         'eligible' => $eligibleForLeave,
-                        'eligible_cuti_besar' => $eligibleForCutiBesar,
                         'service_months' => $serviceMonths,
                         'total' => $totalQuota,
                         'used' => $usedQuota,
@@ -319,6 +319,7 @@ class EmployeePresenceController extends Controller
                 'monthly_summary' => $monthlySummary,
                 'recent_activities' => $recentActivities,
                 'recent_leaves' => $recentLeaves,
+                'leave_policy' => $policy,
                 'pending_approvals_count' => $pendingApprovalsCount,
             ],
         ]);
