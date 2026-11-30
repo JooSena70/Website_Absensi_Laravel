@@ -93,13 +93,15 @@ class LeaveRequestController extends Controller
 
         $perPage = (int) $request->input('per_page', 10);
         $paginated = $query->orderByDesc('created_at')->paginate($perPage);
-        $freshCurrentUser = app(LeaveQuotaService::class)->syncAnniversaryReset($currentUser);
+        $leaveQuotaService = app(LeaveQuotaService::class);
+        $freshCurrentUser = $leaveQuotaService->syncAnniversaryReset($currentUser);
 
         return response()->json([
             'status' => 'success',
             'data' => $paginated->items(),
             'summary' => $summary,
             'annual_leave_balance' => (int) ($freshCurrentUser->annual_leave_balance ?? 0),
+            'leave_policy' => $leaveQuotaService->policy(),
             'pagination' => [
                 'current_page' => $paginated->currentPage(),
                 'last_page' => $paginated->lastPage(),
@@ -141,7 +143,7 @@ class LeaveRequestController extends Controller
 
         $rules = [
             'type' => 'required|in:sakit,cuti,dinas',
-            'leave_type_name' => ['nullable', Rule::in(['Cuti Tahunan', 'Cuti Besar', 'Cuti Melahirkan'])],
+            'leave_type_name' => ['nullable', Rule::in(['Cuti Tahunan', 'Cuti Melahirkan'])],
             'start_date' => 'required|date',
             'end_date' => 'required|date|after_or_equal:start_date',
             'reason' => 'required|string',
@@ -191,9 +193,11 @@ class LeaveRequestController extends Controller
             ? ($validated['leave_type_name'] ?? 'Cuti Tahunan')
             : null;
 
-        // Validasi Bisnis Cuti (Tahunan, Cuti Besar, Cuti Melahirkan)
+        // Validasi Bisnis Cuti (Tahunan & Cuti Melahirkan)
         if ($validated['type'] === 'cuti') {
-            $targetUser = app(LeaveQuotaService::class)->syncAnniversaryReset($targetUser);
+            $leaveQuotaService = app(LeaveQuotaService::class);
+            $policy = $leaveQuotaService->policy();
+            $targetUser = $leaveQuotaService->syncAnniversaryReset($targetUser);
             $joinDate = Carbon::parse($targetUser->join_date)->startOfDay();
 
             if ($leaveTypeName === 'Cuti Tahunan') {
@@ -208,31 +212,11 @@ class LeaveRequestController extends Controller
                         'message' => "Sisa kuota cuti tahunan tidak mencukupi (sisa: {$targetUser->annual_leave_balance} hari, diajukan: {$totalDays} hari).",
                     ], 422);
                 }
-            } elseif ($leaveTypeName === 'Cuti Besar') {
-                if ($joinDate->copy()->addYearsNoOverflow(5)->gt($startDate)) {
-                    return response()->json([
-                        'message' => 'Pegawai belum memiliki masa kerja minimal 5 tahun terus-menerus untuk mengajukan cuti besar.',
-                    ], 422);
-                }
-
-                $milestoneYear = intdiv((int) $joinDate->diffInYears($startDate), 5) * 5;
-                $cycleStart = $joinDate->copy()->addYearsNoOverflow($milestoneYear)->toDateString();
-                $usedCutiBesar = (int) LeaveRequest::where('user_id', $targetUser->id)
-                    ->where('type', 'cuti')
-                    ->where('leave_type_name', 'Cuti Besar')
-                    ->where('status', 'disetujui')
-                    ->where('start_date', '>=', $cycleStart)
-                    ->sum('total_days');
-
-                if (($usedCutiBesar + $totalDays) > 60) {
-                    return response()->json([
-                        'message' => "Sisa jatah cuti besar tidak mencukupi (terpakai: {$usedCutiBesar}/60 hari, diajukan: {$totalDays} hari).",
-                    ], 422);
-                }
             } elseif ($leaveTypeName === 'Cuti Melahirkan') {
-                if ($totalDays > 90) {
+                $maxQuota = $policy['cuti_melahirkan_quota'];
+                if ($totalDays > $maxQuota) {
                     return response()->json([
-                        'message' => "Durasi pengajuan cuti melahirkan maksimal 90 hari (diajukan: {$totalDays} hari).",
+                        'message' => "Durasi pengajuan cuti melahirkan maksimal {$maxQuota} hari (diajukan: {$totalDays} hari).",
                     ], 422);
                 }
             }

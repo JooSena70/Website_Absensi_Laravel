@@ -580,60 +580,6 @@ class LeaveRequestTest extends TestCase
         }
     }
 
-    public function test_cuti_besar_requires_5_years_tenure_and_max_60_days_without_deducting_annual_quota(): void
-    {
-        // employeeA baru ~1.8 tahun (< 5 tahun) -> ditolak 422
-        $resTooYoung = $this->actingAs($this->employeeA)
-            ->postJson('/api/leave-requests', [
-                'type' => 'cuti',
-                'leave_type_name' => 'Cuti Besar',
-                'start_date' => '2026-11-10',
-                'end_date' => '2026-11-12',
-                'reason' => 'Cuti besar sebelum 5 tahun',
-            ]);
-        $resTooYoung->assertStatus(422);
-
-        // Ubah masa kerja jadi >= 5 tahun (2020-01-01)
-        $this->employeeA->update(['join_date' => '2020-01-01', 'annual_leave_balance' => 12]);
-
-        // Melebihi 60 hari -> ditolak 422
-        $resOver60 = $this->actingAs($this->employeeA)
-            ->postJson('/api/leave-requests', [
-                'type' => 'cuti',
-                'leave_type_name' => 'Cuti Besar',
-                'start_date' => '2026-11-01',
-                'end_date' => '2027-01-05', // 66 hari
-                'reason' => 'Terlalu lama',
-            ]);
-        $resOver60->assertStatus(422);
-
-        // Pengajuan sah 10 hari (tanpa berkas) -> 201
-        $resValid = $this->actingAs($this->employeeA)
-            ->postJson('/api/leave-requests', [
-                'type' => 'cuti',
-                'leave_type_name' => 'Cuti Besar',
-                'start_date' => '2026-11-01',
-                'end_date' => '2026-11-10',
-                'reason' => 'Istirahat 5 tahunan',
-            ]);
-        $resValid->assertStatus(201)->assertJsonPath('data.leave_type_name', 'Cuti Besar');
-
-        $leaveId = $resValid->json('data.id');
-        $this->actingAs($this->admin)
-            ->patchJson("/api/leave-requests/{$leaveId}/approval", ['status' => 'disetujui'])
-            ->assertStatus(200);
-
-        // Kuota cuti tahunan tidak terpotong & Attendance menyimpan keterangan Cuti Besar
-        $this->assertEquals(12, $this->employeeA->fresh()->annual_leave_balance);
-        $this->assertTrue(
-            Attendance::where('user_id', $this->employeeA->id)
-                ->whereDate('date', '2026-11-01')
-                ->where('status', 'cuti')
-                ->where('leave_type_name', 'Cuti Besar')
-                ->exists()
-        );
-    }
-
     public function test_cuti_melahirkan_requires_doctor_attachment_and_max_90_days_without_deducting_annual_quota(): void
     {
         // Tanpa surat dokter -> wajib 422
@@ -687,5 +633,66 @@ class LeaveRequestTest extends TestCase
                 ->where('leave_type_name', 'Cuti Melahirkan')
                 ->exists()
         );
+    }
+
+    public function test_dynamic_leave_policy_from_settings_is_returned_and_enforced(): void
+    {
+        $this->actingAs($this->admin)->putJson('/api/settings', [
+            'annual_leave_quota' => 14,
+            'cuti_melahirkan_quota' => 100,
+        ])->assertStatus(200);
+
+        // Karyawan dapat membaca kebijakan cuti aktif lewat endpoint pengajuan cuti
+        $this->actingAs($this->employeeA)
+            ->getJson('/api/leave-requests')
+            ->assertStatus(200)
+            ->assertJsonPath('leave_policy.annual_leave_quota', 14)
+            ->assertJsonPath('leave_policy.cuti_melahirkan_quota', 100);
+
+        // Karyawan dapat membaca kebijakan cuti lewat endpoint presence/today
+        $this->actingAs($this->employeeA)
+            ->getJson('/api/presence/today')
+            ->assertStatus(200)
+            ->assertJsonPath('data.leave_policy.annual_leave_quota', 14)
+            ->assertJsonPath('data.leave_policy.cuti_melahirkan_quota', 100);
+
+        // Pengajuan Cuti Besar tidak lagi diterima setelah fitur dihapus
+        $this->actingAs($this->employeeA)
+            ->postJson('/api/leave-requests', [
+                'type' => 'cuti',
+                'leave_type_name' => 'Cuti Besar',
+                'start_date' => '2026-11-01',
+                'end_date' => '2026-11-05',
+                'reason' => 'Sudah dihapus',
+            ])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['leave_type_name']);
+
+        $file = UploadedFile::fake()->create('surat_dokter_baru.pdf', 150, 'application/pdf');
+
+        // Cuti Melahirkan 95 hari diterima karena batas dinaikkan menjadi 100 hari
+        $this->actingAs($this->employeeB)
+            ->postJson('/api/leave-requests', [
+                'type' => 'cuti',
+                'leave_type_name' => 'Cuti Melahirkan',
+                'start_date' => '2026-11-01',
+                'end_date' => '2027-02-03', // 95 hari
+                'reason' => 'Sesuai aturan baru 100 hari',
+                'attachment' => $file,
+            ])
+            ->assertStatus(201);
+
+        // Cuti Melahirkan 105 hari ditolak
+        $this->actingAs($this->employeeB)
+            ->postJson('/api/leave-requests', [
+                'type' => 'cuti',
+                'leave_type_name' => 'Cuti Melahirkan',
+                'start_date' => '2027-03-01',
+                'end_date' => '2027-06-13', // 105 hari
+                'reason' => 'Melebihi 100 hari',
+                'attachment' => $file,
+            ])
+            ->assertStatus(422)
+            ->assertJsonFragment(['message' => 'Durasi pengajuan cuti melahirkan maksimal 100 hari (diajukan: 105 hari).']);
     }
 }

@@ -6,18 +6,23 @@ import settingService from '../../api/settingService';
 export const SettingsPage = () => {
   const { user } = useAuth();
 
-  // State Parameter Presensi
+  // State Parameter Presensi & Cuti
   const [settings, setSettings] = useState({
     checkin_open_before_min: 45,
     login_lockout_min: 5,
     late_tolerance_min: 15,
     checkout_grace_period_min: 120,
+    annual_leave_quota: 12,
+    cuti_melahirkan_quota: 90,
   });
 
   const [loading, setLoading] = useState(true);
   const [savingSettings, setSavingSettings] = useState(false);
   const [settingsSuccess, setSettingsSuccess] = useState(null);
   const [settingsError, setSettingsError] = useState(null);
+  const [savingLeave, setSavingLeave] = useState(false);
+  const [leaveSuccess, setLeaveSuccess] = useState(null);
+  const [leaveError, setLeaveError] = useState(null);
 
   // Modal Ganti Password State
   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
@@ -42,6 +47,8 @@ export const SettingsPage = () => {
             login_lockout_min: res.data.data.login_lockout_min ?? 5,
             late_tolerance_min: res.data.data.late_tolerance_min ?? 15,
             checkout_grace_period_min: res.data.data.checkout_grace_period_min ?? 120,
+            annual_leave_quota: res.data.data.annual_leave_quota ?? 12,
+            cuti_melahirkan_quota: res.data.data.cuti_melahirkan_quota ?? 90,
           });
         }
       } catch (err) {
@@ -54,29 +61,41 @@ export const SettingsPage = () => {
     fetchSettings();
   }, []);
 
-  // Simpan Parameter Aturan Presensi
-  const handleSaveSettings = async (e) => {
-    e.preventDefault();
-    setSavingSettings(true);
-    setSettingsSuccess(null);
-    setSettingsError(null);
-
+  // Helper simpan bagian pengaturan (Aturan Presensi / Aturan Cuti)
+  const submitSettingsKeys = async (keys, setSaving, setSuccess, setError) => {
+    setSaving(true);
+    setSuccess(null);
+    setError(null);
     try {
-      const payload = {
-        checkin_open_before_min: parseInt(settings.checkin_open_before_min, 10),
-        login_lockout_min: parseInt(settings.login_lockout_min, 10),
-        late_tolerance_min: parseInt(settings.late_tolerance_min, 10),
-        checkout_grace_period_min: parseInt(settings.checkout_grace_period_min, 10),
-      };
-
+      const payload = Object.fromEntries(keys.map((k) => [k, parseInt(settings[k], 10)]));
       const res = await settingService.updateSettings(payload);
-      setSettingsSuccess(res.data?.message || 'Pengaturan berhasil disimpan.');
-      setTimeout(() => setSettingsSuccess(null), 4000);
+      setSuccess(res.data?.message || 'Pengaturan berhasil disimpan.');
+      setTimeout(() => setSuccess(null), 4000);
     } catch (err) {
-      setSettingsError(err.response?.data?.message || 'Gagal menyimpan pengaturan.');
+      setError(err.response?.data?.message || 'Gagal menyimpan pengaturan.');
     } finally {
-      setSavingSettings(false);
+      setSaving(false);
     }
+  };
+
+  const handleSaveSettings = (e) => {
+    e.preventDefault();
+    submitSettingsKeys(
+      ['checkin_open_before_min', 'login_lockout_min', 'late_tolerance_min', 'checkout_grace_period_min'],
+      setSavingSettings,
+      setSettingsSuccess,
+      setSettingsError
+    );
+  };
+
+  const handleSaveLeaveSettings = (e) => {
+    e.preventDefault();
+    submitSettingsKeys(
+      ['annual_leave_quota', 'cuti_melahirkan_quota'],
+      setSavingLeave,
+      setLeaveSuccess,
+      setLeaveError
+    );
   };
 
   // Submit Ganti Password
@@ -138,59 +157,61 @@ export const SettingsPage = () => {
         {/* Judul Halaman */}
         <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Pengaturan</h1>
 
-        {/* Layout 2 Kartu Sesuai Mockup Pengaturan.png */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+        {/* Layout Kartu Simetris 2 Kolom */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
           {/* ==================================================== */}
           {/* KARTU 1 (KIRI): Profil Pengguna                      */}
           {/* ==================================================== */}
-          <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-6 sm:p-7 space-y-5">
-            <div>
-              <h2 className="text-xl font-bold text-slate-900 tracking-tight">
-                {user?.name || 'Administrator'}
-              </h2>
-              <p className="text-sm font-medium text-slate-500 font-mono mt-0.5">
-                {user?.employee_id || '-'}
-              </p>
+          <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-6 sm:p-7 h-full flex flex-col justify-between space-y-5">
+            <div className="space-y-5">
+              <div>
+                <h2 className="text-xl font-bold text-slate-900 tracking-tight">
+                  {user?.name || 'Administrator'}
+                </h2>
+                <p className="text-sm font-medium text-slate-500 font-mono mt-0.5">
+                  {user?.employee_id || '-'}
+                </p>
+              </div>
+
+              <div className="space-y-4 pt-1">
+                <div>
+                  <span className="text-xs text-slate-400 font-medium block">Peran</span>
+                  <span className="text-sm font-medium text-slate-800 mt-0.5 block">
+                    {formatRole(user?.role)}
+                  </span>
+                  <div className="border-b border-slate-100 mt-3" />
+                </div>
+
+                <div>
+                  <span className="text-xs text-slate-400 font-medium block">Email</span>
+                  <span className="text-sm font-medium text-slate-800 mt-0.5 block">
+                    {user?.email || '-'}
+                  </span>
+                  <div className="border-b border-slate-100 mt-3" />
+                </div>
+              </div>
             </div>
 
-            <div className="space-y-4 pt-1">
-              <div>
-                <span className="text-xs text-slate-400 font-medium block">Peran</span>
-                <span className="text-sm font-medium text-slate-800 mt-0.5 block">
-                  {formatRole(user?.role)}
-                </span>
-                <div className="border-b border-slate-100 mt-3" />
-              </div>
-
-              <div>
-                <span className="text-xs text-slate-400 font-medium block">Email</span>
-                <span className="text-sm font-medium text-slate-800 mt-0.5 block">
-                  {user?.email || '-'}
-                </span>
-                <div className="border-b border-slate-100 mt-3" />
-              </div>
-
-              <div className="pt-1">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setPasswordError(null);
-                    setPasswordSuccess(null);
-                    setPasswordForm({ current_password: '', password: '', password_confirmation: '' });
-                    setIsPasswordModalOpen(true);
-                  }}
-                  className="text-sm font-semibold text-[#0284c7] hover:text-[#0369a1] transition-colors cursor-pointer"
-                >
-                  Ganti Password
-                </button>
-              </div>
+            <div className="pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setPasswordError(null);
+                  setPasswordSuccess(null);
+                  setPasswordForm({ current_password: '', password: '', password_confirmation: '' });
+                  setIsPasswordModalOpen(true);
+                }}
+                className="text-sm font-semibold text-[#0284c7] hover:text-[#0369a1] transition-colors cursor-pointer"
+              >
+                Ganti Password
+              </button>
             </div>
           </div>
 
           {/* ==================================================== */}
           {/* KARTU 2 (KANAN): Aturan Presensi                     */}
           {/* ==================================================== */}
-          <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-6 sm:p-7 space-y-5">
+          <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-6 sm:p-7 h-full space-y-5">
             <h2 className="text-lg font-bold text-slate-900 tracking-tight">Aturan Presensi</h2>
 
             {/* Notifikasi Berhasil / Gagal */}
@@ -295,6 +316,66 @@ export const SettingsPage = () => {
                   className="px-6 py-2.5 bg-[#0284c7] hover:bg-[#0369a1] text-white font-semibold text-xs rounded-lg shadow-xs transition-colors cursor-pointer disabled:opacity-50"
                 >
                   {savingSettings ? 'Menyimpan...' : 'Simpan'}
+                </button>
+              </div>
+            </form>
+          </div>
+
+          {/* ==================================================== */}
+          {/* KARTU 3 (BARIS 2 KIRI - VERTIKAL): Aturan Cuti       */}
+          {/* ==================================================== */}
+          <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-6 sm:p-7 space-y-5">
+            <h2 className="text-lg font-bold text-slate-900 tracking-tight">Aturan Cuti</h2>
+
+            {leaveSuccess && (
+              <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-800 font-medium">
+                {leaveSuccess}
+              </div>
+            )}
+            {leaveError && (
+              <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-800 font-medium">
+                {leaveError}
+              </div>
+            )}
+
+            <form onSubmit={handleSaveLeaveSettings} className="space-y-4">
+              <div>
+                <label className="text-xs text-slate-700 font-medium mb-1.5 block">
+                  Jatah cuti tahunan per tahun (hari)
+                </label>
+                <input
+                  type="number"
+                  min="1"
+                  max="365"
+                  required
+                  value={settings.annual_leave_quota}
+                  onChange={(e) => setSettings({ ...settings, annual_leave_quota: e.target.value })}
+                  className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-xs text-slate-800 focus:ring-2 focus:ring-sky-500 focus:outline-none transition-all bg-white"
+                />
+              </div>
+
+              <div>
+                <label className="text-xs text-slate-700 font-medium mb-1.5 block">
+                  Jatah cuti melahirkan (hari)
+                </label>
+                <input
+                  type="number"
+                  min="1"
+                  max="365"
+                  required
+                  value={settings.cuti_melahirkan_quota}
+                  onChange={(e) => setSettings({ ...settings, cuti_melahirkan_quota: e.target.value })}
+                  className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-xs text-slate-800 focus:ring-2 focus:ring-sky-500 focus:outline-none transition-all bg-white"
+                />
+              </div>
+
+              <div className="pt-2">
+                <button
+                  type="submit"
+                  disabled={savingLeave || loading}
+                  className="px-6 py-2.5 bg-[#0284c7] hover:bg-[#0369a1] text-white font-semibold text-xs rounded-lg shadow-xs transition-colors cursor-pointer disabled:opacity-50"
+                >
+                  {savingLeave ? 'Menyimpan...' : 'Simpan'}
                 </button>
               </div>
             </form>

@@ -186,7 +186,7 @@ class UserController extends Controller
                 'office_location_id' => $validated['office_location_id'] ?? null,
                 'supervisor_id' => $validated['supervisor_id'] ?? null,
                 'join_date' => $joinDate->toDateString(),
-                'annual_leave_balance' => 12,
+                'annual_leave_balance' => app(LeaveQuotaService::class)->policy()['annual_leave_quota'],
                 'must_change_password' => true,
                 'is_active' => true,
             ]);
@@ -253,27 +253,26 @@ class UserController extends Controller
             'subordinates:id,name,employee_id,role',
         ]);
 
-        $user = app(LeaveQuotaService::class)->syncAnniversaryReset($user);
+        $leaveQuotaService = app(LeaveQuotaService::class);
+        $policy = $leaveQuotaService->policy();
+        $user = $leaveQuotaService->syncAnniversaryReset($user);
 
-        // Perhitungan Masa Kerja & Hak Cuti (Tahunan >= 12 bln, Cuti Besar >= 5 thn)
+        // Perhitungan Masa Kerja & Hak Cuti (Tahunan >= 12 bln)
         $serviceMonths = 0;
         $eligibleForLeave = false;
-        $eligibleCutiBesar = false;
         if ($user->join_date) {
             $joinCarbon = Carbon::parse($user->join_date);
             $serviceMonths = (int) $joinCarbon->diffInMonths(now());
             $eligibleForLeave = (bool) $user->is_active && $serviceMonths >= 12;
-            $eligibleCutiBesar = (bool) $user->is_active && $joinCarbon->copy()->addYearsNoOverflow(5)->lte(now());
         }
 
         // Hitung kuota tahunan tersisa & terpakai untuk siklus berjalan
-        $remainingDays = $eligibleForLeave ? max(0, (int) ($user->annual_leave_balance ?? 12)) : 0;
-        $totalBalance = $eligibleForLeave ? max(12, $remainingDays) : 0;
+        $remainingDays = $eligibleForLeave ? max(0, (int) ($user->annual_leave_balance ?? $policy['annual_leave_quota'])) : 0;
+        $totalBalance = $eligibleForLeave ? max($policy['annual_leave_quota'], $remainingDays) : 0;
         $usedLeaveDays = $eligibleForLeave ? max(0, $totalBalance - $remainingDays) : 0;
 
         $leaveEntitlement = [
             'eligible' => $eligibleForLeave,
-            'eligible_cuti_besar' => $eligibleCutiBesar,
             'service_months' => $serviceMonths,
             'total_balance' => $totalBalance,
             'used_days' => $usedLeaveDays,
@@ -724,7 +723,7 @@ class UserController extends Controller
                     'office_location_id' => $location?->id,
                     'supervisor_id' => $supervisorId,
                     'join_date' => $joinDate->toDateString(),
-                    'annual_leave_balance' => 12,
+                    'annual_leave_balance' => app(LeaveQuotaService::class)->policy()['annual_leave_quota'],
                     'must_change_password' => true,
                     'is_active' => true,
                 ]);

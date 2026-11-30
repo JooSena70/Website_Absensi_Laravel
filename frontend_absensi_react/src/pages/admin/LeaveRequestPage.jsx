@@ -19,6 +19,7 @@ export const LeaveRequestPage = () => {
     pagination,
     divisions,
     employees,
+    leavePolicy,
     loading,
     error,
     setError,
@@ -672,9 +673,8 @@ export const LeaveRequestPage = () => {
                       }}
                       className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20"
                     >
-                      <option value="Cuti Tahunan">Cuti Tahunan (Jatah 12 hari/thn, min. kerja 12 bulan)</option>
-                      <option value="Cuti Besar">Cuti Besar (Jatah 60 hari, min. kerja 5 tahun)</option>
-                      <option value="Cuti Melahirkan">Cuti Melahirkan (Jatah 90 hari, wajib surat dokter)</option>
+                      <option value="Cuti Tahunan">Cuti Tahunan (Jatah {leavePolicy?.annual_leave_quota ?? 12} hari per tahun)</option>
+                      <option value="Cuti Melahirkan">Cuti Melahirkan (Jatah {leavePolicy?.cuti_melahirkan_quota ?? 90} hari)</option>
                     </select>
                   </div>
                 )}
