@@ -43,7 +43,7 @@ class AbsenceSyncService
         $windowStart = $today->copy()->subDays(30);
 
         $users = User::where('is_active', true)
-            ->whereIn('role', ['karyawan', 'atasan'])
+            ->whereIn('role', ['super_admin', 'admin', 'atasan', 'karyawan'])
             ->get(['id', 'division_id', 'join_date', 'created_at']);
 
         if ($users->isEmpty()) {

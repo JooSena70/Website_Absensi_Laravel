@@ -229,7 +229,7 @@ export const AppLayout = ({ children, title = 'Beranda' }) => {
 
           {/* Right Action: Tombol Presensi & User Profile */}
           <div className="flex items-center gap-3">
-            {['atasan', 'karyawan'].includes(user?.role) && (
+            {['super_admin', 'admin', 'atasan', 'karyawan'].includes(user?.role) && (
               <>
                 {/* Shortcut Tombol Presensi Saya */}
                 <Link

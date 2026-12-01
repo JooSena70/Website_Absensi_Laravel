@@ -17,7 +17,7 @@ class ResetAnniversaryLeaveCommand extends Command
         $resetCount = 0;
 
         User::where('is_active', true)
-            ->whereIn('role', ['karyawan', 'atasan'])
+            ->whereIn('role', ['super_admin', 'admin', 'atasan', 'karyawan'])
             ->whereNotNull('join_date')
             ->cursor()
             ->each(function (User $user) use ($leaveQuotaService, &$resetCount) {

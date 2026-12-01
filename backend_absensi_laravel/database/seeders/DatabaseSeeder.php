@@ -75,45 +75,46 @@ class DatabaseSeeder extends Seeder
             'is_active' => true,
         ]);
 
-        // 4. Akun Default (Super Admin, Admin, Atasan, Karyawan)
-        $mmyy = now('Asia/Jakarta')->format('my');
+        // 4. Akun Default (Super Admin, Admin, Atasan, Karyawan) memakai format NIK 9 digit (Kode Divisi + MMYY + Urut)
+        $now = now('Asia/Jakarta');
+        $mmyy = $now->format('my');
 
         $superAdmin = User::create([
-            'employee_id' => "SA{$mmyy}001",
+            'employee_id' => "01{$mmyy}001",
             'name' => 'Super Administrator',
             'email' => 'superadmin@absensi.local',
             'phone' => '081200000001',
             'password' => Hash::make(env('INITIAL_SUPER_ADMIN_PASSWORD', 'SuperAdmin123!')),
             'role' => 'super_admin',
             'employment_status' => 'tetap',
-            'division_id' => null,
-            'office_location_id' => null,
+            'division_id' => $divisiTU->id,
+            'office_location_id' => $office->id,
             'supervisor_id' => null,
-            'join_date' => now('Asia/Jakarta')->toDateString(),
+            'join_date' => $now->toDateString(),
             'annual_leave_balance' => 12,
             'must_change_password' => false,
             'is_active' => true,
         ]);
 
         $admin = User::create([
-            'employee_id' => "AD{$mmyy}001",
+            'employee_id' => "01{$mmyy}002",
             'name' => 'Administrator Kepegawaian',
             'email' => 'admin@absensi.local',
             'phone' => '081200000002',
             'password' => Hash::make(env('INITIAL_ADMIN_PASSWORD', 'AdminPass123!')),
             'role' => 'admin',
             'employment_status' => 'tetap',
-            'division_id' => null,
-            'office_location_id' => null,
+            'division_id' => $divisiTU->id,
+            'office_location_id' => $office->id,
             'supervisor_id' => null,
-            'join_date' => now('Asia/Jakarta')->toDateString(),
+            'join_date' => $now->toDateString(),
             'annual_leave_balance' => 12,
-            'must_change_password' => true,
+            'must_change_password' => false,
             'is_active' => true,
         ]);
 
         $atasan = User::create([
-            'employee_id' => '010126003',
+            'employee_id' => "01{$mmyy}003",
             'name' => 'Kepala Tata Usaha',
             'email' => 'atasan@absensi.local',
             'phone' => '081200000003',
@@ -133,7 +134,7 @@ class DatabaseSeeder extends Seeder
         $divisiTU->update(['leader_id' => $atasan->id]);
 
         User::create([
-            'employee_id' => '010126004',
+            'employee_id' => "01{$mmyy}004",
             'name' => 'Budi Pratama',
             'email' => 'karyawan@absensi.local',
             'phone' => '081200000004',

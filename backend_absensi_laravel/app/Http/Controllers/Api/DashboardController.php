@@ -69,9 +69,9 @@ class DashboardController extends Controller
             $divisionId = (int) $request->division_id;
         }
 
-        // Kueri dasar pegawai aktif dalam lingkup (kecualikan super_admin & admin)
+        // Kueri dasar seluruh akun aktif dalam lingkup
         $usersQuery = User::where('is_active', true)
-            ->whereIn('role', ['karyawan', 'atasan']);
+            ->whereIn('role', ['super_admin', 'admin', 'atasan', 'karyawan']);
         if ($divisionId) {
             $usersQuery->where('division_id', $divisionId);
         }

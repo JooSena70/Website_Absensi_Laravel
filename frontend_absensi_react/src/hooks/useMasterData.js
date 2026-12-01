@@ -100,6 +100,7 @@ export const useMasterData = (activeTab = 'divisions') => {
     } else if (activeTab === 'dashboardUsers') {
       fetchDashboardUsers();
       fetchDivisions();
+      fetchLocations();
     }
   }, [activeTab, fetchDivisions, fetchLocations, fetchShifts, fetchHolidays, fetchDashboardUsers, fetchLeaders]);
 

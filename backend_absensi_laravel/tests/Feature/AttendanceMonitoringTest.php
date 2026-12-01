@@ -661,6 +661,10 @@ class AttendanceMonitoringTest extends TestCase
     {
         Carbon::setTestNow(Carbon::parse('2026-11-30 09:00:00', 'Asia/Jakarta'));
         try {
+            $createdAtTarget = Carbon::parse('2026-11-30 09:00:00', 'Asia/Jakarta');
+            User::whereIn('id', [$this->admin->id, $this->superAdmin->id])->update([
+                'created_at' => $createdAtTarget,
+            ]);
             $absentUser = User::create([
                 'employee_id' => '011126090',
                 'name' => 'Pegawai Tidak Absen',
@@ -697,13 +701,15 @@ class AttendanceMonitoringTest extends TestCase
             // Command console tetap berjalan bersih tanpa model Schedule lama
             $this->artisan('attendance:mark-absent')->assertExitCode(0);
 
-            // Aktif tercatat alpha, nonaktif TIDAK tercatat
-            $this->assertTrue(
-                Attendance::where('user_id', $absentUser->id)
-                    ->whereDate('date', '2026-11-30')
-                    ->where('status', 'alpha')
-                    ->exists()
-            );
+            // Aktif (termasuk Admin & Super Admin) tercatat alpha, nonaktif TIDAK tercatat
+            foreach ([$absentUser, $this->admin, $this->superAdmin] as $expectedAlphaUser) {
+                $this->assertTrue(
+                    Attendance::where('user_id', $expectedAlphaUser->id)
+                        ->whereDate('date', '2026-11-30')
+                        ->where('status', 'alpha')
+                        ->exists()
+                );
+            }
             $this->assertFalse(
                 Attendance::where('user_id', $inactiveUser->id)
                     ->whereDate('date', '2026-11-30')
