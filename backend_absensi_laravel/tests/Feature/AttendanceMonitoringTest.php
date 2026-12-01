@@ -656,4 +656,82 @@ class AttendanceMonitoringTest extends TestCase
         $resSup->assertStatus(200)
             ->assertJsonMissing(['user_id' => $this->employeeB->id]);
     }
+
+    public function test_auto_alpha_marks_absent_employees_after_shift_ends_and_syncs_across_views(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-11-30 09:00:00', 'Asia/Jakarta'));
+        try {
+            $absentUser = User::create([
+                'employee_id' => '011126090',
+                'name' => 'Pegawai Tidak Absen',
+                'email' => 'absent@gmail.com',
+                'password' => Hash::make('password123'),
+                'role' => 'karyawan',
+                'division_id' => $this->divisionA->id,
+                'office_location_id' => $this->locationPusat->id,
+                'join_date' => '2026-11-01',
+                'is_active' => true,
+            ]);
+
+            $inactiveUser = User::create([
+                'employee_id' => '011126091',
+                'name' => 'Pegawai Nonaktif',
+                'email' => 'nonaktif@gmail.com',
+                'password' => Hash::make('password123'),
+                'role' => 'karyawan',
+                'division_id' => $this->divisionA->id,
+                'office_location_id' => $this->locationPusat->id,
+                'join_date' => '2026-11-01',
+                'is_active' => false,
+            ]);
+
+            // Sebelum 17:00 belum tercatat alpha
+            $this->actingAs($this->admin)
+                ->getJson('/api/attendances?date=2026-11-30')
+                ->assertStatus(200)
+                ->assertJsonPath('summary.alpha', 0);
+
+            // Setelah jam kerja selesai (17:05 > 17:00)
+            Carbon::setTestNow(Carbon::parse('2026-11-30 17:05:00', 'Asia/Jakarta'));
+
+            // Command console tetap berjalan bersih tanpa model Schedule lama
+            $this->artisan('attendance:mark-absent')->assertExitCode(0);
+
+            // Aktif tercatat alpha, nonaktif TIDAK tercatat
+            $this->assertTrue(
+                Attendance::where('user_id', $absentUser->id)
+                    ->whereDate('date', '2026-11-30')
+                    ->where('status', 'alpha')
+                    ->exists()
+            );
+            $this->assertFalse(
+                Attendance::where('user_id', $inactiveUser->id)
+                    ->whereDate('date', '2026-11-30')
+                    ->exists()
+            );
+
+            // Sinkron di halaman karyawan & monitoring/dashboard admin
+            $this->actingAs($absentUser)
+                ->getJson('/api/presence/today')
+                ->assertStatus(200)
+                ->assertJsonPath('data.attendance.status', 'alpha');
+
+            $this->actingAs($this->admin)
+                ->getJson('/api/attendances?date=2026-11-30&status=alpha')
+                ->assertStatus(200)
+                ->assertJsonFragment(['user_id' => $absentUser->id]);
+
+            $expectedAlphaCount = Attendance::whereDate('date', '2026-11-30')
+                ->where('status', 'alpha')
+                ->count();
+            $this->assertGreaterThanOrEqual(1, $expectedAlphaCount);
+
+            $this->actingAs($this->admin)
+                ->getJson('/api/dashboard/summary?date=2026-11-30')
+                ->assertStatus(200)
+                ->assertJsonPath('data.kpi.alpha', $expectedAlphaCount);
+        } finally {
+            Carbon::setTestNow();
+        }
+    }
 }

@@ -9,6 +9,7 @@ use App\Models\OfficeLocation;
 use App\Models\Setting;
 use App\Models\Shift;
 use App\Models\User;
+use App\Services\AbsenceSyncService;
 use App\Services\LeaveQuotaService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
@@ -36,6 +37,23 @@ class EmployeePresenceController extends Controller
         }
 
         return Shift::where('is_active', true)->first();
+    }
+
+    private function resolveCheckInStatus(?Shift $shift, Carbon $now, string $todayDate): array
+    {
+        if (!$shift) {
+            return ['hadir', 0];
+        }
+
+        $shiftStart = Carbon::parse($todayDate . ' ' . $shift->start_time, 'Asia/Jakarta');
+        $lateTolerance = max(0, (int) Setting::get('late_tolerance_min', $shift->late_tolerance_min ?? 15));
+        $cutoff = $shiftStart->copy()->addMinutes($lateTolerance);
+
+        if ($now->gt($cutoff)) {
+            return ['telat', (int) max(0, $shiftStart->diffInMinutes($now))];
+        }
+
+        return ['hadir', 0];
     }
 
     /**
@@ -180,13 +198,15 @@ class EmployeePresenceController extends Controller
      */
     public function today(Request $request): JsonResponse
     {
+        $now = Carbon::now('Asia/Jakarta');
+        app(AbsenceSyncService::class)->syncIfDue($now);
+
         $leaveQuotaService = app(LeaveQuotaService::class);
         $policy = $leaveQuotaService->policy();
         $user = $leaveQuotaService->syncAnniversaryReset(
             $request->user()->load(['division', 'officeLocation', 'supervisor']),
-            Carbon::now('Asia/Jakarta')
+            $now
         );
-        $now = Carbon::now('Asia/Jakarta');
         $todayDate = $now->toDateString();
 
         $serviceMonths = $user->join_date ? (int) Carbon::parse($user->join_date)->diffInMonths($now) : 0;
@@ -308,7 +328,7 @@ class EmployeePresenceController extends Controller
                     'name' => $shift->name,
                     'start_time' => $shift->start_time,
                     'end_time' => $shift->end_time,
-                    'late_tolerance_min' => $shift->late_tolerance_min,
+                    'late_tolerance_min' => max(0, (int) Setting::get('late_tolerance_min', $shift->late_tolerance_min ?? 15)),
                 ] : null,
                 'attendance' => $attendance,
                 'presence_windows' => $presenceWindows,
@@ -382,18 +402,7 @@ class EmployeePresenceController extends Controller
             ], 422);
         }
 
-        $status = 'hadir';
-        $lateMinutes = 0;
-        if ($shift) {
-            $shiftStart = Carbon::parse($todayDate . ' ' . $shift->start_time, 'Asia/Jakarta');
-            $lateTolerance = $shift->late_tolerance_min ?? 15;
-            $cutoff = $shiftStart->copy()->addMinutes($lateTolerance);
-
-            if ($now->gt($cutoff)) {
-                $status = 'telat';
-                $lateMinutes = (int) $now->diffInMinutes($shiftStart);
-            }
-        }
+        [$status, $lateMinutes] = $this->resolveCheckInStatus($shift, $now, $todayDate);
 
         // Simpan File Swafoto
         $photoPath = $request->file('photo')->store('attendance-photos/' . $now->format('Y/m'), 'public');
@@ -545,20 +554,25 @@ class EmployeePresenceController extends Controller
                 ], 422);
             }
 
+            [$manualStatus, $manualLateMinutes] = $this->resolveCheckInStatus($shift, $now, $todayDate);
+
             if (!$attendance) {
                 $attendance = Attendance::create([
                     'user_id' => $user->id,
                     'date' => $todayDate,
                     'shift_id' => $shift?->id,
-                    'status' => 'hadir',
+                    'status' => $manualStatus,
                     'checked_in_at' => $now,
-                    'late_minutes' => 0,
+                    'late_minutes' => $manualLateMinutes,
                     'checkout_status' => 'belum',
                     'is_manual' => true,
                     'manual_reason' => $fullReason,
                 ]);
             } else {
                 $attendance->update([
+                    'status' => $manualStatus,
+                    'late_minutes' => $manualLateMinutes,
+                    'checkout_status' => $attendance->checkout_status === '-' ? 'belum' : $attendance->checkout_status,
                     'is_manual' => true,
                     'manual_reason' => $fullReason,
                     'checked_in_at' => $now,
@@ -595,6 +609,7 @@ class EmployeePresenceController extends Controller
     {
         $user = $request->user()->load(['division', 'officeLocation']);
         $now = Carbon::now('Asia/Jakarta');
+        app(AbsenceSyncService::class)->syncIfDue($now);
         $month = (int) $request->query('month', $now->month);
         $year = (int) $request->query('year', $now->year);
 

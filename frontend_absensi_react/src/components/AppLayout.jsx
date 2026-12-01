@@ -64,7 +64,7 @@ export const AppLayout = ({ children, title = 'Beranda' }) => {
       group: 'Pengumuman',
       items: [
         {
-          name: 'Pengumuman',
+          name: 'Informasi',
           path: '/admin/pengumuman',
           icon: (
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -75,7 +75,7 @@ export const AppLayout = ({ children, title = 'Beranda' }) => {
           ),
         },
         {
-          name: 'Peringkat Disiplin',
+          name: 'Peringkat Kehadiran',
           path: '/admin/disiplin-bulanan',
           icon: (
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -149,23 +149,22 @@ export const AppLayout = ({ children, title = 'Beranda' }) => {
         />
       )}
 
-      {/* Sidebar - FIXED & Non-shrinkable (Sesuai Halaman_Beranda.png) */}
+      {/* Sidebar - Dark Navy Rail (tanpa mengubah logika navigasi) */}
       <aside
-        className={`fixed md:static inset-y-0 left-0 z-50 w-56 sm:w-60 flex-shrink-0 h-screen bg-white border-r border-slate-200/90 flex flex-col justify-between transition-transform duration-200 ease-in-out md:translate-x-0 ${
+        className={`fixed md:static inset-y-0 left-0 z-50 w-60 flex-shrink-0 h-screen bg-[#0f172a] text-slate-300 border-r border-slate-800 flex flex-col justify-between transition-transform duration-200 ease-in-out md:translate-x-0 ${
           mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
-        {/* Brand / Logo Top (Lingkaran abu-abu + Logo) */}
-        <div className="h-14 px-5 border-b border-slate-100 flex items-center gap-3 flex-shrink-0">
-          <div className="w-8 h-8 rounded-full bg-slate-300 flex items-center justify-center text-slate-500 font-bold text-xs shrink-0 shadow-inner" />
-          <span className="font-semibold text-slate-900 text-lg tracking-tight">Logo</span>
+        {/* Brand / Logo Top */}
+        <div className="h-14 px-5 border-b border-slate-800/80 flex items-center flex-shrink-0">
+          <span className="font-bold text-white text-base tracking-wide">Logo</span>
         </div>
 
         {/* Sidebar Nav Links */}
-        <div className="flex-1 overflow-y-auto px-3 py-3.5 space-y-3.5">
+        <div className="flex-1 overflow-y-auto px-3.5 py-4 space-y-5">
           {navItems.map((group) => (
-            <div key={group.group} className="space-y-0.5">
-              <div className="px-3 text-[10.5px] font-medium text-slate-400 mb-1">
+            <div key={group.group} className="space-y-1">
+              <div className="px-3 text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
                 {group.group}
               </div>
               {group.items.map((item) => {
@@ -177,16 +176,19 @@ export const AppLayout = ({ children, title = 'Beranda' }) => {
                     key={item.name}
                     to={item.path}
                     onClick={() => setMobileMenuOpen(false)}
-                    className={`flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs sm:text-[13px] transition-all ${
+                    className={`group flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl text-xs sm:text-[13px] transition-all ${
                       isActive
-                        ? 'bg-blue-100/70 text-blue-700 font-semibold shadow-2xs'
-                        : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50 font-medium'
+                        ? 'bg-[#0284c7] text-white font-semibold shadow-sm shadow-sky-950/50'
+                        : 'text-slate-300 hover:text-white hover:bg-slate-800/75 font-medium'
                     }`}
                   >
-                    <span className={isActive ? 'text-blue-700' : 'text-slate-400'}>
-                      {item.icon}
+                    <span className="flex items-center gap-2.5 min-w-0">
+                      <span className={isActive ? 'text-white' : 'text-slate-400 group-hover:text-slate-200 transition-colors'}>
+                        {item.icon}
+                      </span>
+                      <span className="truncate">{item.name}</span>
                     </span>
-                    <span className="truncate">{item.name}</span>
+                    {isActive && <span className="w-1.5 h-1.5 rounded-full bg-sky-200 shrink-0" />}
                   </Link>
                 );
               })}
@@ -195,12 +197,12 @@ export const AppLayout = ({ children, title = 'Beranda' }) => {
         </div>
 
         {/* Sidebar Bottom / Logout */}
-        <div className="p-3 border-t border-slate-100">
+        <div className="p-3.5 border-t border-slate-800/80">
           <button
             onClick={logout}
-            className="w-full flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold text-rose-600 hover:bg-rose-50 transition-colors"
+            className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 transition-colors cursor-pointer"
           >
-            <svg className="w-4 h-4 text-rose-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg className="w-4 h-4 text-rose-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
             </svg>
             <span>Keluar Akun</span>

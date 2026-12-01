@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Attendance;
 use App\Models\Division;
 use App\Models\OfficeLocation;
+use App\Models\Setting;
 use App\Models\Shift;
 use App\Models\User;
 use Carbon\Carbon;
@@ -597,5 +598,62 @@ class EmployeePresenceTest extends TestCase
                 'reason' => 'Kendala Jaringan',
             ])
             ->assertStatus(422);
+    }
+
+    public function test_presence_rules_follow_dynamic_settings_values(): void
+    {
+        Storage::fake('local');
+        Setting::set('checkin_open_before_min', 60);
+        Setting::set('late_tolerance_min', 5);
+        Setting::set('checkout_grace_period_min', 30);
+
+        $photo = UploadedFile::fake()->image('selfie.jpg', 300, 300);
+
+        try {
+            // 07:05 harusnya sudah buka karena checkin_open_before_min = 60 (buka 07:00)
+            Carbon::setTestNow(Carbon::parse('2026-11-30 07:05:00', 'Asia/Jakarta'));
+            $this->actingAs($this->karyawan)
+                ->getJson('/api/presence/today')
+                ->assertStatus(200)
+                ->assertJsonPath('data.presence_windows.checkin.open', true)
+                ->assertJsonPath('data.shift.late_tolerance_min', 5);
+
+            // 08:10 terlambat karena toleransi diubah menjadi 5 menit (cutoff 08:05) -> telat 10 menit (positif)
+            Carbon::setTestNow(Carbon::parse('2026-11-30 08:10:00', 'Asia/Jakarta'));
+            $this->actingAs($this->karyawan)
+                ->postJson('/api/presence/check-in', [
+                    'latitude' => -6.1754,
+                    'longitude' => 106.8271,
+                    'accuracy' => 10,
+                    'photo' => $photo,
+                ])
+                ->assertStatus(200)
+                ->assertJsonPath('data.status', 'telat')
+                ->assertJsonPath('data.late_minutes', 10);
+
+            // 17:35 absen pulang ditolak karena checkout_grace_period_min = 30 (tutup 17:30)
+            Carbon::setTestNow(Carbon::parse('2026-11-30 17:35:00', 'Asia/Jakarta'));
+            $this->actingAs($this->karyawan)
+                ->postJson('/api/presence/check-out', [
+                    'latitude' => -6.1754,
+                    'longitude' => 106.8271,
+                    'accuracy' => 10,
+                    'photo' => $photo,
+                ])
+                ->assertStatus(422);
+
+            // 17:25 di dalam batas 30 menit -> diterima 200
+            Carbon::setTestNow(Carbon::parse('2026-11-30 17:25:00', 'Asia/Jakarta'));
+            $this->actingAs($this->karyawan)
+                ->postJson('/api/presence/check-out', [
+                    'latitude' => -6.1754,
+                    'longitude' => 106.8271,
+                    'accuracy' => 10,
+                    'photo' => $photo,
+                ])
+                ->assertStatus(200);
+        } finally {
+            Carbon::setTestNow();
+        }
     }
 }

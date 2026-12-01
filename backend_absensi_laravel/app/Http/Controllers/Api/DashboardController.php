@@ -8,6 +8,7 @@ use App\Models\AttendanceCorrection;
 use App\Models\Division;
 use App\Models\LeaveRequest;
 use App\Models\User;
+use App\Services\AbsenceSyncService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -53,6 +54,8 @@ class DashboardController extends Controller
     )]
     public function summary(Request $request): JsonResponse
     {
+        app(AbsenceSyncService::class)->syncIfDue();
+
         $currentUser = $request->user();
         $dateStr = $request->filled('date') ? $request->date : Carbon::now('Asia/Jakarta')->toDateString();
         $carbonDate = Carbon::parse($dateStr, 'Asia/Jakarta');

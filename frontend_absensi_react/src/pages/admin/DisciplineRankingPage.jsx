@@ -74,7 +74,14 @@ export default function DisciplineRankingPage() {
         (b.telat ?? 0) - (a.telat ?? 0)
     )[0] || null;
 
-    return { topDisciplined, topLate };
+    const withAlpha = rows.filter((r) => (r.alpa || 0) > 0);
+    const topAlpha = [...withAlpha].sort(
+      (a, b) =>
+        (b.alpa ?? 0) - (a.alpa ?? 0) ||
+        (b.total_late_minutes ?? 0) - (a.total_late_minutes ?? 0)
+    )[0] || null;
+
+    return { topDisciplined, topLate, topAlpha };
   }, [rows]);
 
   const totalPages = Math.max(1, Math.ceil(rows.length / PER_PAGE));
@@ -105,16 +112,16 @@ export default function DisciplineRankingPage() {
   };
 
   return (
-    <AppLayout title="Peringkat Disiplin">
+    <AppLayout title="Peringkat Kehadiran">
       <div className="space-y-5">
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
-              Peringkat Disiplin &amp; Keterlambatan
+              Peringkat Kehadiran
             </h1>
             <p className="text-xs text-slate-500 mt-1">
-              Evaluasi ketepatan waktu dan akumulasi menit keterlambatan pegawai per bulan.
+              Evaluasi ketepatan waktu, akumulasi menit keterlambatan, dan catatan alpha pegawai per bulan.
             </p>
           </div>
           <button
@@ -141,7 +148,7 @@ export default function DisciplineRankingPage() {
 
         {/* Highlight Ringkas Bulan Terpilih */}
         {!loading && rows.length > 0 && (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
             <div className="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-2xs flex items-center justify-between gap-4">
               <div className="min-w-0">
                 <span className="text-xs font-medium text-emerald-700">Disiplin Tertinggi</span>
@@ -190,6 +197,32 @@ export default function DisciplineRankingPage() {
                     {highlights.topLate.total_late_minutes} <span className="text-xs font-semibold">mnt</span>
                   </div>
                   <div className="text-[11px] text-slate-400">Total telat</div>
+                </div>
+              )}
+            </div>
+
+            <div className="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-2xs flex items-center justify-between gap-4">
+              <div className="min-w-0">
+                <span className="text-xs font-medium text-rose-700">Alpha Tertinggi</span>
+                {highlights.topAlpha ? (
+                  <>
+                    <div className="text-base font-bold text-slate-900 truncate mt-0.5">
+                      {highlights.topAlpha.name}
+                    </div>
+                    <div className="text-xs text-slate-500 mt-0.5">
+                      {highlights.topAlpha.division_name} · {highlights.topAlpha.alpa} hari alpha
+                    </div>
+                  </>
+                ) : (
+                  <div className="text-xs text-slate-500 mt-1">Tidak ada alpha tercatat di bulan ini.</div>
+                )}
+              </div>
+              {highlights.topAlpha && (
+                <div className="shrink-0 text-right tabular-nums">
+                  <div className="text-2xl font-bold text-rose-600">
+                    {highlights.topAlpha.alpa} <span className="text-xs font-semibold">hari</span>
+                  </div>
+                  <div className="text-[11px] text-slate-400">Total alpha</div>
                 </div>
               )}
             </div>

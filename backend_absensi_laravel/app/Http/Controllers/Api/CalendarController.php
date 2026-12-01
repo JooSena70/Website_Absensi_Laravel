@@ -7,6 +7,7 @@ use App\Models\Attendance;
 use App\Models\Holiday;
 use App\Models\Schedule;
 use App\Models\User;
+use App\Services\AbsenceSyncService;
 use Carbon\Carbon;
 use Carbon\CarbonPeriod;
 use Illuminate\Http\JsonResponse;
@@ -20,6 +21,7 @@ class CalendarController extends Controller
      */
     public function me(Request $request): JsonResponse
     {
+        app(AbsenceSyncService::class)->syncIfDue();
         $user = $request->user();
         $monthStr = $request->filled('month') ? $request->month : Carbon::now('Asia/Jakarta')->format('Y-m');
 
@@ -42,6 +44,7 @@ class CalendarController extends Controller
             abort(403, 'Akses ditolak. Anda hanya dapat melihat kalender bawahan langsung.');
         }
 
+        app(AbsenceSyncService::class)->syncIfDue();
         $monthStr = $request->filled('month') ? $request->month : Carbon::now('Asia/Jakarta')->format('Y-m');
 
         return response()->json($this->getUserCalendarData($user, $monthStr));

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Attendance;
 use App\Models\User;
+use App\Services\AbsenceSyncService;
 use App\Services\ActivityLogger;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
@@ -119,6 +120,8 @@ class ReportController extends Controller
      */
     private function buildMonthlyReportData(Request $request, string $monthStr): array
     {
+        app(AbsenceSyncService::class)->syncIfDue();
+
         $auth = $request->user();
         $carbonMonth = Carbon::parse($monthStr, 'Asia/Jakarta');
 

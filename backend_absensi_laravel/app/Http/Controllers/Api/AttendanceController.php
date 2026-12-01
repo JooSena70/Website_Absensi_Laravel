@@ -7,6 +7,7 @@ use App\Http\Requests\Attendance\CheckInRequest;
 use App\Models\Attendance;
 use App\Models\Holiday;
 use App\Models\User;
+use App\Services\AbsenceSyncService;
 use App\Services\AttendanceService;
 use App\Services\ActivityLogger;
 use App\Services\ScheduleWindowService;
@@ -34,6 +35,8 @@ class AttendanceController extends Controller
         if (!in_array($user->role, ['super_admin', 'admin', 'atasan'])) {
             abort(403, 'Akses ditolak. Hanya Admin dan Atasan yang dapat melihat daftar absensi tim.');
         }
+
+        app(AbsenceSyncService::class)->syncIfDue();
 
         $baseQuery = Attendance::query();
 
@@ -213,6 +216,8 @@ class AttendanceController extends Controller
         if (!in_array($user->role, ['super_admin', 'admin', 'atasan'])) {
             abort(403, 'Akses ditolak.');
         }
+
+        app(AbsenceSyncService::class)->syncIfDue();
 
         $query = Attendance::with(['user.division', 'user.officeLocation', 'shift']);
 
