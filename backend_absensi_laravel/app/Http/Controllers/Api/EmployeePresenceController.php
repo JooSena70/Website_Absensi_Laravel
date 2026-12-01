@@ -217,6 +217,7 @@ class EmployeePresenceController extends Controller
 
         // Resolusi Shift
         $shift = $this->resolveUserShift($user);
+        $resolvedOffice = $user->officeLocation ?? OfficeLocation::where('is_active', true)->first();
 
         // Status Kehadiran Hari Ini
         $attendance = Attendance::where('user_id', $user->id)
@@ -304,12 +305,12 @@ class EmployeePresenceController extends Controller
                         'name' => $user->division->name,
                         'code' => $user->division->code,
                     ] : null,
-                    'office_location' => $user->officeLocation ? [
-                        'id' => $user->officeLocation->id,
-                        'name' => $user->officeLocation->name,
-                        'latitude' => $user->officeLocation->latitude,
-                        'longitude' => $user->officeLocation->longitude,
-                        'radius_m' => $user->officeLocation->radius_m,
+                    'office_location' => $resolvedOffice ? [
+                        'id' => $resolvedOffice->id,
+                        'name' => $resolvedOffice->name,
+                        'latitude' => $resolvedOffice->latitude,
+                        'longitude' => $resolvedOffice->longitude,
+                        'radius_m' => $resolvedOffice->radius_m,
                     ] : null,
                     'supervisor' => $user->supervisor ? [
                         'id' => $user->supervisor->id,

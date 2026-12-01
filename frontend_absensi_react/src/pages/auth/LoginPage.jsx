@@ -160,7 +160,7 @@ export const LoginPage = () => {
                   type="text"
                   value={employeeId}
                   onChange={(e) => setEmployeeId(e.target.value)}
-                  placeholder="Contoh: SA1126001"
+                  placeholder="Contoh: 011226001"
                   required
                   maxLength={16}
                   disabled={loading}
@@ -241,9 +241,9 @@ export const LoginPage = () => {
           <div className="mt-8 pt-6 border-t border-slate-200 text-xs text-slate-500">
             <p className="font-semibold text-slate-700 mb-1.5">Kredensial Default Awal (Testing):</p>
             <div className="grid grid-cols-2 gap-2 text-[11px] text-slate-600 bg-slate-100/70 p-2.5 rounded-lg border border-slate-200">
-              <div><span className="font-semibold">Super Admin:</span> SA1126001</div>
+              <div><span className="font-semibold">Super Admin:</span> 011226001</div>
               <div><span className="font-semibold">Pass:</span> SuperAdmin123!</div>
-              <div><span className="font-semibold">Admin:</span> AD1126001</div>
+              <div><span className="font-semibold">Admin:</span> 011226002</div>
               <div><span className="font-semibold">Pass:</span> AdminPass123!</div>
             </div>
           </div>

@@ -412,46 +412,83 @@ class EmployeePresenceTest extends TestCase
             ->assertJsonPath('data.user.leave_quota.remaining', 0);
     }
 
-    public function test_super_admin_and_admin_are_blocked_from_presence_endpoints(): void
+    public function test_super_admin_and_admin_can_access_presence_and_check_in_out(): void
     {
-        $superAdmin = User::create([
-            'employee_id' => 'SA1126001',
-            'name' => 'Super Administrator',
-            'email' => 'sa@absensi.local',
-            'password' => Hash::make('Secret123!'),
-            'role' => 'super_admin',
-            'employment_status' => 'tetap',
-            'division_id' => null,
-            'join_date' => '2026-11-01',
-            'must_change_password' => false,
-            'is_active' => true,
-        ]);
+        Storage::fake('local');
+        Carbon::setTestNow(Carbon::parse('2026-11-30 08:05:00', 'Asia/Jakarta'));
 
-        $admin = User::create([
-            'employee_id' => 'AD1126001',
-            'name' => 'Admin HRD',
-            'email' => 'ad@absensi.local',
-            'password' => Hash::make('Secret123!'),
-            'role' => 'admin',
-            'employment_status' => 'tetap',
-            'division_id' => null,
-            'join_date' => '2026-11-01',
-            'must_change_password' => false,
-            'is_active' => true,
-        ]);
+        try {
+            $superAdmin = User::create([
+                'employee_id' => '011126080',
+                'name' => 'Super Administrator',
+                'email' => 'sa@absensi.local',
+                'password' => Hash::make('Secret123!'),
+                'role' => 'super_admin',
+                'employment_status' => 'tetap',
+                'division_id' => $this->division->id,
+                'office_location_id' => $this->office->id,
+                'join_date' => '2025-11-30',
+                'annual_leave_balance' => 3,
+                'must_change_password' => false,
+                'is_active' => true,
+            ]);
 
-        foreach ([$superAdmin, $admin] as $account) {
-            $this->actingAs($account)->getJson('/api/presence/today')->assertStatus(403);
-            $this->actingAs($account)->getJson('/api/presence/history')->assertStatus(403);
-            $this->actingAs($account)->postJson('/api/presence/check-in', [])->assertStatus(403);
-            $this->actingAs($account)->postJson('/api/presence/check-out', [])->assertStatus(403);
-            $this->actingAs($account)->postJson('/api/presence/manual', [])->assertStatus(403);
+            $admin = User::create([
+                'employee_id' => '011126081',
+                'name' => 'Admin HRD',
+                'email' => 'ad@absensi.local',
+                'password' => Hash::make('Secret123!'),
+                'role' => 'admin',
+                'employment_status' => 'tetap',
+                'division_id' => $this->division->id,
+                'office_location_id' => $this->office->id,
+                'join_date' => '2025-11-30',
+                'annual_leave_balance' => 3,
+                'must_change_password' => false,
+                'is_active' => true,
+            ]);
+
+            // Reset cuti tahunan saat ulang tahun bergabung juga berlaku untuk Super Admin & Admin
+            $this->artisan('leave:reset-anniversary')->assertExitCode(0);
+            $this->assertEquals(12, $superAdmin->fresh()->annual_leave_balance);
+            $this->assertEquals(12, $admin->fresh()->annual_leave_balance);
+
+            foreach ([$superAdmin, $admin] as $account) {
+                $this->actingAs($account)->getJson('/api/presence/today')->assertStatus(200);
+                $this->actingAs($account)->getJson('/api/presence/history')->assertStatus(200);
+
+                $this->actingAs($account)->postJson('/api/presence/check-in', [
+                    'latitude' => -6.1753924,
+                    'longitude' => 106.8271528,
+                    'accuracy' => 10,
+                    'photo' => UploadedFile::fake()->image('checkin.jpg', 300, 300),
+                ])->assertStatus(200);
+            }
+
+            Carbon::setTestNow(Carbon::parse('2026-11-30 17:15:00', 'Asia/Jakarta'));
+            foreach ([$superAdmin, $admin] as $account) {
+                $this->actingAs($account)->postJson('/api/presence/check-out', [
+                    'latitude' => -6.1753924,
+                    'longitude' => 106.8271528,
+                    'accuracy' => 10,
+                    'photo' => UploadedFile::fake()->image('checkout.jpg', 300, 300),
+                ])->assertStatus(200);
+            }
+
+            // Data presensi Super Admin & Admin masuk Dashboard KPI, Monitoring, dan Peringkat Kehadiran
+            $this->actingAs($admin)
+                ->getJson('/api/dashboard/summary?date=2026-11-30')
+                ->assertStatus(200)
+                ->assertJsonPath('data.kpi.hadir', 2);
+
+            $this->actingAs($admin)
+                ->getJson('/api/reports/monthly?month=2026-11&sort=discipline')
+                ->assertStatus(200)
+                ->assertJsonFragment(['user_id' => $superAdmin->id])
+                ->assertJsonFragment(['user_id' => $admin->id]);
+        } finally {
+            Carbon::setTestNow();
         }
-
-        // Atasan masih tetap boleh mengakses portal presensi
-        $this->actingAs($this->supervisor)
-            ->getJson('/api/presence/today')
-            ->assertStatus(200);
     }
 
     public function test_inactive_employee_cannot_record_presence_or_manual_attendance(): void

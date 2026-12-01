@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\ActivityLogController;
+use App\Http\Controllers\Api\AnnouncementController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\DivisionController;
 use App\Http\Controllers\Api\HolidayController;
@@ -33,8 +34,8 @@ Route::middleware(['auth:sanctum', 'ensure.password.changed'])->group(function (
     Route::get('/auth/me', [AuthController::class, 'me']);
     Route::post('/auth/change-password', [AuthController::class, 'changePassword']);
     
-    // Absensi Inti (Khusus Karyawan & Atasan; Super Admin & Admin hanya mengelola dashboard)
-    Route::middleware('role:atasan,karyawan')->group(function () {
+    // Absensi Inti (Semua Role: Super Admin, Admin, Atasan, Karyawan)
+    Route::middleware('role:super_admin,admin,atasan,karyawan')->group(function () {
         Route::get('/presence/today', [EmployeePresenceController::class, 'today']);
         Route::get('/presence/history', [EmployeePresenceController::class, 'history']);
         Route::post('/presence/check-in', [EmployeePresenceController::class, 'checkIn']);
@@ -74,8 +75,13 @@ Route::middleware(['auth:sanctum', 'ensure.password.changed'])->group(function (
     Route::get('/reports/monthly', [ReportController::class, 'monthly']);
     Route::get('/reports/monthly/export', [ReportController::class, 'export']);
 
+    // Pengumuman / Informasi Kedinasan (Semua role membaca; hanya Admin & Super Admin mengelola)
+    Route::get('/announcements', [AnnouncementController::class, 'index']);
+
 // Master Data (Khusus Admin & Super Admin)
 Route::middleware('role:admin,super_admin')->group(function () {
+    Route::post('/announcements', [AnnouncementController::class, 'store']);
+    Route::delete('/announcements/{announcement}', [AnnouncementController::class, 'destroy']);
     Route::apiResource('divisions', DivisionController::class);
     Route::apiResource('locations', LocationController::class);
     Route::apiResource('shifts', ShiftController::class);

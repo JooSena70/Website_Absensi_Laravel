@@ -208,6 +208,7 @@ class MasterDataTest extends TestCase
                 'email' => 'elisabet@example.com',
                 'role' => 'admin',
                 'division_id' => $this->division->id,
+                'office_location_id' => $this->location->id,
                 'is_active' => true,
             ]);
 
@@ -224,6 +225,7 @@ class MasterDataTest extends TestCase
                 'email' => 'illicit@example.com',
                 'role' => 'super_admin',
                 'division_id' => $this->division->id,
+                'office_location_id' => $this->location->id,
             ]);
 
         $forbiddenResponse->assertStatus(403);
@@ -234,6 +236,8 @@ class MasterDataTest extends TestCase
                 'name' => 'Hacked Name',
                 'email' => 'hacked@example.com',
                 'role' => 'super_admin',
+                'division_id' => $this->division->id,
+                'office_location_id' => $this->location->id,
             ]);
 
         $editSuperAdminForbidden->assertStatus(403);
@@ -251,56 +255,69 @@ class MasterDataTest extends TestCase
         $deleteResponse->assertStatus(200);
     }
 
-    public function test_super_admin_and_admin_get_sa_ad_id_format_without_division(): void
+    public function test_dashboard_users_require_division_and_location_with_9_digit_nik_and_leave_balance(): void
     {
+        \App\Models\Setting::set('annual_leave_quota', 15);
         $mmyy = now('Asia/Jakarta')->format('my');
 
-        // 1. Super Admin baru -> format SA + MMYY + 001, tanpa divisi
+        // 1. Tanpa division_id & office_location_id -> ditolak 422 untuk super_admin & admin
+        $this->actingAs($this->superAdmin)
+            ->postJson('/api/dashboard-users', [
+                'name' => 'Super Admin Tanpa Divisi',
+                'email' => 'sa.fail@example.com',
+                'role' => 'super_admin',
+            ])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['division_id', 'office_location_id']);
+
+        $this->actingAs($this->superAdmin)
+            ->postJson('/api/dashboard-users', [
+                'name' => 'Admin Tanpa Lokasi',
+                'email' => 'ad.fail@example.com',
+                'role' => 'admin',
+                'division_id' => $this->division->id,
+            ])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['office_location_id']);
+
+        // 2. Super Admin baru -> NIK 9 digit kode divisi (01 + MMYY + 001), divisi, lokasi & kuota cuti sesuai pengaturan
         $resSa = $this->actingAs($this->superAdmin)
             ->postJson('/api/dashboard-users', [
                 'name' => 'Super Admin Dua',
                 'email' => 'sa2@example.com',
                 'role' => 'super_admin',
-                'division_id' => $this->division->id, // meskipun dikirim, harus diabaikan/null
+                'division_id' => $this->division->id,
+                'office_location_id' => $this->location->id,
                 'is_active' => true,
             ]);
 
         $resSa->assertStatus(201)
-            ->assertJsonPath('data.employee_id', "SA{$mmyy}001")
-            ->assertJsonPath('data.division_id', null);
+            ->assertJsonPath('data.employee_id', "01{$mmyy}001")
+            ->assertJsonPath('data.division_id', $this->division->id)
+            ->assertJsonPath('data.office_location_id', $this->location->id)
+            ->assertJsonPath('data.division.name', $this->division->name)
+            ->assertJsonPath('data.office_location.name', $this->location->name)
+            ->assertJsonPath('data.annual_leave_balance', 15);
 
-        // 2. Admin baru -> format AD + MMYY + 001, tanpa divisi
+        // 3. Admin baru -> NIK 9 digit berikutnya (01 + MMYY + 002) & tampil di daftar dashboard users
         $resAd = $this->actingAs($this->superAdmin)
             ->postJson('/api/dashboard-users', [
                 'name' => 'Admin Baru',
                 'email' => 'ad1@example.com',
                 'role' => 'admin',
+                'division_id' => $this->division->id,
+                'office_location_id' => $this->location->id,
                 'is_active' => true,
             ]);
 
         $resAd->assertStatus(201)
-            ->assertJsonPath('data.employee_id', "AD{$mmyy}001")
-            ->assertJsonPath('data.division_id', null);
+            ->assertJsonPath('data.employee_id', "01{$mmyy}002")
+            ->assertJsonPath('data.division_id', $this->division->id)
+            ->assertJsonPath('data.office_location_id', $this->location->id);
 
-        // 3. Atasan tetap wajib memiliki divisi & memakai kode divisi (01 + MMYY + 001)
         $this->actingAs($this->superAdmin)
-            ->postJson('/api/dashboard-users', [
-                'name' => 'Atasan Tanpa Divisi',
-                'email' => 'atasan.fail@example.com',
-                'role' => 'atasan',
-            ])
-            ->assertStatus(422);
-
-        $resAtasan = $this->actingAs($this->superAdmin)
-            ->postJson('/api/dashboard-users', [
-                'name' => 'Atasan Divisi',
-                'email' => 'atasan.ok@example.com',
-                'role' => 'atasan',
-                'division_id' => $this->division->id,
-            ]);
-
-        $resAtasan->assertStatus(201)
-            ->assertJsonPath('data.employee_id', "01{$mmyy}001")
-            ->assertJsonPath('data.division_id', $this->division->id);
+            ->getJson('/api/dashboard-users')
+            ->assertStatus(200)
+            ->assertJsonFragment(['name' => $this->location->name]);
     }
 }

@@ -6,7 +6,6 @@ export default function PresenceHomeTab({
   todayData,
   onNavigateTab,
   onOpenManualModal,
-  onOpenActionModal,
 }) {
   const navigate = useNavigate();
 
@@ -313,11 +312,11 @@ export default function PresenceHomeTab({
             </span>
           </button>
 
-          {/* Tile 3: Maklumat */}
+          {/* Tile 3: Pengumuman */}
           <button
             type="button"
-            onClick={() => onOpenActionModal('announcement')}
-            className="bg-white rounded-2xl p-3 border border-slate-100 shadow-2xs flex flex-col items-center justify-center hover:bg-slate-50 transition-colors text-center group"
+            onClick={() => onNavigateTab('announcements')}
+            className="bg-white rounded-2xl p-3 border border-slate-100 shadow-2xs flex flex-col items-center justify-center hover:bg-slate-50 transition-colors text-center group cursor-pointer"
           >
             <div className="w-11 h-11 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center mb-1.5 group-hover:scale-105 transition-transform">
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -325,7 +324,7 @@ export default function PresenceHomeTab({
               </svg>
             </div>
             <span className="text-[11px] font-semibold text-slate-700 leading-tight">
-              Maklumat
+              Pengumuman
             </span>
           </button>
 

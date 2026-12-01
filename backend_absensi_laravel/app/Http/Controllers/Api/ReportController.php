@@ -137,9 +137,9 @@ class ReportController extends Controller
             $curr->addDay();
         }
 
-        // Query user yang menjadi target laporan
+        // Query seluruh akun aktif yang menjadi target laporan
         $usersQuery = User::with(['division:id,code,name', 'officeLocation:id,name'])
-            ->whereIn('role', ['karyawan', 'atasan'])
+            ->whereIn('role', ['super_admin', 'admin', 'atasan', 'karyawan'])
             ->where('is_active', true);
 
         // Atasan hanya melihat bawahan langsung atau divisi sendiri

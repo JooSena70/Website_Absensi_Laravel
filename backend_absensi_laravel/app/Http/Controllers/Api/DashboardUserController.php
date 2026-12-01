@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Mail\NewUserWelcomeMail;
 use App\Services\ActivityLogger;
 use App\Services\EmployeeNumberService;
+use App\Services\LeaveQuotaService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -44,7 +45,7 @@ class DashboardUserController extends Controller
     public function index(Request $request): JsonResponse
     {
         $query = User::query()
-            ->with('division:id,name,code')
+            ->with(['division:id,name,code', 'officeLocation:id,name'])
             ->whereIn('role', ['super_admin', 'admin', 'atasan']);
 
         if ($request->filled('role')) {
@@ -138,29 +139,18 @@ class DashboardUserController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
             'role' => ['required', Rule::in(['super_admin', 'admin', 'atasan'])],
-            'division_id' => [Rule::requiredIf(fn () => $request->input('role') === 'atasan'), 'nullable', 'exists:divisions,id'],
+            'division_id' => ['required', 'exists:divisions,id'],
+            'office_location_id' => ['required', 'exists:office_locations,id'],
             'is_active' => ['boolean'],
         ]);
 
-        $role = $validated['role'];
-        // Super Admin & Admin tidak terikat divisi dan memakai awalan SA/AD
-        $divisionId = $role === 'atasan' ? ($validated['division_id'] ?? null) : null;
-        $idPrefix = match ($role) {
-            'super_admin' => 'SA',
-            'admin' => 'AD',
-            default => '01',
-        };
-        if ($role === 'atasan' && !empty($divisionId)) {
-            $division = Division::find($divisionId);
-            if ($division) {
-                $idPrefix = $division->code;
-            }
-        }
+        $division = Division::findOrFail($validated['division_id']);
+        $annualQuota = app(LeaveQuotaService::class)->policy()['annual_leave_quota'];
 
-        $result = DB::transaction(function () use ($validated, $idPrefix, $divisionId) {
+        $result = DB::transaction(function () use ($validated, $division, $annualQuota) {
             $now = now('Asia/Jakarta');
             $joinYear = $now->year;
-            $employeeId = $this->employeeNumberService->generate($idPrefix, $joinYear, $now->month);
+            $employeeId = $this->employeeNumberService->generate($division->code, $joinYear, $now->month);
             $initialPassword = $this->employeeNumberService->generateInitialPassword();
 
             $user = User::create([
@@ -169,16 +159,18 @@ class DashboardUserController extends Controller
                 'email' => $validated['email'],
                 'password' => Hash::make($initialPassword),
                 'role' => $validated['role'],
-                'division_id' => $divisionId,
+                'division_id' => $division->id,
+                'office_location_id' => $validated['office_location_id'],
                 'join_year' => $joinYear,
                 'join_date' => $now->toDateString(),
+                'annual_leave_balance' => $annualQuota,
                 'employment_status' => 'tetap',
                 'must_change_password' => true,
                 'is_active' => $validated['is_active'] ?? true,
             ]);
 
             return [
-                'user' => $user->load('division:id,name,code'),
+                'user' => $user->load(['division:id,name,code', 'officeLocation:id,name']),
                 'initial_password' => $initialPassword,
             ];
         });
@@ -217,7 +209,7 @@ class DashboardUserController extends Controller
      */
     public function show(User $user): JsonResponse
     {
-        return response()->json(['data' => $user->load('division:id,name,code')]);
+        return response()->json(['data' => $user->load(['division:id,name,code', 'officeLocation:id,name'])]);
     }
 
     /**
@@ -258,13 +250,10 @@ class DashboardUserController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
             'role' => ['required', Rule::in(['super_admin', 'admin', 'atasan'])],
-            'division_id' => [Rule::requiredIf(fn () => $request->input('role') === 'atasan'), 'nullable', 'exists:divisions,id'],
+            'division_id' => ['required', 'exists:divisions,id'],
+            'office_location_id' => ['required', 'exists:office_locations,id'],
             'is_active' => ['boolean'],
         ]);
-
-        if (in_array($validated['role'], ['super_admin', 'admin'])) {
-            $validated['division_id'] = null;
-        }
 
         $user->update($validated);
         ActivityLogger::log($currentUser, 'Mengubah', 'Dashboard User', "{$user->name} ({$user->role})");
@@ -276,7 +265,7 @@ class DashboardUserController extends Controller
 
         return response()->json([
             'message' => 'Data pengguna dashboard berhasil diperbarui.',
-            'data' => $user->fresh()->load('division:id,name,code'),
+            'data' => $user->fresh()->load(['division:id,name,code', 'officeLocation:id,name']),
         ]);
     }
 

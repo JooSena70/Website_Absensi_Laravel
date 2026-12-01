@@ -7,20 +7,20 @@ import PresenceCameraTab from './components/PresenceCameraTab';
 import PresenceHistoryTab from './components/PresenceHistoryTab';
 import PresenceLeaveTab from './components/PresenceLeaveTab';
 import PresenceProfileTab from './components/PresenceProfileTab';
+import PresenceAnnouncementTab from './components/PresenceAnnouncementTab';
 
 export default function EmployeePresencePage() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
 
-  // 5 Tab: 'home', 'history', 'camera', 'leave', 'profile'
+  // Tab: 'home', 'history', 'camera', 'leave', 'profile', 'announcements'
   const [activeTab, setActiveTab] = useState('home');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [todayData, setTodayData] = useState(null);
 
-  // Modal Presensi Manual (Opsi A) & Maklumat
+  // Modal Presensi Manual (Opsi A)
   const [showManualModal, setShowManualModal] = useState(false);
-  const [activeModal, setActiveModal] = useState(null); // 'announcement'
   const [manualType, setManualType] = useState('masuk');
   const [manualReason, setManualReason] = useState('Kamera Bermasalah');
   const [manualNote, setManualNote] = useState('');
@@ -110,7 +110,6 @@ export default function EmployeePresencePage() {
                   setManualType('masuk');
                   setShowManualModal(true);
                 }}
-                onOpenActionModal={(type) => setActiveModal(type)}
               />
             )}
 
@@ -148,6 +147,11 @@ export default function EmployeePresencePage() {
                 onChangePassword={() => navigate('/change-password')}
                 onLogout={logout}
               />
+            )}
+
+            {/* 5. HALAMAN PENGUMUMAN */}
+            {activeTab === 'announcements' && (
+              <PresenceAnnouncementTab onBack={() => setActiveTab('home')} />
             )}
           </>
         )}
@@ -338,39 +342,6 @@ export default function EmployeePresencePage() {
                   </div>
                 </form>
               )}
-            </div>
-          </div>
-        )}
-
-        {/* MODAL MAKLUMAT */}
-        {activeModal === 'announcement' && (
-          <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-            <div className="w-full max-w-md bg-white rounded-t-3xl sm:rounded-2xl p-5 shadow-2xl space-y-4 animate-in fade-in slide-in-from-bottom duration-200">
-              <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-                <h3 className="text-sm font-bold text-slate-800">Papan Maklumat Resmi</h3>
-                <button
-                  type="button"
-                  onClick={() => setActiveModal(null)}
-                  className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100"
-                >
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
-                  </svg>
-                </button>
-              </div>
-              <div className="p-3 bg-amber-50 rounded-xl border border-amber-200 text-xs text-amber-900 space-y-1">
-                <span className="font-bold block">📢 Maklumat Kedinasan Terkini</span>
-                <p className="text-amber-800">
-                  Seluruh pegawai diharapkan memastikan GPS perangkat aktif dan berada di radius kantor saat melakukan presensi swafoto.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setActiveModal(null)}
-                className="w-full py-2.5 bg-[#2563eb] text-white font-semibold rounded-xl text-center text-xs"
-              >
-                Tutup Maklumat
-              </button>
             </div>
           </div>
         )}

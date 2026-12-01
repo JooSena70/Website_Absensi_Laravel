@@ -138,6 +138,7 @@ export const MasterDataPage = () => {
         email: '',
         role: currentUser?.role === 'super_admin' ? 'admin' : 'atasan',
         division_id: '',
+        office_location_id: '',
         is_active: true,
       });
       setModalType('dashboardUser');
@@ -187,6 +188,7 @@ export const MasterDataPage = () => {
         email: item.email || '',
         role: item.role || 'admin',
         division_id: item.division_id || '',
+        office_location_id: item.office_location_id || '',
         is_active: Boolean(item.is_active),
       });
       setModalType('dashboardUser');
@@ -250,7 +252,8 @@ export const MasterDataPage = () => {
       } else if (modalType === 'dashboardUser') {
         const payload = {
           ...formData,
-          division_id: formData.role === 'atasan' ? formData.division_id || null : null,
+          division_id: formData.division_id || null,
+          office_location_id: formData.office_location_id || null,
         };
         if (modalMode === 'create') {
           const res = await masterDataService.createDashboardUser(payload);
@@ -696,11 +699,13 @@ export const MasterDataPage = () => {
                   <>
                     <thead className="bg-slate-50/70 border-b border-slate-200/80 text-slate-700 font-semibold uppercase tracking-wider text-[11px]">
                       <tr>
-                        <th className="py-3 px-4 w-[32%]">Nama</th>
-                        <th className="py-3 px-4 w-[20%]">NIK</th>
-                        <th className="py-3 px-4 w-[20%]">Peran</th>
-                        <th className="py-3 px-4 w-[16%]">Status</th>
-                        <th className="py-3 px-4 w-[12%] text-center">Aksi</th>
+                        <th className="py-3 px-4 w-[24%]">Nama</th>
+                        <th className="py-3 px-4 w-[14%]">NIK</th>
+                        <th className="py-3 px-4 w-[12%]">Peran</th>
+                        <th className="py-3 px-4 w-[18%]">Divisi</th>
+                        <th className="py-3 px-4 w-[16%]">Lokasi Kantor</th>
+                        <th className="py-3 px-4 w-[8%]">Status</th>
+                        <th className="py-3 px-4 w-[8%] text-center">Aksi</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
@@ -715,6 +720,12 @@ export const MasterDataPage = () => {
                           <td className="py-3 px-4 font-mono text-slate-700">{u.employee_id}</td>
                           <td className="py-3 px-4 text-slate-800 capitalize">
                             {u.role === 'super_admin' ? 'Super Admin' : u.role === 'admin' ? 'Admin' : 'Atasan'}
+                          </td>
+                          <td className="py-3 px-4 text-slate-700">
+                            {u.division?.name || '-'}
+                          </td>
+                          <td className="py-3 px-4 text-slate-700">
+                            {u.office_location?.name || '-'}
                           </td>
                           <td className="py-3 px-4">
                             {u.is_active ? (
@@ -1279,47 +1290,60 @@ export const MasterDataPage = () => {
                 </div>
               </div>
 
-              <div className={formData.role === 'atasan' ? 'grid grid-cols-2 gap-3' : ''}>
+              <div>
+                <label className="block font-medium text-slate-700 mb-1">Peran</label>
+                <select
+                  value={formData.role || 'admin'}
+                  onChange={(e) => {
+                    setFormData({
+                      ...formData,
+                      role: e.target.value,
+                    });
+                  }}
+                  className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none bg-white"
+                >
+                  {/* Super Admin can assign Super Admin, Admin, Atasan. Admin can only assign Admin & Atasan */}
+                  {currentUser?.role === 'super_admin' && (
+                    <option value="super_admin">Super Admin</option>
+                  )}
+                  <option value="admin">Admin</option>
+                  <option value="atasan">Atasan</option>
+                </select>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-medium text-slate-700 mb-1">Peran</label>
+                  <label className="block font-medium text-slate-700 mb-1">Divisi *</label>
                   <select
-                    value={formData.role || 'admin'}
-                    onChange={(e) => {
-                      const nextRole = e.target.value;
-                      setFormData({
-                        ...formData,
-                        role: nextRole,
-                        division_id: nextRole === 'atasan' ? formData.division_id : '',
-                      });
-                    }}
+                    required
+                    value={formData.division_id || ''}
+                    onChange={(e) => setFormData({ ...formData, division_id: e.target.value })}
                     className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none bg-white"
                   >
-                    {/* Super Admin can assign Super Admin, Admin, Atasan. Admin can only assign Admin & Atasan */}
-                    {currentUser?.role === 'super_admin' && (
-                      <option value="super_admin">Super Admin</option>
-                    )}
-                    <option value="admin">Admin</option>
-                    <option value="atasan">Atasan</option>
+                    <option value="">-- Pilih Divisi --</option>
+                    {divisions.map((d) => (
+                      <option key={d.id} value={d.id}>
+                        {d.name} ({d.code})
+                      </option>
+                    ))}
                   </select>
                 </div>
-                {formData.role === 'atasan' && (
-                  <div>
-                    <label className="block font-medium text-slate-700 mb-1">Divisi *</label>
-                    <select
-                      required
-                      value={formData.division_id || ''}
-                      onChange={(e) => setFormData({ ...formData, division_id: e.target.value })}
-                      className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none bg-white"
-                    >
-                      <option value="">-- Pilih Divisi --</option>
-                      {divisions.map((d) => (
-                        <option key={d.id} value={d.id}>
-                          {d.name} ({d.code})
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                )}
+                <div>
+                  <label className="block font-medium text-slate-700 mb-1">Lokasi Kantor *</label>
+                  <select
+                    required
+                    value={formData.office_location_id || ''}
+                    onChange={(e) => setFormData({ ...formData, office_location_id: e.target.value })}
+                    className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none bg-white"
+                  >
+                    <option value="">-- Pilih Lokasi --</option>
+                    {locations.map((loc) => (
+                      <option key={loc.id} value={loc.id}>
+                        {loc.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
 
               <div className="flex items-center gap-2 pt-1">
