@@ -10,8 +10,13 @@ import PresenceProfileTab from './components/PresenceProfileTab';
 import PresenceAnnouncementTab from './components/PresenceAnnouncementTab';
 
 export default function EmployeePresencePage() {
-  const { user, logout } = useAuth();
+  const { user, logoutPresensi, getPortalSwitchTarget } = useAuth('presence');
   const navigate = useNavigate();
+
+  const handleLogout = async () => {
+    await logoutPresensi();
+    navigate('/login', { replace: true });
+  };
 
   // Tab: 'home', 'history', 'camera', 'leave', 'profile', 'announcements'
   const [activeTab, setActiveTab] = useState('home');
@@ -144,8 +149,9 @@ export default function EmployeePresencePage() {
               <PresenceProfileTab
                 userData={todayData?.user || user}
                 shiftData={todayData?.shift}
-                onChangePassword={() => navigate('/change-password')}
-                onLogout={logout}
+                onChangePassword={() => navigate('/change-password?portal=presence')}
+                onOpenDashboard={() => navigate(getPortalSwitchTarget('admin', 'presence'))}
+                onLogout={handleLogout}
               />
             )}
 

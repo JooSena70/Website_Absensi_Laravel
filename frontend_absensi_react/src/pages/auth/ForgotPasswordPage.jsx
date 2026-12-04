@@ -1,8 +1,10 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import authService from '../../api/authService';
 
 export const ForgotPasswordPage = () => {
+  const [searchParams] = useSearchParams();
+  const backLoginPath = searchParams.get('portal') === 'admin' ? '/admin/login' : '/login';
   const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -93,7 +95,7 @@ export const ForgotPasswordPage = () => {
 
         <div className="mt-8 pt-6 border-t border-slate-200 text-center">
           <Link
-            to="/login"
+            to={backLoginPath}
             className="text-sm font-semibold text-teal-700 hover:text-teal-800 transition-colors inline-flex items-center gap-1.5"
           >
             <span>&larr;</span> Kembali ke Halaman Login

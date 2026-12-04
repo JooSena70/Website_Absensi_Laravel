@@ -15,6 +15,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'role' => \App\Http\Middleware\RoleMiddleware::class,
             'ensure.password.changed' => \App\Http\Middleware\EnsurePasswordChanged::class,
+            'portal' => \App\Http\Middleware\PortalAbilityMiddleware::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

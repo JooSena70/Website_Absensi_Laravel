@@ -7,6 +7,7 @@ use App\Models\Division;
 use App\Models\OfficeLocation;
 use App\Models\Setting;
 use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
@@ -234,5 +235,123 @@ class AuthTest extends TestCase
             ]);
 
         $this->assertCount(0, $this->user->fresh()->tokens);
+    }
+
+    public function test_presence_login_issues_portal_presence_token(): void
+    {
+        $response = $this->postJson('/api/auth/login', [
+            'employee_id' => '010126001',
+            'password' => 'Secret123!',
+        ]);
+
+        $response->assertStatus(200)
+            ->assertJsonPath('data.portal', 'presence');
+
+        $token = $this->user->tokens()->latest('id')->first();
+        $this->assertNotNull($token);
+        $this->assertSame('presensi_session', $token->name);
+        $this->assertSame(['portal:presence'], $token->abilities);
+    }
+
+    public function test_admin_login_rejects_karyawan_with_403(): void
+    {
+        $response = $this->postJson('/api/auth/admin/login', [
+            'employee_id' => '010126001',
+            'password' => 'Secret123!',
+        ]);
+
+        $response->assertStatus(403)
+            ->assertJson(['success' => false]);
+        $this->assertCount(0, $this->user->fresh()->tokens);
+    }
+
+    public function test_admin_login_succeeds_for_admin_and_atasan_with_portal_admin_token(): void
+    {
+        $atasan = User::create([
+            'employee_id' => '010126002',
+            'name' => 'Kepala Bagian',
+            'email' => 'kabag@absensi.local',
+            'password' => Hash::make('Secret123!'),
+            'role' => 'atasan',
+            'employment_status' => 'tetap',
+            'division_id' => $this->division->id,
+            'office_location_id' => $this->office->id,
+            'join_date' => '2026-01-01',
+            'annual_leave_balance' => 12,
+            'must_change_password' => false,
+            'is_active' => true,
+        ]);
+
+        $response = $this->postJson('/api/auth/admin/login', [
+            'employee_id' => '010126002',
+            'password' => 'Secret123!',
+        ]);
+
+        $response->assertStatus(200)
+            ->assertJsonPath('data.portal', 'admin')
+            ->assertJsonPath('data.user.role', 'atasan');
+
+        $token = $atasan->tokens()->latest('id')->first();
+        $this->assertNotNull($token);
+        $this->assertSame('admin_session', $token->name);
+        $this->assertSame(['portal:admin'], $token->abilities);
+    }
+
+    public function test_logout_only_revokes_current_portal_token(): void
+    {
+        $adminUser = User::create([
+            'employee_id' => '010126003',
+            'name' => 'Admin Portal',
+            'email' => 'adminportal@absensi.local',
+            'password' => Hash::make('Secret123!'),
+            'role' => 'admin',
+            'employment_status' => 'tetap',
+            'division_id' => $this->division->id,
+            'office_location_id' => $this->office->id,
+            'join_date' => '2026-01-01',
+            'annual_leave_balance' => 12,
+            'must_change_password' => false,
+            'is_active' => true,
+        ]);
+
+        $presensiToken = $adminUser->createToken('presensi_session', ['portal:presence'])->plainTextToken;
+        $adminToken = $adminUser->createToken('admin_session', ['portal:admin'])->plainTextToken;
+
+        $this->withHeader('Authorization', 'Bearer ' . $adminToken)
+            ->postJson('/api/auth/logout')
+            ->assertStatus(200);
+
+        $this->app['auth']->forgetGuards();
+
+        $this->assertCount(1, $adminUser->fresh()->tokens);
+        $this->assertSame('presensi_session', $adminUser->fresh()->tokens->first()->name);
+
+        $this->withHeader('Authorization', 'Bearer ' . $presensiToken)
+            ->getJson('/api/auth/me')
+            ->assertStatus(200);
+    }
+
+    public function test_idle_token_over_30_minutes_is_rejected_with_401(): void
+    {
+        $this->user->update(['must_change_password' => false]);
+        Carbon::setTestNow(Carbon::parse('2026-12-04 09:00:00'));
+
+        $token = $this->user->createToken('presensi_session', ['portal:presence'])->plainTextToken;
+
+        // Active before 30 minutes
+        Carbon::setTestNow(Carbon::parse('2026-12-04 09:29:00'));
+        $this->withHeader('Authorization', 'Bearer ' . $token)
+            ->getJson('/api/auth/me')
+            ->assertStatus(200);
+
+        $this->app['auth']->forgetGuards();
+
+        // Idle for 30 minutes 1 second from last activity (09:29:00 -> 09:59:01)
+        Carbon::setTestNow(Carbon::parse('2026-12-04 09:59:01'));
+        $this->withHeader('Authorization', 'Bearer ' . $token)
+            ->getJson('/api/auth/me')
+            ->assertStatus(401);
+
+        Carbon::setTestNow();
     }
 }

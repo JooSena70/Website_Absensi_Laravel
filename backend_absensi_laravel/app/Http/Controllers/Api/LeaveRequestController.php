@@ -25,6 +25,24 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 class LeaveRequestController extends Controller
 {
+    private function hasAdminPortalAccess(User $user): bool
+    {
+        return $user->currentAccessToken() === null || $user->tokenCan('portal:admin');
+    }
+
+    private function canViewLeaveRecord(User $currentUser, LeaveRequest $leaveRequest): bool
+    {
+        if (! $this->hasAdminPortalAccess($currentUser)) {
+            return $leaveRequest->user_id === $currentUser->id;
+        }
+        if ($currentUser->role === 'karyawan') {
+            return $leaveRequest->user_id === $currentUser->id;
+        }
+        if ($currentUser->role === 'atasan') {
+            return $leaveRequest->user->division_id === $currentUser->division_id;
+        }
+        return true;
+    }
     /**
      * @OA\Get(
      *     path="/api/leave-requests",
@@ -44,8 +62,10 @@ class LeaveRequestController extends Controller
         $currentUser = $request->user();
         $baseQuery = LeaveRequest::query();
 
-        // RBAC Scoping
-        if ($request->boolean('my_only') || $currentUser->role === 'karyawan') {
+        $hasAdminPortal = $this->hasAdminPortalAccess($currentUser);
+
+        // RBAC + Portal Scoping: token presensi hanya melihat pengajuan milik sendiri
+        if (! $hasAdminPortal || $request->boolean('my_only') || $currentUser->role === 'karyawan') {
             $baseQuery->where('user_id', $currentUser->id);
         } elseif ($currentUser->role === 'atasan') {
             $baseQuery->whereHas('user', function ($q) use ($currentUser) {
@@ -158,8 +178,10 @@ class LeaveRequestController extends Controller
             'destination' => 'nullable|string|max:255',
         ];
 
-        // Jika diajukan oleh admin/atasan, user_id boleh dipilih (opsional jika pengajuan mandiri)
-        if (in_array($currentUser->role, ['admin', 'super_admin', 'atasan'])) {
+        $hasAdminPortal = $this->hasAdminPortalAccess($currentUser);
+
+        // Jika diajukan dari portal admin oleh admin/atasan, user_id boleh dipilih
+        if ($hasAdminPortal && in_array($currentUser->role, ['admin', 'super_admin', 'atasan'])) {
             $rules['user_id'] = 'nullable|exists:users,id';
         }
 
@@ -167,7 +189,7 @@ class LeaveRequestController extends Controller
             'attachment.required' => 'Lampiran berkas wajib diunggah untuk izin sakit, dinas, dan cuti melahirkan.',
         ]);
 
-        $targetUserId = in_array($currentUser->role, ['admin', 'super_admin', 'atasan']) && !empty($validated['user_id'])
+        $targetUserId = $hasAdminPortal && in_array($currentUser->role, ['admin', 'super_admin', 'atasan']) && !empty($validated['user_id'])
             ? (int) $validated['user_id']
             : $currentUser->id;
 
@@ -242,7 +264,7 @@ class LeaveRequestController extends Controller
         ]);
 
         // Catat hanya jika diajukan dari Dashboard Admin/Atasan (bukan dari portal presensi mobile)
-        if ($request->input('source') !== 'mobile' && in_array($currentUser->role, ['super_admin', 'admin', 'atasan'])) {
+        if ($hasAdminPortal && $request->input('source') !== 'mobile' && in_array($currentUser->role, ['super_admin', 'admin', 'atasan'])) {
             $typeLabel = $leaveTypeName ? strtoupper($validated['type']) . " ({$leaveTypeName})" : strtoupper($validated['type']);
             ActivityLogger::log($currentUser, 'Menambah', 'Pengajuan', "{$typeLabel} - {$targetUser->name} ({$totalDays} hari)");
         }
@@ -268,12 +290,7 @@ class LeaveRequestController extends Controller
     {
         $currentUser = $request->user();
 
-        // RBAC Scoping
-        if ($currentUser->role === 'atasan' && $leaveRequest->user->division_id !== $currentUser->division_id) {
-            return response()->json(['message' => 'Akses ditolak.'], 403);
-        }
-
-        if ($currentUser->role === 'karyawan' && $leaveRequest->user_id !== $currentUser->id) {
+        if (! $this->canViewLeaveRecord($currentUser, $leaveRequest)) {
             return response()->json(['message' => 'Akses ditolak.'], 403);
         }
 
@@ -301,12 +318,7 @@ class LeaveRequestController extends Controller
     {
         $currentUser = $request->user();
 
-        // RBAC Scoping
-        if ($currentUser->role === 'atasan' && $leaveRequest->user->division_id !== $currentUser->division_id) {
-            return response()->json(['message' => 'Akses ditolak.'], 403);
-        }
-
-        if ($currentUser->role === 'karyawan' && $leaveRequest->user_id !== $currentUser->id) {
+        if (! $this->canViewLeaveRecord($currentUser, $leaveRequest)) {
             return response()->json(['message' => 'Akses ditolak.'], 403);
         }
 

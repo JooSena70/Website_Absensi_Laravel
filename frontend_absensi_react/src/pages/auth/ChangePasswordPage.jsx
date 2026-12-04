@@ -2,9 +2,10 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import authService from '../../api/authService';
+import { resolveLoginPathForPortal } from '../../utils/portalSession';
 
 export const ChangePasswordPage = () => {
-  const { user, updateUser, logout } = useAuth();
+  const { user, updateUser, logout, activePortal } = useAuth();
   const navigate = useNavigate();
 
   const [currentPassword, setCurrentPassword] = useState('');
@@ -38,19 +39,20 @@ export const ChangePasswordPage = () => {
     setLoading(true);
 
     try {
-      const response = await authService.changePassword({
-        current_password: currentPassword,
-        password: password,
-        password_confirmation: passwordConfirmation,
-      });
+      const response = await authService.changePassword(
+        {
+          current_password: currentPassword,
+          password: password,
+          password_confirmation: passwordConfirmation,
+        },
+        activePortal
+      );
 
       updateUser({ must_change_password: false });
       setSuccess(response.message || 'Password berhasil diubah!');
 
       setTimeout(() => {
-        const defaultPath = ['super_admin', 'admin', 'atasan'].includes(user?.role)
-          ? '/admin/dashboard'
-          : '/presensi';
+        const defaultPath = activePortal === 'admin' ? '/admin/dashboard' : '/presensi';
         navigate(defaultPath, { replace: true });
       }, 1000);
     } catch (err) {
@@ -187,7 +189,10 @@ export const ChangePasswordPage = () => {
           )}
           <button
             type="button"
-            onClick={logout}
+            onClick={async () => {
+              await logout();
+              navigate(resolveLoginPathForPortal(activePortal), { replace: true });
+            }}
             className="text-xs font-semibold text-rose-600 hover:text-rose-700 transition-colors cursor-pointer"
           >
             Keluar Sesi (Logout)
