@@ -6,6 +6,7 @@ export const ResetPasswordPage = () => {
   const [searchParams] = useSearchParams();
   const token = searchParams.get('token') || '';
   const emailQuery = searchParams.get('email') || '';
+  const backLoginPath = searchParams.get('portal') === 'admin' ? '/admin/login' : '/login';
 
   const [email, setEmail] = useState(emailQuery);
   const [password, setPassword] = useState('');
@@ -100,7 +101,7 @@ export const ResetPasswordPage = () => {
               <p className="text-sm text-emerald-700 mt-1">{successMessage}</p>
             </div>
             <Link
-              to="/login"
+              to={backLoginPath}
               className="inline-block w-full py-3 px-4 bg-emerald-700 hover:bg-emerald-800 text-white font-semibold rounded-xl text-sm transition-colors shadow"
             >
               Menuju Halaman Login
@@ -166,7 +167,7 @@ export const ResetPasswordPage = () => {
         {!success && (
           <div className="mt-8 pt-6 border-t border-slate-200 text-center">
             <Link
-              to="/login"
+              to={backLoginPath}
               className="text-sm font-semibold text-teal-700 hover:text-teal-800 transition-colors inline-flex items-center gap-1.5"
             >
               <span>&larr;</span> Batal & Kembali ke Login

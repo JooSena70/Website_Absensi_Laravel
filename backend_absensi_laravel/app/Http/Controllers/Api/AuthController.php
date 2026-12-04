@@ -129,6 +129,16 @@ class AuthController extends Controller
     )]
     public function login(LoginRequest $request): JsonResponse
     {
+        return $this->attemptPortalLogin($request, 'presence', ['super_admin', 'admin', 'atasan', 'karyawan']);
+    }
+
+    public function adminLogin(LoginRequest $request): JsonResponse
+    {
+        return $this->attemptPortalLogin($request, 'admin', ['super_admin', 'admin', 'atasan']);
+    }
+
+    private function attemptPortalLogin(LoginRequest $request, string $portal, array $allowedRoles): JsonResponse
+    {
         $user = User::where('employee_id', $request->employee_id)->first();
 
         // Verifikasi keberadaan user dan kecocokan password (pesan error generik)
@@ -147,14 +157,24 @@ class AuthController extends Controller
             ], 403);
         }
 
-        // Buat token Sanctum
-        $token = $user->createToken('auth_token')->plainTextToken;
+        // Tolak jika role tidak berhak masuk lewat pintu portal ini
+        if (! in_array($user->role, $allowedRoles, true)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Akses ditolak. Akun karyawan hanya dapat masuk melalui halaman login presensi.',
+            ], 403);
+        }
+
+        // Terbitkan token Sanctum ter-scope per portal
+        $tokenName = $portal === 'admin' ? 'admin_session' : 'presensi_session';
+        $token = $user->createToken($tokenName, ["portal:{$portal}"])->plainTextToken;
 
         return response()->json([
             'success' => true,
             'message' => 'Login berhasil.',
             'data' => [
                 'token' => $token,
+                'portal' => $portal,
                 'user' => [
                     'id' => $user->id,
                     'employee_id' => $user->employee_id,

@@ -1,8 +1,9 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate } from 'react-router-dom';
 import { useAuth } from './context/AuthContext';
 import ProtectedRoute from './components/ProtectedRoute';
 import RoleRoute from './components/RoleRoute';
 import LoginPage from './pages/auth/LoginPage';
+import AdminLoginPage from './pages/auth/AdminLoginPage';
 import ChangePasswordPage from './pages/auth/ChangePasswordPage';
 import ForgotPasswordPage from './pages/auth/ForgotPasswordPage';
 import ResetPasswordPage from './pages/auth/ResetPasswordPage';
@@ -21,79 +22,98 @@ import AdminCalendarPage from './pages/admin/AdminCalendarPage';
 import AdminReportPage from './pages/admin/AdminReportPage';
 import SettingsPage from './pages/admin/SettingsPage';
 import EmployeePresencePage from './pages/employee/EmployeePresencePage';
+import { UnauthorizedPage } from './pages/auth/Placeholders';
 
-import {
-  UnauthorizedPage,
-} from './pages/auth/Placeholders';
-
-// Komponen Pengarah Beranda Berdasarkan Role
+// Pengarah Beranda Berdasarkan Session Portal Aktif
 const RoleBasedRedirect = () => {
-  const { user, isAuthenticated } = useAuth();
+  const { adminSession, presensiSession, loading } = useAuth();
 
-  if (!isAuthenticated) return <Navigate to="/login" replace />;
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-slate-50">
+        <p className="text-xs text-slate-400">Memverifikasi sesi login...</p>
+      </div>
+    );
+  }
 
-  if (['super_admin', 'admin', 'atasan'].includes(user?.role)) {
+  if (adminSession?.token && adminSession?.user) {
+    if (adminSession.user.must_change_password) {
+      return <Navigate to="/change-password?portal=admin" replace />;
+    }
     return <Navigate to="/admin/dashboard" replace />;
   }
-  return <Navigate to="/presensi" replace />;
+
+  if (presensiSession?.token && presensiSession?.user) {
+    if (presensiSession.user.must_change_password) {
+      return <Navigate to="/change-password?portal=presence" replace />;
+    }
+    return <Navigate to="/presensi" replace />;
+  }
+
+  return <Navigate to="/login" replace />;
 };
 
 function App() {
   return (
-    <BrowserRouter>
-      <Routes>
-        {/* Rute Publik */}
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-        <Route path="/reset-password" element={<ResetPasswordPage />} />
-        <Route path="/unauthorized" element={<UnauthorizedPage />} />
+    <Routes>
+      {/* Rute Publik */}
+      <Route path="/login" element={<LoginPage portal="presence" />} />
+      <Route path="/admin/login" element={<AdminLoginPage />} />
+      <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+      <Route path="/reset-password" element={<ResetPasswordPage />} />
+      <Route path="/unauthorized" element={<UnauthorizedPage />} />
 
-        {/* Rute Terproteksi (Wajib Login) */}
-        <Route element={<ProtectedRoute />}>
-          {/* Rute Wajib Ganti Password */}
-          <Route path="/change-password" element={<ChangePasswordPage />} />
+      {/* Rute Root / Beranda */}
+      <Route path="/" element={<RoleBasedRedirect />} />
 
-          {/* Rute Root / Beranda (Dialihkan sesuai role) */}
-          <Route path="/" element={<RoleBasedRedirect />} />
+      {/* Rute Wajib Ganti Password (mengikuti portal aktif) */}
+      <Route element={<ProtectedRoute portal="auto" />}>
+        <Route path="/change-password" element={<ChangePasswordPage />} />
+      </Route>
 
-          {/* Rute Seluruh Role (Bisa Melakukan Presensi Selfie) */}
-          <Route element={<RoleRoute allowedRoles={['super_admin', 'admin', 'atasan', 'karyawan']} />}>
-            <Route path="/presensi" element={<EmployeePresencePage />} />
-            <Route path="/attendance" element={<Navigate to="/presensi" replace />} />
-            <Route path="/history" element={<Navigate to="/presensi" replace />} />
-          </Route>
+      {/* Portal Presensi (presensi_session) - Seluruh Role */}
+      <Route element={<ProtectedRoute portal="presence" />}>
+        <Route
+          element={
+            <RoleRoute portal="presence" allowedRoles={['super_admin', 'admin', 'atasan', 'karyawan']} />
+          }
+        >
+          <Route path="/presensi" element={<EmployeePresencePage />} />
+          <Route path="/attendance" element={<Navigate to="/presensi" replace />} />
+          <Route path="/history" element={<Navigate to="/presensi" replace />} />
+        </Route>
+      </Route>
 
-          {/* Rute Khusus Atasan */}
-          <Route element={<RoleRoute allowedRoles={['atasan']} />}>
-            <Route path="/supervisor/dashboard" element={<SupervisorDashboardPage />} />
-          </Route>
-
-          {/* Rute Admin, Super Admin & Atasan */}
-          <Route element={<RoleRoute allowedRoles={['super_admin', 'admin', 'atasan']} />}>
-            <Route path="/admin/dashboard" element={<DashboardPage />} />
-            <Route path="/admin/karyawan" element={<EmployeePage />} />
-            <Route path="/admin/kehadiran" element={<AdminAttendancePage />} />
-            <Route path="/admin/pengajuan" element={<LeaveRequestPage />} />
-            <Route path="/admin/pengumuman" element={<AnnouncementsPage />} />
-            <Route path="/admin/disiplin-bulanan" element={<DisciplineRankingPage />} />
-            <Route path="/admin/monitoring" element={<AdminMonitoringPage />} />
-            <Route path="/admin/master-data" element={<AdminMasterDataPage />} />
-            <Route path="/admin/users" element={<Navigate to="/admin/karyawan" replace />} />
-            <Route element={<RoleRoute allowedRoles={['super_admin', 'admin']} />}>
-              <Route path="/admin/riwayat-aktivitas" element={<ActivityLogPage />} />
-            </Route>
-            <Route path="/admin/schedules" element={<AdminSchedulePage />} />
-            <Route path="/admin/calendar" element={<AdminCalendarPage />} />
-            <Route path="/admin/reports" element={<AdminReportPage />} />
-            <Route path="/admin/settings" element={<SettingsPage />} />
-            <Route path="/admin/pengaturan" element={<Navigate to="/admin/settings" replace />} />
-          </Route>
+      {/* Portal Admin Dashboard (admin_session) - Super Admin, Admin, Atasan */}
+      <Route element={<ProtectedRoute portal="admin" />}>
+        <Route element={<RoleRoute portal="admin" allowedRoles={['atasan']} />}>
+          <Route path="/supervisor/dashboard" element={<SupervisorDashboardPage />} />
         </Route>
 
-        {/* 404 Not Found Fallback */}
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
-    </BrowserRouter>
+        <Route element={<RoleRoute portal="admin" allowedRoles={['super_admin', 'admin', 'atasan']} />}>
+          <Route path="/admin/dashboard" element={<DashboardPage />} />
+          <Route path="/admin/karyawan" element={<EmployeePage />} />
+          <Route path="/admin/kehadiran" element={<AdminAttendancePage />} />
+          <Route path="/admin/pengajuan" element={<LeaveRequestPage />} />
+          <Route path="/admin/pengumuman" element={<AnnouncementsPage />} />
+          <Route path="/admin/disiplin-bulanan" element={<DisciplineRankingPage />} />
+          <Route path="/admin/monitoring" element={<AdminMonitoringPage />} />
+          <Route path="/admin/master-data" element={<AdminMasterDataPage />} />
+          <Route path="/admin/users" element={<Navigate to="/admin/karyawan" replace />} />
+          <Route element={<RoleRoute portal="admin" allowedRoles={['super_admin', 'admin']} />}>
+            <Route path="/admin/riwayat-aktivitas" element={<ActivityLogPage />} />
+          </Route>
+          <Route path="/admin/schedules" element={<AdminSchedulePage />} />
+          <Route path="/admin/calendar" element={<AdminCalendarPage />} />
+          <Route path="/admin/reports" element={<AdminReportPage />} />
+          <Route path="/admin/settings" element={<SettingsPage />} />
+          <Route path="/admin/pengaturan" element={<Navigate to="/admin/settings" replace />} />
+        </Route>
+      </Route>
+
+      {/* 404 Not Found Fallback */}
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
   );
 }
 

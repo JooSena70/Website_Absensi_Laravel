@@ -26,7 +26,14 @@ function formatShiftLabel(shift) {
   return `${shift.name} (${start} - ${end})`;
 }
 
-export default function PresenceProfileTab({ userData, shiftData, onChangePassword, onLogout }) {
+export default function PresenceProfileTab({
+  userData,
+  shiftData,
+  onChangePassword,
+  onOpenDashboard,
+  onLogout,
+}) {
+  const canAccessDashboard = ['super_admin', 'admin', 'atasan'].includes(userData?.role);
   const leaveQuota = userData?.leave_quota;
   const eligible = leaveQuota ? leaveQuota.eligible : true;
   const totalQuota = leaveQuota ? leaveQuota.total : 12;
@@ -120,6 +127,16 @@ export default function PresenceProfileTab({ userData, shiftData, onChangePasswo
 
       {/* Aksi Akun */}
       <div className="bg-white rounded-2xl border border-slate-100 shadow-2xs divide-y divide-slate-100 text-xs">
+        {canAccessDashboard && onOpenDashboard && (
+          <button
+            type="button"
+            onClick={onOpenDashboard}
+            className="w-full p-3 flex justify-between items-center text-blue-700 hover:bg-blue-50/70 text-left cursor-pointer"
+          >
+            <span className="font-semibold">Buka Dashboard Admin</span>
+            <span>›</span>
+          </button>
+        )}
         <button
           type="button"
           onClick={onChangePassword}

@@ -374,10 +374,11 @@ class AttendanceController extends Controller
     {
         $user = $request->user();
 
-        // Otorisasi: Pemilik sendiri, Admin, atau Atasan langsung
+        // Otorisasi: Pemilik sendiri; Admin/Atasan langsung hanya bila melalui token portal:admin
+        $hasAdminPortal = $user->currentAccessToken() === null || $user->tokenCan('portal:admin');
         $isOwner = $user->id === $attendance->user_id;
-        $isAdmin = $user->role === 'admin';
-        $isSupervisor = $attendance->user && $attendance->user->supervisor_id === $user->id;
+        $isAdmin = $hasAdminPortal && in_array($user->role, ['admin', 'super_admin']);
+        $isSupervisor = $hasAdminPortal && $attendance->user && $attendance->user->supervisor_id === $user->id;
 
         if (!$isOwner && !$isAdmin && !$isSupervisor) {
             abort(403, 'Akses ditolak. Anda tidak berhak melihat foto ini.');

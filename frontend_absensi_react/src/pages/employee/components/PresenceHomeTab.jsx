@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
 
 export default function PresenceHomeTab({
   userData,
@@ -7,7 +6,6 @@ export default function PresenceHomeTab({
   onNavigateTab,
   onOpenManualModal,
 }) {
-  const navigate = useNavigate();
 
   // Jam digital realtime (seperti 20:14:01 pada mockup)
   const [currentTime, setCurrentTime] = useState(new Date());
@@ -74,8 +72,6 @@ export default function PresenceHomeTab({
     year: 'numeric',
   });
 
-  const canAccessDashboard = ['super_admin', 'admin', 'atasan'].includes(user?.role);
-
   return (
     <div className="flex-1 flex flex-col bg-slate-50 pb-8">
       {/* 1. HEADER GRADIENT BIRU GELAP KE ROYAL BLUE (SESUAI MOCKUP BERANDA_PRESENSI_MOBILE.PNG) */}
@@ -91,20 +87,6 @@ export default function PresenceHomeTab({
             <span className="text-[11px] text-blue-100 font-medium">
               {formattedHeaderDate}
             </span>
-
-            {/* Pintasan Dashboard jika memiliki hak akses Admin/Atasan */}
-            {canAccessDashboard && (
-              <button
-                type="button"
-                onClick={() => navigate('/admin/dashboard')}
-                title="Buka Dashboard Admin Web"
-                className="p-1 text-blue-100 hover:text-white hover:bg-white/10 rounded-lg transition-colors"
-              >
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-                </svg>
-              </button>
-            )}
           </div>
         </div>
 

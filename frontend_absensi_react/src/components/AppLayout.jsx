@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
 export const AppLayout = ({ children, title = 'Beranda' }) => {
-  const { user, logout } = useAuth();
+  const { user, logoutAdmin } = useAuth('admin');
   const location = useLocation();
+  const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const isAtasan = user?.role === 'atasan';
@@ -85,12 +86,12 @@ export const AppLayout = ({ children, title = 'Beranda' }) => {
         },
       ],
     },
-    // Grup Pengaturan otomatis disembunyikan untuk Atasan per PRD
-    ...(!isAtasan
-      ? [
-          {
-            group: 'Pengaturan',
-            items: [
+    // Grup Pengaturan: Master Data & Riwayat Aktivitas hanya Admin/Super Admin; Pengaturan tampil untuk semua role dashboard (termasuk Atasan)
+    {
+      group: 'Pengaturan',
+      items: [
+        ...(!isAtasan
+          ? [
               {
                 name: 'Master Data',
                 path: '/admin/master-data',
@@ -110,20 +111,20 @@ export const AppLayout = ({ children, title = 'Beranda' }) => {
                   </svg>
                 ),
               },
-              {
-                name: 'Pengaturan',
-                path: '/admin/settings',
-                icon: (
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <circle cx="12" cy="12" r="3" strokeWidth="2" />
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09a1.65 1.65 0 00-1-1.51 1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09a1.65 1.65 0 001.51-1 1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06a1.65 1.65 0 001.82.33h0a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51h0a1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82v0a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z" />
-                  </svg>
-                ),
-              },
-            ],
-          },
-        ]
-      : []),
+            ]
+          : []),
+        {
+          name: 'Pengaturan',
+          path: '/admin/settings',
+          icon: (
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="3" strokeWidth="2" />
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09a1.65 1.65 0 00-1-1.51 1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09a1.65 1.65 0 001.51-1 1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06a1.65 1.65 0 001.82.33h0a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51h0a1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82v0a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z" />
+            </svg>
+          ),
+        },
+      ],
+    },
   ];
 
   const getRoleDisplayName = (role) => {
@@ -199,7 +200,10 @@ export const AppLayout = ({ children, title = 'Beranda' }) => {
         {/* Sidebar Bottom / Logout */}
         <div className="p-3.5 border-t border-slate-800/80">
           <button
-            onClick={logout}
+            onClick={async () => {
+              await logoutAdmin();
+              navigate('/admin/login', { replace: true });
+            }}
             className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 transition-colors cursor-pointer"
           >
             <svg className="w-4 h-4 text-rose-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -227,28 +231,8 @@ export const AppLayout = ({ children, title = 'Beranda' }) => {
             </button>
           </div>
 
-          {/* Right Action: Tombol Presensi & User Profile */}
+          {/* Right Action: User Profile */}
           <div className="flex items-center gap-3">
-            {['super_admin', 'admin', 'atasan', 'karyawan'].includes(user?.role) && (
-              <>
-                {/* Shortcut Tombol Presensi Saya */}
-                <Link
-                  to="/presensi"
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-2xs transition-colors"
-                  title="Lakukan Presensi Mandiri (Kamera Selfie + GPS)"
-                >
-                  <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
-                  </svg>
-                  <span className="hidden sm:inline">Presensi Saya</span>
-                  <span className="sm:hidden">Presensi</span>
-                </Link>
-
-                <div className="h-6 w-px bg-slate-200 hidden sm:block" />
-              </>
-            )}
-
             {/* User Profile */}
             {user && (
               <div className="flex items-center gap-2.5">
