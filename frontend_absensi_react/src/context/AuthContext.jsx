@@ -51,7 +51,7 @@ export const AuthProvider = ({ children }) => {
     (portal, reason = 'idle') => {
       const loginPath = resolveLoginPathForPortal(portal);
       const currentFull = `${location.pathname}${location.search}`;
-      const isPublic = ['/login', '/admin/login', '/forgot-password', '/reset-password', '/unauthorized'].includes(
+      const isPublic = ['/login', '/presensi/login', '/admin/login', '/forgot-password', '/reset-password', '/unauthorized'].includes(
         location.pathname
       );
 
@@ -346,14 +346,12 @@ export const AuthProvider = ({ children }) => {
         now: Date.now(),
       });
 
+      const targetPath = targetPortal === 'admin' ? '/admin/dashboard' : '/presensi';
       if (canSwitch) {
-        return targetPortal === 'admin' ? '/admin/dashboard' : '/presensi';
+        return targetPath;
       }
 
-      if (targetPortal === 'admin') {
-        return '/admin/login?redirect=' + encodeURIComponent('/admin/dashboard');
-      }
-      return '/login?redirect=' + encodeURIComponent('/presensi');
+      return `${resolveLoginPathForPortal(targetPortal)}?redirect=${encodeURIComponent(targetPath)}`;
     },
     [routePortal, sessions]
   );

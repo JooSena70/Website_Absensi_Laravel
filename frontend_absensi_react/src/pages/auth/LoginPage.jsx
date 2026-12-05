@@ -19,7 +19,6 @@ const PORTAL_THEMES = {
     leftBadge: 'bg-teal-500/15 border-teal-500/30 text-teal-300',
     leftIconBox: 'bg-teal-600/30 border-teal-400/40 text-teal-300',
     mobileIconBox: 'bg-teal-600',
-    showAdminTestingHint: false,
   },
   admin: {
     badge: 'Portal Administrasi & Pimpinan',
@@ -28,7 +27,7 @@ const PORTAL_THEMES = {
       'Dashboard untuk Pengelolaan dan Pengaturan Data',
     welcomeLabel: 'Akses Dashboard Admin',
     formTitle: 'Masuk ke Dashboard Admin',
-    formSubtitle: 'Khusus akun Super Admin, Admin, dan Atasan. Akun karyawan masuk lewat portal presensi.',
+    formSubtitle: 'Khusus akun Super Admin, Admin, dan Atasan.',
     submitLabel: 'Masuk ke Dashboard',
     focusRing: 'focus:ring-blue-600 focus:border-blue-600',
     submitBtn: 'bg-blue-700 hover:bg-blue-800 active:bg-blue-900',
@@ -36,7 +35,6 @@ const PORTAL_THEMES = {
     leftBadge: 'bg-blue-500/20 border-blue-400/35 text-blue-200',
     leftIconBox: 'bg-blue-600/30 border-blue-400/40 text-blue-200',
     mobileIconBox: 'bg-blue-700',
-    showAdminTestingHint: true,
   },
 };
 
@@ -134,7 +132,7 @@ export const LoginPage = ({ portal = 'presence' }) => {
           <div>
             <h2 className="text-base font-bold tracking-tight text-white leading-tight">SIM-Presensi</h2>
             <p className="text-xs text-slate-300 font-medium tracking-wide">
-              {isAdminPortal ? 'Konsol Administrasi' : 'Layanan Presensi v2.0'}
+              {isAdminPortal ? 'Konsol Administrasi' : 'Layanan Presensi'}
             </p>
           </div>
         </div>
@@ -215,7 +213,6 @@ export const LoginPage = ({ portal = 'presence' }) => {
                 type="text"
                 value={employeeId}
                 onChange={(e) => setEmployeeId(e.target.value)}
-                placeholder="Contoh: 011226001"
                 required
                 maxLength={16}
                 disabled={loading}
@@ -231,7 +228,6 @@ export const LoginPage = ({ portal = 'presence' }) => {
                   type={showPassword ? 'text' : 'password'}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Masukkan kata sandi"
                   required
                   disabled={loading}
                   className={`w-full px-4 py-3 pr-11 rounded-xl border border-slate-300 focus:ring-2 transition-all text-slate-900 placeholder:text-slate-400 bg-white text-sm outline-none ${theme.focusRing}`}
@@ -288,18 +284,6 @@ export const LoginPage = ({ portal = 'presence' }) => {
               )}
             </button>
           </form>
-
-          {theme.showAdminTestingHint && (
-            <div className="mt-8 pt-6 border-t border-slate-200 text-xs text-slate-500">
-              <p className="font-semibold text-slate-700 mb-1.5">Kredensial Default Awal (Testing):</p>
-              <div className="grid grid-cols-2 gap-2 text-[11px] text-slate-600 bg-slate-100/70 p-2.5 rounded-lg border border-slate-200">
-                <div><span className="font-semibold">Super Admin:</span> 011226001</div>
-                <div><span className="font-semibold">Pass:</span> SuperAdmin123!</div>
-                <div><span className="font-semibold">Admin:</span> 011226002</div>
-                <div><span className="font-semibold">Pass:</span> AdminPass123!</div>
-              </div>
-            </div>
-          )}
         </div>
       </div>
     </div>

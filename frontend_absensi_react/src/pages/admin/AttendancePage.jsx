@@ -8,6 +8,7 @@ import { useAuth } from '../../context/AuthContext';
 const STATUS_LABELS = {
   hadir: 'Tepat Waktu',
   telat: 'Terlambat',
+  belum_absen: 'Belum Absen',
   alpha: 'Alpha',
   alpa: 'Alpha',
   sakit: 'Sakit',
@@ -61,12 +62,15 @@ export const AttendancePage = () => {
   const [correctionForm, setCorrectionForm] = useState({
     status: 'hadir',
     checkout_status: 'sudah',
+    check_in_time: '',
+    check_out_time: '',
     reason: '',
   });
   const [correctionSubmitting, setCorrectionSubmitting] = useState(false);
   const [correctionError, setCorrectionError] = useState(null);
 
-  // Correction Approval / Rejection Modals
+  // Correction Detail / Approval / Rejection Modals
+  const [correctionDetailOpen, setCorrectionDetailOpen] = useState(false);
   const [rejectModalOpen, setRejectModalOpen] = useState(false);
   const [selectedCorrection, setSelectedCorrection] = useState(null);
   const [rejectionReason, setRejectionReason] = useState('');
@@ -92,12 +96,28 @@ export const AttendancePage = () => {
   };
 
   // Buka Modal Koreksi Kehadiran
+  const toTimeInputValue = (dateTimeStr) => {
+    if (!dateTimeStr) return '';
+    try {
+      const dt = new Date(dateTimeStr);
+      if (Number.isNaN(dt.getTime())) return '';
+      return dt
+        .toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Jakarta' });
+    } catch {
+      return '';
+    }
+  };
+
+  const formatTimeHHmm = (dateTimeStr) => toTimeInputValue(dateTimeStr) || '-';
+
   const openCorrection = (item) => {
     setCorrectionError(null);
     setSelectedAttendance(item);
     setCorrectionForm({
-      status: item.status || 'hadir',
+      status: item.status && item.status !== 'belum_absen' ? item.status : 'alpha',
       checkout_status: item.checkout_status || 'sudah',
+      check_in_time: toTimeInputValue(item.checked_in_at),
+      check_out_time: toTimeInputValue(item.checked_out_at),
       reason: item.manual_reason || '',
     });
     setDetailModalOpen(false);
@@ -112,7 +132,19 @@ export const AttendancePage = () => {
     setCorrectionError(null);
 
     try {
-      const res = await attendanceMonitoringService.correctAttendance(selectedAttendance.id, correctionForm);
+      const isPresentStatus = ['hadir', 'telat'].includes(correctionForm.status);
+      const payload = {
+        status: correctionForm.status,
+        checkout_status:
+          isPresentStatus && correctionForm.check_out_time ? 'sudah' : correctionForm.checkout_status,
+        reason: correctionForm.reason,
+      };
+      if (isPresentStatus) {
+        payload.check_in_time = correctionForm.check_in_time || null;
+        payload.check_out_time = correctionForm.check_out_time || null;
+      }
+
+      const res = await attendanceMonitoringService.correctAttendance(selectedAttendance.id, payload);
       setSuccessMessage(
         res.data?.message ||
           (isAtasan
@@ -146,6 +178,7 @@ export const AttendancePage = () => {
             : 'Usulan koreksi ditolak.')
       );
       setRejectModalOpen(false);
+      setCorrectionDetailOpen(false);
       setSelectedCorrection(null);
       setRejectionReason('');
       fetchCorrectionRequests(correctionPagination.current_page, true);
@@ -247,6 +280,12 @@ export const AttendancePage = () => {
         return (
           <span className="inline-flex px-2 py-0.5 rounded-md text-[11px] font-medium bg-amber-50 text-amber-700 border border-amber-200">
             Terlambat
+          </span>
+        );
+      case 'belum_absen':
+        return (
+          <span className="inline-flex px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100 text-slate-700 border border-slate-200">
+            Belum Absen
           </span>
         );
       case 'alpha':
@@ -662,6 +701,21 @@ export const AttendancePage = () => {
 
               <button
                 type="button"
+                onClick={() => setActiveStatus('belum_absen')}
+                className={`px-2.5 py-1 text-xs font-medium rounded-lg transition flex items-center gap-1.5 ${
+                  activeStatus === 'belum_absen'
+                    ? 'bg-slate-700 text-white font-semibold shadow-2xs'
+                    : 'bg-white text-slate-600 border border-slate-200/80 hover:bg-slate-100'
+                }`}
+              >
+                <span>Belum Absen</span>
+                <span className={`px-1.5 py-0.2 rounded-md text-[11px] ${activeStatus === 'belum_absen' ? 'bg-slate-800 text-white' : 'bg-slate-100 text-slate-700'}`}>
+                  {dailySummary.belum_absen || 0}
+                </span>
+              </button>
+
+              <button
+                type="button"
                 onClick={() => setActiveStatus('alpha')}
                 className={`px-2.5 py-1 text-xs font-medium rounded-lg transition flex items-center gap-1.5 ${
                   activeStatus === 'alpha'
@@ -711,26 +765,27 @@ export const AttendancePage = () => {
               <table className="table-fixed w-full border-collapse text-left">
                 <thead>
                   <tr className="border-b border-slate-200 bg-white text-[11px] font-semibold text-slate-500 tracking-wider">
-                    <th className="py-3 px-3 w-[18%]">Nama</th>
+                    <th className="py-3 px-3 w-[16%]">Nama</th>
                     <th className="py-3 px-2 w-[12%]">Divisi</th>
-                    <th className="py-3 px-2 w-[16%]">Shift</th>
+                    <th className="py-3 px-2 w-[14%]">Shift</th>
+                    <th className="py-3 px-2 w-[8%]">Masuk</th>
+                    <th className="py-3 px-2 w-[8%]">Pulang</th>
                     <th className="py-3 px-2 w-[13%]">Status</th>
-                    <th className="py-3 px-2 w-[14%]">Lokasi kerja</th>
-                    <th className="py-3 px-2 w-[11%]">Absen Pulang</th>
-                    <th className="py-3 px-2 w-[11%]">Presensi manual</th>
-                    <th className="py-3 px-2 w-[5%] text-center">Aksi</th>
+                    <th className="py-3 px-2 w-[13%]">Lokasi kerja</th>
+                    <th className="py-3 px-2 w-[10%]">Presensi manual</th>
+                    <th className="py-3 px-2 w-[6%] text-center">Aksi</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 text-xs text-slate-700">
                   {loading ? (
                     <tr>
-                      <td colSpan="8" className="py-12 text-center text-slate-400 text-xs">
+                      <td colSpan="9" className="py-12 text-center text-slate-400 text-xs">
                         Memuat data absensi...
                       </td>
                     </tr>
                   ) : dailyAttendances.length === 0 ? (
                     <tr>
-                      <td colSpan="8" className="py-12 text-center text-slate-400">
+                      <td colSpan="9" className="py-12 text-center text-slate-400">
                         Tidak ada data absensi untuk filter yang dipilih.
                       </td>
                     </tr>
@@ -766,6 +821,14 @@ export const AttendancePage = () => {
                             {shiftText}
                           </td>
 
+                          {/* Masuk & Pulang */}
+                          <td className="py-3 px-2 whitespace-nowrap font-mono text-slate-700">
+                            {formatTimeHHmm(item.checked_in_at)}
+                          </td>
+                          <td className="py-3 px-2 whitespace-nowrap font-mono text-slate-700">
+                            {item.checkout_status === 'sudah' ? formatTimeHHmm(item.checked_out_at) : '-'}
+                          </td>
+
                           {/* Status */}
                           <td className="py-3 px-2 whitespace-nowrap">
                             {pendingCorrection ? (
@@ -783,21 +846,6 @@ export const AttendancePage = () => {
                           {/* Lokasi Kerja */}
                           <td className="py-3 px-2 text-slate-600 truncate" title={locName}>
                             {locName}
-                          </td>
-
-                          {/* Absen Pulang */}
-                          <td className="py-3 px-2 whitespace-nowrap">
-                            {item.checkout_status === 'sudah' ? (
-                              <span className="inline-flex px-2 py-0.5 rounded-md text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                Sudah
-                              </span>
-                            ) : item.checkout_status === 'belum' ? (
-                              <span className="inline-flex px-2 py-0.5 rounded-md text-[11px] font-medium bg-amber-50 text-amber-700 border border-amber-200">
-                                Belum
-                              </span>
-                            ) : (
-                              <span className="text-slate-400">-</span>
-                            )}
                           </td>
 
                           {/* Presensi Manual */}
@@ -1011,9 +1059,6 @@ export const AttendancePage = () => {
                             year: 'numeric',
                           })
                         : '-';
-                      const checkoutChanged =
-                        c.new_checkout_status && c.new_checkout_status !== c.old_checkout_status;
-
                       return (
                         <tr key={c.id} className="hover:bg-slate-50/70 transition align-top">
                           <td className="py-3 px-4">
@@ -1033,12 +1078,6 @@ export const AttendancePage = () => {
                               <span className="text-slate-400 font-bold">➔</span>
                               {getStatusBadge(c.new_status)}
                             </div>
-                            {checkoutChanged && (
-                              <div className="text-[11px] text-slate-500 mt-1">
-                                Pulang: <span className="capitalize">{c.old_checkout_status || '-'}</span> ➔{' '}
-                                <strong className="capitalize text-slate-700">{c.new_checkout_status}</strong>
-                              </div>
-                            )}
                           </td>
 
                           <td className="py-3 px-3 text-slate-600 leading-relaxed">
@@ -1077,30 +1116,22 @@ export const AttendancePage = () => {
                           </td>
 
                           <td className="py-3 px-4 text-right whitespace-nowrap">
-                            {c.status === 'menunggu' && canApproveCorrection ? (
-                              <div className="inline-flex items-center gap-1.5">
-                                <button
-                                  type="button"
-                                  disabled={approvalSubmitting}
-                                  onClick={() => handleCorrectionApproval(c, 'disetujui')}
-                                  className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-[11px] font-semibold transition cursor-pointer disabled:opacity-50"
-                                >
-                                  Setujui
-                                </button>
-                                <button
-                                  type="button"
-                                  disabled={approvalSubmitting}
-                                  onClick={() => {
-                                    setSelectedCorrection(c);
-                                    setRejectionReason('');
-                                    setApprovalError(null);
-                                    setRejectModalOpen(true);
-                                  }}
-                                  className="px-2.5 py-1 bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 rounded-lg text-[11px] font-semibold transition cursor-pointer disabled:opacity-50"
-                                >
-                                  Tolak
-                                </button>
-                              </div>
+                            {canApproveCorrection ? (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setSelectedCorrection(c);
+                                  setApprovalError(null);
+                                  setCorrectionDetailOpen(true);
+                                }}
+                                className="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition cursor-pointer"
+                                title="Detail Koreksi"
+                              >
+                                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                </svg>
+                              </button>
                             ) : c.status === 'menunggu' && c.corrected_by === user?.id ? (
                               <button
                                 type="button"
@@ -1439,6 +1470,39 @@ export const AttendancePage = () => {
                   </div>
                 </div>
 
+                {/* Input Jam Masuk & Jam Pulang (Hanya saat Tepat Waktu / Terlambat) */}
+                {['hadir', 'telat'].includes(correctionForm.status) && (
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block font-semibold text-slate-700 mb-1">
+                        Jam Masuk {correctionForm.status === 'telat' && <span className="text-rose-500">*</span>}
+                      </label>
+                      <input
+                        type="time"
+                        required={correctionForm.status === 'telat'}
+                        value={correctionForm.check_in_time}
+                        onChange={(e) => setCorrectionForm({ ...correctionForm, check_in_time: e.target.value })}
+                        className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-semibold text-slate-700 mb-1">Jam Pulang</label>
+                      <input
+                        type="time"
+                        value={correctionForm.check_out_time}
+                        onChange={(e) =>
+                          setCorrectionForm({
+                            ...correctionForm,
+                            check_out_time: e.target.value,
+                            checkout_status: e.target.value ? 'sudah' : correctionForm.checkout_status,
+                          })
+                        }
+                        className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                      />
+                    </div>
+                  </div>
+                )}
+
                 {/* Alasan Koreksi */}
                 <div>
                   <label className="block font-semibold text-slate-700 mb-1">Alasan Koreksi</label>
@@ -1546,7 +1610,7 @@ export const AttendancePage = () => {
                           return <div key={`empty-${idx}`} className="h-12 bg-transparent" />;
                         }
 
-                        const hasAttendance = ['hadir', 'telat', 'alpha', 'alpa', 'sakit', 'cuti', 'dinas'].includes(cell.status);
+                        const hasAttendance = ['hadir', 'telat', 'belum_absen', 'alpha', 'alpa', 'sakit', 'cuti', 'dinas'].includes(cell.status);
 
                         let dotColor = '';
                         let statusText = cell.shiftName || 'Shift Pagi';
@@ -1557,6 +1621,9 @@ export const AttendancePage = () => {
                         } else if (cell.status === 'telat') {
                           dotColor = 'bg-amber-500';
                           statusText = cell.shiftName || 'Shift Pagi';
+                        } else if (cell.status === 'belum_absen') {
+                          dotColor = 'bg-slate-400';
+                          statusText = 'Belum Absen';
                         } else if (cell.status === 'alpha' || cell.status === 'alpa') {
                           dotColor = 'bg-rose-500';
                           statusText = 'Alpha';
@@ -1633,6 +1700,138 @@ export const AttendancePage = () => {
                   >
                     Batal
                   </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* MODAL DETAIL USULAN KOREKSI (KHUSUS ADMIN/SUPER ADMIN) */}
+        {correctionDetailOpen && selectedCorrection && (
+          <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+            <div className="bg-white rounded-2xl shadow-xl border border-slate-100 w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+              <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
+                <h3 className="text-base font-bold text-slate-900">Detail Koreksi</h3>
+                <button
+                  type="button"
+                  onClick={() => setCorrectionDetailOpen(false)}
+                  className="text-slate-400 hover:text-slate-600 text-lg font-bold cursor-pointer"
+                >
+                  ✕
+                </button>
+              </div>
+
+              <div className="p-6 space-y-4 text-xs">
+                <div className="pb-3 border-b border-slate-100">
+                  <span className="text-[11px] text-slate-400 font-medium block">Karyawan</span>
+                  <h4 className="text-base font-bold text-slate-900 leading-tight">
+                    {selectedCorrection.attendance?.user?.name || '-'}
+                  </h4>
+                  <span className="text-xs font-mono text-slate-500 block mt-0.5">
+                    {selectedCorrection.attendance?.user?.employee_id || '-'}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3.5">
+                  <div>
+                    <span className="text-[11px] text-slate-400 block mb-0.5">Tanggal Presensi</span>
+                    <span className="font-semibold text-slate-800">
+                      {selectedCorrection.attendance?.date
+                        ? new Date(selectedCorrection.attendance.date).toLocaleDateString('id-ID', {
+                            day: '2-digit',
+                            month: 'short',
+                            year: 'numeric',
+                          })
+                        : '-'}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-[11px] text-slate-400 block mb-0.5">Pengusul</span>
+                    <span className="font-semibold text-slate-800">
+                      {selectedCorrection.corrected_by_user?.name || '-'}
+                    </span>
+                  </div>
+
+                  <div>
+                    <span className="text-[11px] text-slate-400 block mb-0.5">Masuk</span>
+                    <span className="font-mono font-semibold text-slate-800">
+                      {['hadir', 'telat'].includes(selectedCorrection.new_status)
+                        ? formatTimeHHmm(
+                            selectedCorrection.new_checked_in_at ?? selectedCorrection.attendance?.checked_in_at
+                          )
+                        : '-'}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-[11px] text-slate-400 block mb-0.5">Pulang</span>
+                    <span className="font-mono font-semibold text-slate-800">
+                      {['hadir', 'telat'].includes(selectedCorrection.new_status)
+                        ? formatTimeHHmm(
+                            selectedCorrection.new_checked_out_at ?? selectedCorrection.attendance?.checked_out_at
+                          )
+                        : '-'}
+                    </span>
+                  </div>
+
+                  <div className="col-span-2">
+                    <span className="text-[11px] text-slate-400 block mb-1">Perubahan Status</span>
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      {getStatusBadge(selectedCorrection.old_status)}
+                      <span className="text-slate-400 font-bold">➔</span>
+                      {getStatusBadge(selectedCorrection.new_status)}
+                    </div>
+                  </div>
+
+                  <div className="col-span-2">
+                    <span className="text-[11px] text-slate-400 block mb-0.5">Alasan Usulan</span>
+                    <p className="text-slate-700 leading-relaxed bg-slate-50 p-2.5 rounded-xl border border-slate-100">
+                      {selectedCorrection.reason || '-'}
+                    </p>
+                  </div>
+
+                  {selectedCorrection.status === 'ditolak' && selectedCorrection.rejection_reason && (
+                    <div className="col-span-2">
+                      <span className="text-[11px] text-rose-500 block mb-0.5">Alasan Penolakan</span>
+                      <p className="text-rose-700 bg-rose-50 p-2.5 rounded-xl border border-rose-100">
+                        {selectedCorrection.rejection_reason}
+                      </p>
+                    </div>
+                  )}
+                </div>
+
+                <div className="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setCorrectionDetailOpen(false)}
+                    className="px-4 py-2 border border-slate-200 text-slate-600 hover:bg-slate-50 rounded-xl font-medium cursor-pointer"
+                  >
+                    Tutup
+                  </button>
+                  {selectedCorrection.status === 'menunggu' && canApproveCorrection && (
+                    <>
+                      <button
+                        type="button"
+                        disabled={approvalSubmitting}
+                        onClick={() => {
+                          setCorrectionDetailOpen(false);
+                          setRejectionReason('');
+                          setApprovalError(null);
+                          setRejectModalOpen(true);
+                        }}
+                        className="px-4 py-2 bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 rounded-xl font-semibold transition cursor-pointer disabled:opacity-50"
+                      >
+                        Tolak
+                      </button>
+                      <button
+                        type="button"
+                        disabled={approvalSubmitting}
+                        onClick={() => handleCorrectionApproval(selectedCorrection, 'disetujui')}
+                        className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-semibold transition cursor-pointer disabled:opacity-50"
+                      >
+                        {approvalSubmitting ? 'Memproses...' : 'Setujui'}
+                      </button>
+                    </>
+                  )}
                 </div>
               </div>
             </div>

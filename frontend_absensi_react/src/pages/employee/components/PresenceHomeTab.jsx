@@ -351,6 +351,8 @@ export default function PresenceHomeTab({
                 ? { text: act.leave_type_name || 'Cuti', cls: 'bg-blue-50 text-blue-700 border-blue-100' }
                 : act.status === 'dinas'
                 ? { text: 'Dinas', cls: 'bg-cyan-50 text-cyan-700 border-cyan-100' }
+                : act.status === 'belum_absen'
+                ? { text: 'Belum Absen', cls: 'bg-slate-100 text-slate-700 border-slate-200' }
                 : { text: 'Alpha', cls: 'bg-rose-50 text-rose-700 border-rose-100' };
 
               return (

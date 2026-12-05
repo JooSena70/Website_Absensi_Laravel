@@ -117,7 +117,7 @@ class AbsenceSyncService
                     ['user_id' => $user->id, 'date' => $dateStr],
                     [
                         'shift_id' => $shift->id,
-                        'status' => 'alpha',
+                        'status' => 'belum_absen',
                         'checkout_status' => '-',
                         'is_manual' => false,
                     ]

@@ -286,7 +286,7 @@ class AttendanceMonitoringTest extends TestCase
         $resSuccess->assertStatus(200)
             ->assertJsonPath('data.status', 'hadir')
             ->assertJsonPath('data.checkout_status', 'sudah')
-            ->assertJsonPath('data.is_manual', true);
+            ->assertJsonPath('data.is_manual', false);
 
         // Terverifikasi tersimpan di attendance_corrections
         $this->assertDatabaseHas('attendance_corrections', [
@@ -528,7 +528,7 @@ class AttendanceMonitoringTest extends TestCase
             'id' => $att1->id,
             'status' => 'hadir',
             'checkout_status' => 'sudah',
-            'is_manual' => true,
+            'is_manual' => false,
         ]);
     }
 
@@ -689,11 +689,12 @@ class AttendanceMonitoringTest extends TestCase
                 'is_active' => false,
             ]);
 
-            // Sebelum 17:00 belum tercatat alpha
+            // Sebelum 17:00 belum tercatat belum_absen maupun alpha
             $this->actingAs($this->admin)
                 ->getJson('/api/attendances?date=2026-11-30')
                 ->assertStatus(200)
-                ->assertJsonPath('summary.alpha', 0);
+                ->assertJsonPath('summary.alpha', 0)
+                ->assertJsonPath('summary.belum_absen', 0);
 
             // Setelah jam kerja selesai (17:05 > 17:00)
             Carbon::setTestNow(Carbon::parse('2026-11-30 17:05:00', 'Asia/Jakarta'));
@@ -701,12 +702,12 @@ class AttendanceMonitoringTest extends TestCase
             // Command console tetap berjalan bersih tanpa model Schedule lama
             $this->artisan('attendance:mark-absent')->assertExitCode(0);
 
-            // Aktif (termasuk Admin & Super Admin) tercatat alpha, nonaktif TIDAK tercatat
-            foreach ([$absentUser, $this->admin, $this->superAdmin] as $expectedAlphaUser) {
+            // Aktif (termasuk Admin & Super Admin) tercatat belum_absen (bukan alpha otomatis), nonaktif TIDAK tercatat
+            foreach ([$absentUser, $this->admin, $this->superAdmin] as $expectedAbsentUser) {
                 $this->assertTrue(
-                    Attendance::where('user_id', $expectedAlphaUser->id)
+                    Attendance::where('user_id', $expectedAbsentUser->id)
                         ->whereDate('date', '2026-11-30')
-                        ->where('status', 'alpha')
+                        ->where('status', 'belum_absen')
                         ->exists()
                 );
             }
@@ -716,28 +717,148 @@ class AttendanceMonitoringTest extends TestCase
                     ->exists()
             );
 
-            // Sinkron di halaman karyawan & monitoring/dashboard admin
+            // Sinkron di halaman karyawan & monitoring/dashboard admin (KPI alpha tetap 0 sebelum diputuskan)
             $this->actingAs($absentUser)
                 ->getJson('/api/presence/today')
                 ->assertStatus(200)
-                ->assertJsonPath('data.attendance.status', 'alpha');
+                ->assertJsonPath('data.attendance.status', 'belum_absen');
 
             $this->actingAs($this->admin)
-                ->getJson('/api/attendances?date=2026-11-30&status=alpha')
+                ->getJson('/api/attendances?date=2026-11-30&status=belum_absen')
                 ->assertStatus(200)
                 ->assertJsonFragment(['user_id' => $absentUser->id]);
 
-            $expectedAlphaCount = Attendance::whereDate('date', '2026-11-30')
-                ->where('status', 'alpha')
+            $expectedBelumAbsenCount = Attendance::whereDate('date', '2026-11-30')
+                ->where('status', 'belum_absen')
                 ->count();
-            $this->assertGreaterThanOrEqual(1, $expectedAlphaCount);
+            $this->assertGreaterThanOrEqual(1, $expectedBelumAbsenCount);
 
             $this->actingAs($this->admin)
                 ->getJson('/api/dashboard/summary?date=2026-11-30')
                 ->assertStatus(200)
-                ->assertJsonPath('data.kpi.alpha', $expectedAlphaCount);
+                ->assertJsonPath('data.kpi.alpha', 0);
+
+            // Atasan mengajukan koreksi status belum_absen -> alpha, lalu Admin menyetujui
+            $absentAtt = Attendance::where('user_id', $absentUser->id)
+                ->whereDate('date', '2026-11-30')
+                ->firstOrFail();
+
+            $proposeRes = $this->actingAs($this->supervisorA)
+                ->putJson("/api/admin/attendances/{$absentAtt->id}", [
+                    'status' => 'alpha',
+                    'checkout_status' => '-',
+                    'reason' => 'Pegawai tidak hadir tanpa keterangan',
+                ]);
+            $proposeRes->assertStatus(201);
+            $correctionId = $proposeRes->json('data.id');
+
+            $this->actingAs($this->admin)
+                ->patchJson("/api/attendance-corrections/{$correctionId}/approval", [
+                    'status' => 'disetujui',
+                ])
+                ->assertStatus(200);
+
+            $this->assertSame('alpha', $absentAtt->fresh()->status);
+
+            // Admin juga dapat langsung memutuskan belum_absen -> alpha
+            $adminAtt = Attendance::where('user_id', $this->admin->id)
+                ->whereDate('date', '2026-11-30')
+                ->firstOrFail();
+            $this->actingAs($this->superAdmin)
+                ->putJson("/api/admin/attendances/{$adminAtt->id}", [
+                    'status' => 'alpha',
+                    'checkout_status' => '-',
+                    'reason' => 'Konfirmasi Alpha langsung',
+                ])
+                ->assertStatus(200);
+
+            $this->assertSame('alpha', $adminAtt->fresh()->status);
+            $this->actingAs($this->admin)
+                ->getJson('/api/dashboard/summary?date=2026-11-30')
+                ->assertStatus(200)
+                ->assertJsonPath('data.kpi.alpha', 2);
         } finally {
             Carbon::setTestNow();
         }
+    }
+
+    public function test_correction_to_telat_requires_check_in_time_and_calculates_late_minutes(): void
+    {
+        $att = Attendance::create([
+            'user_id' => $this->employeeA->id,
+            'shift_id' => $this->shiftPagi->id,
+            'date' => '2026-12-04',
+            'status' => 'belum_absen',
+            'checkout_status' => '-',
+            'is_manual' => false,
+        ]);
+
+        // Gagal jika status telat tanpa jam masuk
+        $this->actingAs($this->admin)
+            ->putJson("/api/admin/attendances/{$att->id}", [
+                'status' => 'telat',
+                'reason' => 'Terlambat datang',
+            ])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['check_in_time']);
+
+        // Berhasil dengan jam masuk 08:25 & jam pulang 17:05 -> late_minutes = 25 (shift 08:00)
+        $res = $this->actingAs($this->admin)
+            ->putJson("/api/admin/attendances/{$att->id}", [
+                'status' => 'telat',
+                'check_in_time' => '08:25',
+                'check_out_time' => '17:05',
+                'reason' => 'Terlambat datang ke kantor',
+            ]);
+
+        $res->assertStatus(200)
+            ->assertJsonPath('data.status', 'telat')
+            ->assertJsonPath('data.late_minutes', 25)
+            ->assertJsonPath('data.checkout_status', 'sudah')
+            ->assertJsonPath('data.is_manual', false);
+
+        $fresh = $att->fresh();
+        $this->assertSame('08:25', $fresh->checked_in_at->timezone('Asia/Jakarta')->format('H:i'));
+        $this->assertSame('17:05', $fresh->checked_out_at->timezone('Asia/Jakarta')->format('H:i'));
+    }
+
+    public function test_supervisor_proposal_carries_check_in_and_out_times_to_approval(): void
+    {
+        $att = Attendance::create([
+            'user_id' => $this->employeeA->id,
+            'shift_id' => $this->shiftPagi->id,
+            'date' => '2026-12-04',
+            'status' => 'belum_absen',
+            'checkout_status' => '-',
+            'is_manual' => false,
+        ]);
+
+        $propose = $this->actingAs($this->supervisorA)
+            ->putJson("/api/admin/attendances/{$att->id}", [
+                'status' => 'telat',
+                'check_in_time' => '08:18',
+                'check_out_time' => '',
+                'checkout_status' => 'belum',
+                'reason' => 'Lupa absen pulang, masuk jam 08:18',
+            ]);
+
+        $propose->assertStatus(201);
+        $correctionId = $propose->json('data.id');
+        $this->assertNotNull($propose->json('data.new_checked_in_at'));
+        $this->assertNull($propose->json('data.new_checked_out_at'));
+
+        $this->actingAs($this->admin)
+            ->patchJson("/api/attendance-corrections/{$correctionId}/approval", [
+                'status' => 'disetujui',
+            ])
+            ->assertStatus(200);
+
+        $fresh = $att->fresh();
+        $this->assertSame('telat', $fresh->status);
+        $this->assertSame(18, $fresh->late_minutes);
+        $this->assertSame('08:18', $fresh->checked_in_at->timezone('Asia/Jakarta')->format('H:i'));
+        $this->assertNull($fresh->checked_out_at);
+        $this->assertSame('belum', $fresh->checkout_status);
+        $this->assertFalse((bool) $fresh->is_manual);
     }
 }

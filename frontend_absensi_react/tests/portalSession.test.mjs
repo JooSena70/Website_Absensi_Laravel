@@ -11,6 +11,7 @@ import {
   isIdleExpired,
   canAutoSwitchPortal,
   resolvePortalFromApiUrl,
+  resolveLoginPathForPortal,
   sanitizeRedirectPath,
 } from '../src/utils/portalSession.js';
 
@@ -114,8 +115,11 @@ test('sanitizeRedirectPath prevents open redirects and cross-portal mismatch', (
   assert.equal(sanitizeRedirectPath('/admin/login', 'admin'), '/admin/dashboard');
 
   assert.equal(sanitizeRedirectPath('/presensi', 'presence'), '/presensi');
+  assert.equal(sanitizeRedirectPath('/presensi/login', 'presence'), '/presensi');
   assert.equal(sanitizeRedirectPath('/admin/dashboard', 'presence'), '/presensi');
   assert.equal(sanitizeRedirectPath('https://evil.com', 'presence'), '/presensi');
+  assert.equal(resolveLoginPathForPortal('presence'), '/presensi/login');
+  assert.equal(resolveLoginPathForPortal('admin'), '/admin/login');
 });
 
 test('migrateLegacyStorage removes single-session keys and clearSession removes only one portal', () => {
