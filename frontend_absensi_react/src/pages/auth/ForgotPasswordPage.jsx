@@ -4,7 +4,7 @@ import authService from '../../api/authService';
 
 export const ForgotPasswordPage = () => {
   const [searchParams] = useSearchParams();
-  const backLoginPath = searchParams.get('portal') === 'admin' ? '/admin/login' : '/login';
+  const backLoginPath = searchParams.get('portal') === 'admin' ? '/admin/login' : '/presensi/login';
   const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');

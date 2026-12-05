@@ -86,6 +86,7 @@ class AttendanceController extends Controller
             'sakit' => (clone $baseQuery)->where('status', 'sakit')->count(),
             'cuti' => (clone $baseQuery)->where('status', 'cuti')->count(),
             'dinas' => (clone $baseQuery)->where('status', 'dinas')->count(),
+            'belum_absen' => (clone $baseQuery)->where('status', 'belum_absen')->count(),
             'alpha' => (clone $baseQuery)->where('status', 'alpha')->count(),
         ];
 
@@ -115,7 +116,7 @@ class AttendanceController extends Controller
                         $q->where('checkin_distance_m', '>', 100)
                           ->orWhere('checkin_accuracy_m', '>', 100);
                     });
-            } elseif (in_array($st, ['hadir', 'telat', 'alpha', 'sakit', 'cuti', 'dinas'])) {
+            } elseif (in_array($st, ['hadir', 'telat', 'belum_absen', 'alpha', 'sakit', 'cuti', 'dinas'])) {
                 $query->where('status', $st);
             }
         }

@@ -19,6 +19,8 @@ class AttendanceCorrection extends Model
         'new_status',
         'old_checkout_status',
         'new_checkout_status',
+        'new_checked_in_at',
+        'new_checked_out_at',
         'reason',
         'status',
         'approved_by',
@@ -30,6 +32,8 @@ class AttendanceCorrection extends Model
     protected function casts(): array
     {
         return [
+            'new_checked_in_at' => 'datetime',
+            'new_checked_out_at' => 'datetime',
             'approved_at' => 'datetime',
             'created_at' => 'datetime',
         ];

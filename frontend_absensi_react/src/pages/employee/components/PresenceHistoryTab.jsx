@@ -141,6 +141,8 @@ export default function PresenceHistoryTab({ userData }) {
         return 'bg-blue-500';
       case 'dinas':
         return 'bg-teal-500';
+      case 'belum_absen':
+        return 'bg-slate-400';
       case 'alpha':
         return 'bg-rose-500';
       default:
@@ -212,6 +214,13 @@ export default function PresenceHistoryTab({ userData }) {
       return (
         <span className="bg-teal-50 text-teal-700 text-xs font-bold px-2.5 py-0.5 rounded-full border border-teal-200">
           Tugas Dinas Luar
+        </span>
+      );
+    }
+    if (att.status === 'belum_absen') {
+      return (
+        <span className="bg-slate-100 text-slate-700 text-xs font-bold px-2.5 py-0.5 rounded-full border border-slate-200">
+          Belum Absen
         </span>
       );
     }

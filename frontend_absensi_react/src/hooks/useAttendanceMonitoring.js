@@ -35,6 +35,7 @@ export const useAttendanceMonitoring = () => {
     sakit: 0,
     cuti: 0,
     dinas: 0,
+    belum_absen: 0,
     alpha: 0,
   });
   const [dailyPagination, setDailyPagination] = useState({

@@ -15,7 +15,7 @@ export default function EmployeePresencePage() {
 
   const handleLogout = async () => {
     await logoutPresensi();
-    navigate('/login', { replace: true });
+    navigate('/presensi/login', { replace: true });
   };
 
   // Tab: 'home', 'history', 'camera', 'leave', 'profile', 'announcements'

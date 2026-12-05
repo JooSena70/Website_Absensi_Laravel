@@ -190,8 +190,8 @@ class CalendarController extends Controller
             } elseif ($isFuture) {
                 $status = 'belum_berjalan';
             } else {
-                // Hari kerja di masa lalu/hari ini tanpa record kehadiran
-                $status = $dateCarbon->eq($today) ? 'belum_absen' : 'alpha';
+                // Hari kerja tanpa record kehadiran ditampilkan sebagai belum_absen (bukan alpha otomatis)
+                $status = 'belum_absen';
             }
 
             $currentShift = $attendance?->shift ?? $defaultShift;

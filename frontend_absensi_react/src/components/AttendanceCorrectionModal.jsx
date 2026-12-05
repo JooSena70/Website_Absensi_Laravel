@@ -28,6 +28,8 @@ export const AttendanceCorrectionModal = ({ item, onClose, onSuccess }) => {
     const map = {
       hadir: 'Tepat Waktu',
       telat: 'Telat',
+      belum_absen: 'Belum Absen',
+      alpha: 'Alpha',
       alpa: 'Alpa',
       izin: 'Izin',
       sakit: 'Sakit',

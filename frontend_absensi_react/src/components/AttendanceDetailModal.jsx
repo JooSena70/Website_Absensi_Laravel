@@ -10,7 +10,7 @@ export const AttendanceDetailModal = ({ item, onClose }) => {
   // Ambil blob foto selfie
   useEffect(() => {
     let active = true;
-    if (!item || !item.id || ['alpa', 'izin', 'sakit', 'cuti'].includes(item.status)) {
+    if (!item || !item.id || ['alpa', 'alpha', 'belum_absen', 'izin', 'sakit', 'cuti'].includes(item.status)) {
       return;
     }
 

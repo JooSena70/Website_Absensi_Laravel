@@ -151,9 +151,13 @@ class AttendanceAdminController extends Controller
             abort(403, 'Akses ditolak.');
         }
 
-        $attendance->loadMissing('user');
+        $attendance->loadMissing(['user', 'shift']);
         $newStatus = $request->status === 'alpa' ? 'alpha' : $request->status;
         $now = Carbon::now('Asia/Jakarta');
+        [$checkedInAt, $checkedOutAt] = $this->resolveCorrectionTimestamps($request, $attendance, $newStatus);
+        $resolvedCheckoutStatus = $checkedOutAt
+            ? 'sudah'
+            : ($request->checkout_status ?? $attendance->checkout_status);
 
         // Atasan hanya boleh mengusulkan koreksi untuk bawahan / divisi sendiri
         if ($user->role === 'atasan') {
@@ -176,7 +180,9 @@ class AttendanceAdminController extends Controller
                 'old_status' => $attendance->status,
                 'new_status' => $newStatus,
                 'old_checkout_status' => $attendance->checkout_status,
-                'new_checkout_status' => $request->checkout_status ?? $attendance->checkout_status,
+                'new_checkout_status' => $resolvedCheckoutStatus,
+                'new_checked_in_at' => $checkedInAt,
+                'new_checked_out_at' => $checkedOutAt,
                 'reason' => $request->reason,
                 'status' => 'menunggu',
                 'created_at' => $now,
@@ -193,10 +199,10 @@ class AttendanceAdminController extends Controller
         }
 
         // Admin / Super Admin eksekusi langsung
-        return DB::transaction(function () use ($request, $attendance, $newStatus, $user, $now) {
+        return DB::transaction(function () use ($request, $attendance, $newStatus, $user, $now, $checkedInAt, $checkedOutAt, $resolvedCheckoutStatus) {
             $oldStatus = $attendance->status;
             $oldCheckout = $attendance->checkout_status;
-            $newCheckout = $request->checkout_status ?? $oldCheckout;
+            $newCheckout = $resolvedCheckoutStatus;
 
             // Selesaikan usulan pending jika Admin langsung mengoreksi baris terkait
             AttendanceCorrection::where('attendance_id', $attendance->id)
@@ -215,6 +221,8 @@ class AttendanceAdminController extends Controller
                 'new_status' => $newStatus,
                 'old_checkout_status' => $oldCheckout,
                 'new_checkout_status' => $newCheckout,
+                'new_checked_in_at' => $checkedInAt,
+                'new_checked_out_at' => $checkedOutAt,
                 'reason' => $request->reason,
                 'status' => 'disetujui',
                 'approved_by' => $user->id,
@@ -222,12 +230,14 @@ class AttendanceAdminController extends Controller
                 'created_at' => $now,
             ]);
 
-            // 2. Update data absensi
+            // 2. Update data absensi (tanpa menyentuh is_manual agar kuota presensi manual pegawai tetap utuh)
             $attendance->status = $newStatus;
-            if ($request->filled('checkout_status')) {
-                $attendance->checkout_status = $request->checkout_status;
+            $attendance->checked_in_at = $checkedInAt;
+            $attendance->checked_out_at = $checkedOutAt;
+            $attendance->late_minutes = $this->calculateLateMinutes($attendance, $checkedInAt, $newStatus);
+            if ($checkedOutAt || $request->filled('checkout_status')) {
+                $attendance->checkout_status = $newCheckout;
             }
-            $attendance->is_manual = true;
             $attendance->manual_reason = $request->reason;
             $attendance->verified_by = $user->id;
             $attendance->save();
@@ -280,11 +290,18 @@ class AttendanceAdminController extends Controller
 
                 $attendance = $correction->attendance;
                 if ($attendance) {
+                    $attendance->loadMissing('shift');
                     $attendance->status = $correction->new_status;
+                    $attendance->checked_in_at = $correction->new_checked_in_at;
+                    $attendance->checked_out_at = $correction->new_checked_out_at;
+                    $attendance->late_minutes = $this->calculateLateMinutes(
+                        $attendance,
+                        $correction->new_checked_in_at,
+                        $correction->new_status
+                    );
                     if ($correction->new_checkout_status !== null) {
                         $attendance->checkout_status = $correction->new_checkout_status;
                     }
-                    $attendance->is_manual = true;
                     $attendance->manual_reason = $correction->reason;
                     $attendance->verified_by = $user->id;
                     $attendance->save();
@@ -337,5 +354,45 @@ class AttendanceAdminController extends Controller
         return response()->json([
             'message' => 'Usulan koreksi kehadiran berhasil dibatalkan.',
         ]);
+    }
+
+    private function resolveCorrectionTimestamps(Request $request, Attendance $attendance, string $newStatus): array
+    {
+        if (! in_array($newStatus, ['hadir', 'telat'], true)) {
+            return [null, null];
+        }
+
+        $dateStr = $attendance->date ? Carbon::parse($attendance->date)->toDateString() : Carbon::now('Asia/Jakarta')->toDateString();
+
+        $checkedInAt = $attendance->checked_in_at;
+        if ($request->filled('check_in_time')) {
+            $checkedInAt = Carbon::parse("{$dateStr} {$request->check_in_time}", 'Asia/Jakarta');
+        } elseif ($request->exists('check_in_time')) {
+            $checkedInAt = null;
+        }
+
+        $checkedOutAt = $attendance->checked_out_at;
+        if ($request->filled('check_out_time')) {
+            $checkedOutAt = Carbon::parse("{$dateStr} {$request->check_out_time}", 'Asia/Jakarta');
+            if ($checkedInAt && $checkedOutAt->lt($checkedInAt)) {
+                $checkedOutAt->addDay();
+            }
+        } elseif ($request->exists('check_out_time')) {
+            $checkedOutAt = null;
+        }
+
+        return [$checkedInAt, $checkedOutAt];
+    }
+
+    private function calculateLateMinutes(Attendance $attendance, ?Carbon $checkedInAt, string $newStatus): int
+    {
+        if ($newStatus !== 'telat' || ! $checkedInAt || ! $attendance->shift) {
+            return 0;
+        }
+
+        $dateStr = $attendance->date ? Carbon::parse($attendance->date)->toDateString() : $checkedInAt->copy()->timezone('Asia/Jakarta')->toDateString();
+        $shiftStart = Carbon::parse("{$dateStr} {$attendance->shift->start_time}", 'Asia/Jakarta');
+
+        return max(0, (int) $shiftStart->diffInMinutes($checkedInAt->copy()->timezone('Asia/Jakarta'), false));
     }
 }

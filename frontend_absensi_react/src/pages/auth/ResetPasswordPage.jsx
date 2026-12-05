@@ -6,7 +6,7 @@ export const ResetPasswordPage = () => {
   const [searchParams] = useSearchParams();
   const token = searchParams.get('token') || '';
   const emailQuery = searchParams.get('email') || '';
-  const backLoginPath = searchParams.get('portal') === 'admin' ? '/admin/login' : '/login';
+  const backLoginPath = searchParams.get('portal') === 'admin' ? '/admin/login' : '/presensi/login';
 
   const [email, setEmail] = useState(emailQuery);
   const [password, setPassword] = useState('');

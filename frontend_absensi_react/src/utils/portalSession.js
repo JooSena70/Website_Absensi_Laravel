@@ -35,7 +35,7 @@ export function resolvePortalFromPath(pathname = '') {
 }
 
 export function resolveLoginPathForPortal(portal) {
-  return portal === 'admin' ? '/admin/login' : '/login';
+  return portal === 'admin' ? '/admin/login' : '/presensi/login';
 }
 
 export function isIdleExpired(session, now = Date.now()) {
@@ -137,7 +137,7 @@ export function sanitizeRedirectPath(rawRedirect, portal) {
     return fallback;
   }
 
-  if (pathname === '/login') return fallback;
+  if (pathname === '/login' || pathname === '/presensi/login') return fallback;
   if (pathname === '/presensi' || pathname === '/attendance' || pathname === '/history') {
     return trimmed;
   }

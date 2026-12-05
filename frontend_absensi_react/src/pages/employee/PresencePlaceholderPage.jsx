@@ -151,7 +151,7 @@ export default function PresencePlaceholderPage() {
               type="button"
               onClick={async () => {
                 await logoutPresensi();
-                navigate('/login', { replace: true });
+                navigate('/presensi/login', { replace: true });
               }}
               className="w-full py-2.5 px-4 bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 text-xs font-semibold rounded-xl shadow-2xs transition-colors flex items-center justify-center gap-2"
             >

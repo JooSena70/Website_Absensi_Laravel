@@ -50,14 +50,15 @@ const RoleBasedRedirect = () => {
     return <Navigate to="/presensi" replace />;
   }
 
-  return <Navigate to="/login" replace />;
+  return <Navigate to="/presensi/login" replace />;
 };
 
 function App() {
   return (
     <Routes>
       {/* Rute Publik */}
-      <Route path="/login" element={<LoginPage portal="presence" />} />
+      <Route path="/presensi/login" element={<LoginPage portal="presence" />} />
+      <Route path="/login" element={<Navigate to="/presensi/login" replace />} />
       <Route path="/admin/login" element={<AdminLoginPage />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route path="/reset-password" element={<ResetPasswordPage />} />
