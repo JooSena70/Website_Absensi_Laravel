@@ -6,6 +6,12 @@ export const presenceService = {
     return response.data;
   },
 
+  getMySchedules: async (month) => {
+    const params = month ? { month } : {};
+    const response = await client.get('/presence/schedules', { params });
+    return response.data;
+  },
+
   getMonthlyHistory: async (month, year) => {
     const params = {};
     if (month) params.month = month;

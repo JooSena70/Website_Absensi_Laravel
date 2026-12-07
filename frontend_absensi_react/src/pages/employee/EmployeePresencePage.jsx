@@ -1,10 +1,11 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { presenceService } from '../../api/presenceService';
 import PresenceHomeTab from './components/PresenceHomeTab';
 import PresenceCameraTab from './components/PresenceCameraTab';
 import PresenceHistoryTab from './components/PresenceHistoryTab';
+import PresenceScheduleTab from './components/PresenceScheduleTab';
 import PresenceLeaveTab from './components/PresenceLeaveTab';
 import PresenceProfileTab from './components/PresenceProfileTab';
 import PresenceAnnouncementTab from './components/PresenceAnnouncementTab';
@@ -34,7 +35,6 @@ export default function EmployeePresencePage() {
   // Fetch data presensi hari ini
   const fetchDashboardData = useCallback(async () => {
     try {
-      setLoading(true);
       setError(null);
       const res = await presenceService.getTodayData();
       if (res.status === 'success') {
@@ -49,8 +49,26 @@ export default function EmployeePresencePage() {
   }, []);
 
   useEffect(() => {
-    fetchDashboardData();
-  }, [fetchDashboardData]);
+    let active = true;
+    presenceService
+      .getTodayData()
+      .then((res) => {
+        if (active && res.status === 'success') {
+          setTodayData(res.data);
+          setError(null);
+        }
+      })
+      .catch((err) => {
+        console.error('Gagal mengambil data presensi hari ini:', err);
+        if (active) setError('Gagal memuat data presensi. Periksa koneksi internet Anda.');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Handler Kirim Presensi Manual
   const handleSubmitManualPresence = async (e) => {
@@ -134,7 +152,12 @@ export default function EmployeePresencePage() {
               />
             )}
 
-            {/* 2. TAB RIWAYAT (SESUAI MOCKUP RIWAYAT_PRESENSI_MOBILE.PNG & DETAIL_PRESENSI_KARYAWAN.PNG) */}
+            {/* 2. TAB JADWAL PRIBADI (TERPISAH DARI RIWAYAT KEHADIRAN) */}
+            {activeTab === 'schedule' && (
+              <PresenceScheduleTab />
+            )}
+
+            {/* 3. TAB RIWAYAT (SESUAI MOCKUP RIWAYAT_PRESENSI_MOBILE.PNG & DETAIL_PRESENSI_KARYAWAN.PNG) */}
             {activeTab === 'history' && (
               <PresenceHistoryTab userData={todayData?.user || user} />
             )}
@@ -162,13 +185,13 @@ export default function EmployeePresencePage() {
           </>
         )}
 
-        {/* 4-ITEM BOTTOM NAVIGATION BAR */}
-        <div className="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-white border-t border-slate-200/90 py-1.5 px-3 flex justify-around items-center z-40 shadow-lg">
+        {/* 5-ITEM BOTTOM NAVIGATION BAR */}
+        <div className="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-white border-t border-slate-200/90 py-1.5 px-2 flex justify-around items-center z-40 shadow-lg">
           {/* 1. Beranda */}
           <button
             type="button"
             onClick={() => setActiveTab('home')}
-            className={`flex flex-col items-center justify-center py-1 w-16 transition-colors cursor-pointer ${
+            className={`flex flex-col items-center justify-center py-1 w-14 transition-colors cursor-pointer ${
               activeTab === 'home'
                 ? 'text-[#2563eb] font-bold'
                 : 'text-slate-500 hover:text-slate-700 font-medium'
@@ -180,27 +203,43 @@ export default function EmployeePresencePage() {
             <span className="text-[10px] leading-tight">Beranda</span>
           </button>
 
-          {/* 2. Riwayat */}
+          {/* 2. Jadwal Saya */}
+          <button
+            type="button"
+            onClick={() => setActiveTab('schedule')}
+            className={`flex flex-col items-center justify-center py-1 w-14 transition-colors cursor-pointer ${
+              activeTab === 'schedule'
+                ? 'text-[#2563eb] font-bold'
+                : 'text-slate-500 hover:text-slate-700 font-medium'
+            }`}
+          >
+            <svg className="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={activeTab === 'schedule' ? '2.4' : '1.8'} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+            </svg>
+            <span className="text-[10px] leading-tight">Jadwal</span>
+          </button>
+
+          {/* 3. Riwayat */}
           <button
             type="button"
             onClick={() => setActiveTab('history')}
-            className={`flex flex-col items-center justify-center py-1 w-16 transition-colors cursor-pointer ${
+            className={`flex flex-col items-center justify-center py-1 w-14 transition-colors cursor-pointer ${
               activeTab === 'history'
                 ? 'text-[#2563eb] font-bold'
                 : 'text-slate-500 hover:text-slate-700 font-medium'
             }`}
           >
             <svg className="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={activeTab === 'history' ? '2.4' : '1.8'} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={activeTab === 'history' ? '2.4' : '1.8'} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
             <span className="text-[10px] leading-tight">Riwayat</span>
           </button>
 
-          {/* 3. Pengajuan */}
+          {/* 4. Pengajuan */}
           <button
             type="button"
             onClick={() => setActiveTab('leave')}
-            className={`flex flex-col items-center justify-center py-1 w-16 transition-colors cursor-pointer ${
+            className={`flex flex-col items-center justify-center py-1 w-14 transition-colors cursor-pointer ${
               activeTab === 'leave'
                 ? 'text-[#2563eb] font-bold'
                 : 'text-slate-500 hover:text-slate-700 font-medium'
@@ -212,11 +251,11 @@ export default function EmployeePresencePage() {
             <span className="text-[10px] leading-tight">Pengajuan</span>
           </button>
 
-          {/* 4. Profil */}
+          {/* 5. Profil */}
           <button
             type="button"
             onClick={() => setActiveTab('profile')}
-            className={`flex flex-col items-center justify-center py-1 w-16 transition-colors cursor-pointer ${
+            className={`flex flex-col items-center justify-center py-1 w-14 transition-colors cursor-pointer ${
               activeTab === 'profile'
                 ? 'text-[#2563eb] font-bold'
                 : 'text-slate-500 hover:text-slate-700 font-medium'

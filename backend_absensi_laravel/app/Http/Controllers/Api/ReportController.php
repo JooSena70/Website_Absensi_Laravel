@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Attendance;
+use App\Models\Schedule;
 use App\Models\User;
 use App\Services\AbsenceSyncService;
 use App\Services\ActivityLogger;
@@ -182,10 +183,26 @@ class ReportController extends Controller
 
         $attendancesByUser = $attendances->groupBy('user_id');
 
+        $scheduledActiveByUser = Schedule::whereIn('user_id', $userIds)
+            ->whereBetween('date', [$startDate->toDateString(), $endDate->toDateString()])
+            ->whereHas('shift', fn ($q) => $q->where('is_off', false))
+            ->select('user_id', DB::raw('count(*) as total'))
+            ->groupBy('user_id')
+            ->pluck('total', 'user_id');
+
+        $usersWithAnySchedule = Schedule::whereIn('user_id', $userIds)
+            ->whereBetween('date', [$startDate->toDateString(), $endDate->toDateString()])
+            ->distinct()
+            ->pluck('user_id')
+            ->flip();
+
         $report = [];
 
         foreach ($users as $u) {
             $userStats = $attendancesByUser->get($u->id, collect());
+            $userTotalDays = $usersWithAnySchedule->has($u->id)
+                ? (int) ($scheduledActiveByUser[$u->id] ?? 0)
+                : $totalWorkingDays;
 
             $hadir = (int) ($userStats->firstWhere('status', 'hadir')?->count ?? 0);
             $telat = (int) ($userStats->firstWhere('status', 'telat')?->count ?? 0);
@@ -207,11 +224,11 @@ class ReportController extends Controller
                 'division_id' => $u->division_id,
                 'division_name' => $u->division?->name ?? '-',
                 'office_location_name' => $u->officeLocation?->name ?? 'Kantor Pusat',
-                'total_hari' => $totalWorkingDays,
+                'total_hari' => $userTotalDays,
                 'hadir' => $hadir,
                 'telat' => $telat,
                 'total_hadir' => $totalHadir,
-                'total_kehadiran' => "{$totalHadir}/{$totalWorkingDays}",
+                'total_kehadiran' => "{$totalHadir}/{$userTotalDays}",
                 'alpa' => $alpa,
                 'alpha' => $alpa,
                 'izin' => $izin,

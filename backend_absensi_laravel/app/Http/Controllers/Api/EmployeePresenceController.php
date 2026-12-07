@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Attendance;
+use App\Models\Holiday;
 use App\Models\LeaveRequest;
 use App\Models\OfficeLocation;
+use App\Models\Schedule;
 use App\Models\Setting;
 use App\Models\Shift;
 use App\Models\User;
@@ -25,23 +27,50 @@ class EmployeePresenceController extends Controller
         ], 403);
     }
 
-    private function resolveUserShift(User $user): ?Shift
+    /**
+     * Resolusi jadwal & shift aktif user dari tabel schedules.
+     * Mengembalikan [$schedule, $shift, $effectiveDate].
+     */
+    private function resolveUserScheduleAndShift(User $user, Carbon $now): array
     {
-        if ($user->division_id) {
-            $divShift = Shift::where('division_id', $user->division_id)
-                ->where('is_active', true)
+        $todayDate = $now->toDateString();
+        $yesterdayDate = $now->copy()->subDay()->toDateString();
+        $graceMin = max(0, (int) Setting::get('checkout_grace_period_min', 120));
+
+        // 1. Periksa shift malam kemarin jika masih aktif / menunggu absen pulang
+        $yesterdaySchedule = Schedule::with('shift')
+            ->where('user_id', $user->id)
+            ->whereDate('date', $yesterdayDate)
+            ->first();
+
+        if ($yesterdaySchedule && $yesterdaySchedule->shift && $yesterdaySchedule->shift->is_active && $yesterdaySchedule->shift->isOvernight()) {
+            $shift = $yesterdaySchedule->shift;
+            $windowEnd = Carbon::parse($todayDate . ' ' . $shift->end_time, 'Asia/Jakarta')->addMinutes($graceMin);
+            $yesterdayAttendance = Attendance::where('user_id', $user->id)
+                ->whereDate('date', $yesterdayDate)
                 ->first();
-            if ($divShift) {
-                return $divShift;
+
+            if ($now->lte($windowEnd) && (!$yesterdayAttendance || $yesterdayAttendance->checkout_status === 'belum')) {
+                return [$yesterdaySchedule, $shift, $yesterdayDate];
             }
         }
 
-        return Shift::where('is_active', true)->first();
+        // 2. Periksa jadwal hari ini (termasuk template Libur)
+        $todaySchedule = Schedule::with('shift')
+            ->where('user_id', $user->id)
+            ->whereDate('date', $todayDate)
+            ->first();
+
+        if ($todaySchedule && $todaySchedule->shift && $todaySchedule->shift->is_active) {
+            return [$todaySchedule, $todaySchedule->shift, $todayDate];
+        }
+
+        return [null, null, $todayDate];
     }
 
     private function resolveCheckInStatus(?Shift $shift, Carbon $now, string $todayDate): array
     {
-        if (!$shift) {
+        if (!$shift || $shift->is_off || !$shift->start_time) {
             return ['hadir', 0];
         }
 
@@ -59,15 +88,15 @@ class EmployeePresenceController extends Controller
     /**
      * Hitung jendela waktu buka/tutup untuk Presensi Masuk dan Absen Pulang.
      */
-    private function resolvePresenceWindows(?Shift $shift, ?Attendance $attendance, Carbon $now): array
+    private function resolvePresenceWindows(?Shift $shift, ?Attendance $attendance, Carbon $now, ?string $scheduleDate = null): array
     {
-        $todayDate = $now->toDateString();
+        $todayDate = $scheduleDate ?? $now->toDateString();
         $openBeforeMin = max(0, (int) Setting::get('checkin_open_before_min', 45));
         $graceMin = max(0, (int) Setting::get('checkout_grace_period_min', 120));
 
         $shiftStart = null;
         $shiftEnd = null;
-        if ($shift) {
+        if ($shift && !$shift->is_off && $shift->start_time && $shift->end_time) {
             $shiftStart = Carbon::parse($todayDate . ' ' . $shift->start_time, 'Asia/Jakarta');
             $shiftEnd = Carbon::parse($todayDate . ' ' . $shift->end_time, 'Asia/Jakarta');
             if ($shiftEnd->lte($shiftStart)) {
@@ -76,17 +105,30 @@ class EmployeePresenceController extends Controller
         }
 
         // 1. Jendela Presensi Masuk
-        if ($attendance && ($attendance->checked_in_at || in_array($attendance->status, ['sakit', 'cuti', 'dinas']))) {
+        if ($attendance && in_array($attendance->status, ['sakit', 'cuti', 'dinas'])) {
+            $statusLabel = ucfirst($attendance->status);
+            $checkin = [
+                'open' => false,
+                'status' => 'leave',
+                'message' => "Status hari ini {$statusLabel}, presensi tidak diwajibkan.",
+            ];
+        } elseif ($attendance && $attendance->checked_in_at) {
             $checkin = [
                 'open' => false,
                 'status' => 'done',
                 'message' => 'Presensi masuk hari ini sudah tercatat.',
             ];
+        } elseif ($shift && $shift->is_off) {
+            $checkin = [
+                'open' => false,
+                'status' => 'off',
+                'message' => 'Hari ini jadwal Anda Libur.',
+            ];
         } elseif (!$shiftStart || !$shiftEnd) {
             $checkin = [
                 'open' => false,
-                'status' => 'no_shift',
-                'message' => 'Jadwal shift belum dikonfigurasi.',
+                'status' => 'no_schedule',
+                'message' => 'Belum ada jadwal, segera hubungi atasan',
             ];
         } else {
             $openAt = $shiftStart->copy()->subMinutes($openBeforeMin);
@@ -118,7 +160,21 @@ class EmployeePresenceController extends Controller
         }
 
         // 2. Jendela Absen Pulang (harus sudah masuk & maksimal +graceMin setelah jam pulang shift)
-        if (!$attendance || !$attendance->checked_in_at) {
+        if ($attendance && in_array($attendance->status, ['sakit', 'cuti', 'dinas'])) {
+            $checkout = [
+                'open' => false,
+                'status' => 'leave',
+                'grace_minutes' => $graceMin,
+                'message' => 'Presensi pulang tidak diperlukan pada hari izin/cuti/dinas.',
+            ];
+        } elseif ($shift && $shift->is_off) {
+            $checkout = [
+                'open' => false,
+                'status' => 'off',
+                'grace_minutes' => $graceMin,
+                'message' => 'Hari ini jadwal Anda Libur.',
+            ];
+        } elseif (!$attendance || !$attendance->checked_in_at) {
             $checkout = [
                 'open' => false,
                 'status' => 'not_checked_in',
@@ -215,16 +271,16 @@ class EmployeePresenceController extends Controller
         $totalQuota = $eligibleForLeave ? max($policy['annual_leave_quota'], $remainingQuota) : 0;
         $usedQuota = $eligibleForLeave ? max(0, $totalQuota - $remainingQuota) : 0;
 
-        // Resolusi Shift
-        $shift = $this->resolveUserShift($user);
+        // Resolusi Jadwal & Shift
+        [$schedule, $shift, $effectiveDate] = $this->resolveUserScheduleAndShift($user, $now);
         $resolvedOffice = $user->officeLocation ?? OfficeLocation::where('is_active', true)->first();
 
         // Status Kehadiran Hari Ini
         $attendance = Attendance::where('user_id', $user->id)
-            ->whereDate('date', $todayDate)
+            ->whereDate('date', $effectiveDate)
             ->first();
 
-        $presenceWindows = $this->resolvePresenceWindows($shift, $attendance, $now);
+        $presenceWindows = $this->resolvePresenceWindows($shift, $attendance, $now, $effectiveDate);
 
         $manualUsed = Attendance::where('user_id', $user->id)
             ->whereYear('date', $now->year)
@@ -327,10 +383,12 @@ class EmployeePresenceController extends Controller
                 'shift' => $shift ? [
                     'id' => $shift->id,
                     'name' => $shift->name,
+                    'is_off' => (bool) $shift->is_off,
                     'start_time' => $shift->start_time,
                     'end_time' => $shift->end_time,
                     'late_tolerance_min' => max(0, (int) Setting::get('late_tolerance_min', $shift->late_tolerance_min ?? 15)),
                 ] : null,
+                'schedule_id' => $schedule?->id,
                 'attendance' => $attendance,
                 'presence_windows' => $presenceWindows,
                 'manual_quota' => [
@@ -363,15 +421,14 @@ class EmployeePresenceController extends Controller
             return $this->inactiveAccountResponse();
         }
         $now = Carbon::now('Asia/Jakarta');
-        $todayDate = $now->toDateString();
+        [$schedule, $shift, $effectiveDate] = $this->resolveUserScheduleAndShift($user, $now);
 
         // Cek apakah sudah absen hari ini & masih dalam jam buka presensi masuk
         $existing = Attendance::where('user_id', $user->id)
-            ->whereDate('date', $todayDate)
+            ->whereDate('date', $effectiveDate)
             ->first();
 
-        $shift = $this->resolveUserShift($user);
-        $windows = $this->resolvePresenceWindows($shift, $existing, $now);
+        $windows = $this->resolvePresenceWindows($shift, $existing, $now, $effectiveDate);
 
         if (!$windows['checkin']['open']) {
             return response()->json([
@@ -403,15 +460,16 @@ class EmployeePresenceController extends Controller
             ], 422);
         }
 
-        [$status, $lateMinutes] = $this->resolveCheckInStatus($shift, $now, $todayDate);
+        [$status, $lateMinutes] = $this->resolveCheckInStatus($shift, $now, $effectiveDate);
 
         // Simpan File Swafoto
         $photoPath = $request->file('photo')->store('attendance-photos/' . $now->format('Y/m'), 'public');
 
         $attendance = Attendance::create([
             'user_id' => $user->id,
-            'date' => $todayDate,
+            'date' => $effectiveDate,
             'shift_id' => $shift?->id,
+            'schedule_id' => $schedule?->id,
             'status' => $status,
             'checked_in_at' => $now,
             'late_minutes' => $lateMinutes,
@@ -448,14 +506,13 @@ class EmployeePresenceController extends Controller
             return $this->inactiveAccountResponse();
         }
         $now = Carbon::now('Asia/Jakarta');
-        $todayDate = $now->toDateString();
+        [, $shift, $effectiveDate] = $this->resolveUserScheduleAndShift($user, $now);
 
         $attendance = Attendance::where('user_id', $user->id)
-            ->whereDate('date', $todayDate)
+            ->whereDate('date', $effectiveDate)
             ->first();
 
-        $shift = $this->resolveUserShift($user);
-        $windows = $this->resolvePresenceWindows($shift, $attendance, $now);
+        $windows = $this->resolvePresenceWindows($shift, $attendance, $now, $effectiveDate);
 
         if (!$windows['checkout']['open']) {
             return response()->json([
@@ -535,19 +592,34 @@ class EmployeePresenceController extends Controller
 
         $fullReason = $request->reason . ($request->filled('notes') ? ': ' . $request->notes : '');
 
-        $shift = null;
-        if ($user->division_id) {
-            $shift = Shift::where('division_id', $user->division_id)->where('is_active', true)->first();
-        }
-        if (!$shift) {
-            $shift = Shift::where('is_active', true)->first();
-        }
+        [$schedule, $shift, $effectiveDate] = $this->resolveUserScheduleAndShift($user, $now);
 
         $attendance = Attendance::where('user_id', $user->id)
-            ->whereDate('date', $todayDate)
+            ->whereDate('date', $effectiveDate)
             ->first();
 
         if ($request->type === 'masuk') {
+            if ($attendance && in_array($attendance->status, ['sakit', 'cuti', 'dinas'])) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => 'Status hari ini ' . ucfirst($attendance->status) . ', presensi tidak diwajibkan.',
+                ], 422);
+            }
+
+            if (!$shift) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => 'Belum ada jadwal, segera hubungi atasan',
+                ], 422);
+            }
+
+            if ($shift->is_off) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => 'Hari ini jadwal Anda Libur.',
+                ], 422);
+            }
+
             if ($attendance && $attendance->checked_in_at) {
                 return response()->json([
                     'status' => 'error',
@@ -555,13 +627,14 @@ class EmployeePresenceController extends Controller
                 ], 422);
             }
 
-            [$manualStatus, $manualLateMinutes] = $this->resolveCheckInStatus($shift, $now, $todayDate);
+            [$manualStatus, $manualLateMinutes] = $this->resolveCheckInStatus($shift, $now, $effectiveDate);
 
             if (!$attendance) {
                 $attendance = Attendance::create([
                     'user_id' => $user->id,
-                    'date' => $todayDate,
-                    'shift_id' => $shift?->id,
+                    'date' => $effectiveDate,
+                    'shift_id' => $shift->id,
+                    'schedule_id' => $schedule?->id,
                     'status' => $manualStatus,
                     'checked_in_at' => $now,
                     'late_minutes' => $manualLateMinutes,
@@ -571,6 +644,8 @@ class EmployeePresenceController extends Controller
                 ]);
             } else {
                 $attendance->update([
+                    'shift_id' => $shift->id,
+                    'schedule_id' => $schedule?->id,
                     'status' => $manualStatus,
                     'late_minutes' => $manualLateMinutes,
                     'checkout_status' => $attendance->checkout_status === '-' ? 'belum' : $attendance->checkout_status,
@@ -687,5 +762,57 @@ class EmployeePresenceController extends Controller
                 'days_map' => $daysMap,
             ],
         ], 200);
+    }
+
+    /**
+     * Daftar jadwal pribadi user untuk portal presensi (GET /api/presence/schedules?month=YYYY-MM).
+     */
+    public function mySchedules(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        $monthStr = $request->filled('month') ? $request->month : Carbon::now('Asia/Jakarta')->format('Y-m');
+        $monthCarbon = Carbon::parse($monthStr, 'Asia/Jakarta');
+        $startDate = $monthCarbon->copy()->startOfMonth()->toDateString();
+        $endDate = $monthCarbon->copy()->endOfMonth()->toDateString();
+
+        $schedules = Schedule::with('shift:id,name,is_off,start_time,end_time,late_tolerance_min')
+            ->where('user_id', $user->id)
+            ->whereBetween('date', [$startDate, $endDate])
+            ->orderBy('date')
+            ->get();
+
+        $holidays = Holiday::whereBetween('date', [$startDate, $endDate])
+            ->orderBy('date')
+            ->get(['id', 'date', 'name'])
+            ->map(fn ($h) => [
+                'id' => $h->id,
+                'date' => Carbon::parse($h->date)->toDateString(),
+                'name' => $h->name,
+            ])
+            ->values();
+
+        $leaves = LeaveRequest::where('user_id', $user->id)
+            ->where('status', 'disetujui')
+            ->whereDate('start_date', '<=', $endDate)
+            ->whereDate('end_date', '>=', $startDate)
+            ->get(['id', 'type', 'leave_type_name', 'start_date', 'end_date'])
+            ->map(fn ($lv) => [
+                'id' => $lv->id,
+                'type' => $lv->type,
+                'leave_type_name' => $lv->leave_type_name,
+                'start_date' => Carbon::parse($lv->start_date)->toDateString(),
+                'end_date' => Carbon::parse($lv->end_date)->toDateString(),
+            ])
+            ->values();
+
+        return response()->json([
+            'status' => 'success',
+            'data' => [
+                'month' => $monthCarbon->format('Y-m'),
+                'schedules' => $schedules,
+                'holidays' => $holidays,
+                'leaves' => $leaves,
+            ],
+        ]);
     }
 }

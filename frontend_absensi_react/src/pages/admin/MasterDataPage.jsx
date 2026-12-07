@@ -43,7 +43,6 @@ export const formatWorkDays = (workDays) => {
 export const MasterDataPage = () => {
   const { user: currentUser } = useAuth();
   const [activeTab, setActiveTab] = useState('divisions'); // divisions, locations, shifts, holidays, dashboardUsers
-  const [shiftSubTab, setShiftSubTab] = useState('perDivisi'); // perDivisi, perKaryawan
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 10;
 
@@ -126,6 +125,18 @@ export const MasterDataPage = () => {
         is_active: true,
       });
       setModalType('location');
+    } else if (activeTab === 'shifts') {
+      setFormData({
+        name: '',
+        is_off: false,
+        start_time: '08:00',
+        end_time: '16:00',
+        first_day: 'Senin',
+        last_day: 'Jumat',
+        late_tolerance_min: 15,
+        is_active: true,
+      });
+      setModalType('shift');
     } else if (activeTab === 'holidays') {
       setFormData({
         date: '',
@@ -172,14 +183,14 @@ export const MasterDataPage = () => {
       const formattedDays = formatWorkDays(item.work_days || 'Senin - Jumat');
       const parts = formattedDays.split('-').map((s) => s.trim());
       setFormData({
-        division_id: item.division_id,
-        division_name: item.division?.name || 'Divisi',
-        name: item.name || 'Shift Pagi',
+        name: item.name || '',
+        is_off: Boolean(item.is_off),
         start_time: item.start_time?.slice(0, 5) || '08:00',
         end_time: item.end_time?.slice(0, 5) || '16:00',
         first_day: parts[0] || 'Senin',
         last_day: parts[1] || 'Jumat',
-        late_tolerance_minutes: item.late_tolerance_minutes || 15,
+        late_tolerance_min: item.late_tolerance_min ?? 15,
+        is_active: item.is_active ?? true,
       });
       setModalType('shift');
     } else if (activeTab === 'dashboardUsers') {
@@ -214,7 +225,7 @@ export const MasterDataPage = () => {
       if (modalType === 'division') {
         if (modalMode === 'create') {
           await masterDataService.createDivision(formData);
-          setSuccessMessage('Divisi dan Shift default berhasil ditambahkan.');
+          setSuccessMessage('Divisi berhasil ditambahkan.');
         } else {
           await masterDataService.updateDivision(editingItem.id, {
             name: formData.name,
@@ -234,16 +245,23 @@ export const MasterDataPage = () => {
         }
         await fetchLocations();
       } else if (modalType === 'shift') {
+        const isOff = Boolean(formData.is_off);
         const payload = {
-          division_id: formData.division_id,
-          name: formData.name,
-          start_time: formData.start_time,
-          end_time: formData.end_time,
-          work_days: `${formData.first_day} - ${formData.last_day}`,
-          late_tolerance_minutes: formData.late_tolerance_minutes || 15,
+          name: (formData.name || '').trim(),
+          is_off: isOff,
+          start_time: isOff ? null : formData.start_time,
+          end_time: isOff ? null : formData.end_time,
+          work_days: isOff ? 'Fleksibel' : `${formData.first_day || 'Senin'} - ${formData.last_day || 'Jumat'}`,
+          late_tolerance_min: isOff ? 0 : Number(formData.late_tolerance_min ?? 15),
+          is_active: formData.is_active ?? true,
         };
-        await masterDataService.updateShift(editingItem.id, payload);
-        setSuccessMessage('Shift kerja berhasil diperbarui.');
+        if (modalMode === 'create') {
+          await masterDataService.createShift(payload);
+          setSuccessMessage('Template shift baru berhasil ditambahkan.');
+        } else {
+          await masterDataService.updateShift(editingItem.id, payload);
+          setSuccessMessage('Shift kerja berhasil diperbarui.');
+        }
         await fetchShifts();
       } else if (modalType === 'holiday') {
         await masterDataService.createHoliday(formData);
@@ -312,6 +330,10 @@ export const MasterDataPage = () => {
         await masterDataService.deleteLocation(item.id);
         setSuccessMessage(`Lokasi kantor "${item.name}" berhasil dihapus.`);
         await fetchLocations();
+      } else if (type === 'shift') {
+        await masterDataService.deleteShift(item.id);
+        setSuccessMessage(`Template shift "${item.name}" berhasil dihapus.`);
+        await fetchShifts();
       } else if (type === 'holiday') {
         await masterDataService.deleteHoliday(item.id);
         setSuccessMessage('Hari libur berhasil dihapus.');
@@ -367,6 +389,8 @@ export const MasterDataPage = () => {
         return 'Tambah Divisi +';
       case 'locations':
         return 'Tambah Kantor +';
+      case 'shifts':
+        return 'Tambah Shift +';
       case 'holidays':
         return 'Tambah Hari Libur +';
       case 'dashboardUsers':
@@ -438,32 +462,6 @@ export const MasterDataPage = () => {
                 );
               })}
             </div>
-
-            {/* Sub-tab untuk Shift Kerja sesuai Mockup Master_Data_Shift.png */}
-            {activeTab === 'shifts' && (
-              <div className="flex items-center gap-2 mt-3 pt-3 border-t border-slate-100">
-                <button
-                  onClick={() => setShiftSubTab('perDivisi')}
-                  className={`px-3 py-1 text-xs font-semibold rounded-md transition-all cursor-pointer ${
-                    shiftSubTab === 'perDivisi'
-                      ? 'bg-blue-100 text-blue-700 border border-blue-200'
-                      : 'bg-white text-slate-500 border border-slate-200 hover:bg-slate-50'
-                  }`}
-                >
-                  Per Divisi
-                </button>
-                <button
-                  onClick={() => setShiftSubTab('perKaryawan')}
-                  className={`px-3 py-1 text-xs font-semibold rounded-md transition-all cursor-pointer ${
-                    shiftSubTab === 'perKaryawan'
-                      ? 'bg-blue-100 text-blue-700 border border-blue-200'
-                      : 'bg-white text-slate-500 border border-slate-200 hover:bg-slate-50'
-                  }`}
-                >
-                  Per Karyawan
-                </button>
-              </div>
-            )}
           </div>
 
           {/* Table Container - FIXED TO 1 PAGE (Zero horizontal scrollbar) */}
@@ -606,49 +604,74 @@ export const MasterDataPage = () => {
                   </>
                 )}
 
-                {/* 3. Tab Shift Kerja */}
+                {/* 3. Tab Shift Kerja (Template Global) */}
                 {activeTab === 'shifts' && (
                   <>
                     <thead className="bg-slate-50/70 border-b border-slate-200/80 text-slate-700 font-semibold uppercase tracking-wider text-[11px]">
                       <tr>
-                        <th className="py-3 px-4 w-[28%]">Divisi</th>
+                        <th className="py-3 px-4 w-[28%]">Nama Shift</th>
                         <th className="py-3 px-4 w-[16%]">Jam Masuk</th>
                         <th className="py-3 px-4 w-[16%]">Jam Pulang</th>
-                        <th className="py-3 px-4 w-[18%]">Hari Kerja</th>
-                        <th className="py-3 px-4 w-[14%]">Status</th>
-                        <th className="py-3 px-4 w-[8%] text-center">Aksi</th>
+                        <th className="py-3 px-4 w-[16%]">Toleransi</th>
+                        <th className="py-3 px-4 w-[12%]">Status</th>
+                        <th className="py-3 px-4 w-[12%] text-center">Aksi</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
                       {paginatedItems.map((shift) => (
                         <tr key={shift.id} className="hover:bg-slate-50/80 transition-colors">
-                          <td className="py-3 px-4 font-medium text-slate-900 truncate" title={shift.division?.name || 'Semua Divisi'}>
-                            {shift.division?.name || 'Divisi Default'}
+                          <td className="py-3 px-4 font-semibold text-slate-900">
+                            <span
+                              className={`inline-flex px-2.5 py-0.5 rounded-md text-xs font-semibold border ${
+                                shift.is_off
+                                  ? 'bg-slate-100 text-slate-700 border-slate-200'
+                                  : 'bg-sky-50 text-sky-700 border-sky-200'
+                              }`}
+                            >
+                              {shift.name}
+                            </span>
                           </td>
                           <td className="py-3 px-4 text-slate-800 font-mono">
-                            {shift.start_time?.slice(0, 5)} WIB
+                            {shift.is_off ? 'Libur / Off' : `${shift.start_time?.slice(0, 5)} WIB`}
                           </td>
                           <td className="py-3 px-4 text-slate-800 font-mono">
-                            {shift.end_time?.slice(0, 5)} WIB
+                            {shift.is_off ? '-' : `${shift.end_time?.slice(0, 5)} WIB`}
                           </td>
                           <td className="py-3 px-4 text-slate-700">
-                            {formatWorkDays(shift.work_days)}
+                            {shift.is_off ? '-' : `${shift.late_tolerance_min ?? 15} menit`}
                           </td>
                           <td className="py-3 px-4">
-                            <span className="inline-flex px-2 py-0.5 rounded text-[11px] font-semibold bg-sky-50 text-sky-700 border border-sky-200">
-                              {shift.name || 'Shift Pagi'}
+                            <span
+                              className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium ${
+                                shift.is_active
+                                  ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                  : 'bg-rose-50 text-rose-700 border border-rose-200'
+                              }`}
+                            >
+                              {shift.is_active ? 'Aktif' : 'Nonaktif'}
                             </span>
                           </td>
                           <td className="py-3 px-4 text-center">
-                            <button
-                              onClick={() => openEditModal(shift)}
-                              className="p-1 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded transition-colors cursor-pointer"
-                              title="Edit Shift"
-                            >
-                              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                              </svg>
-                            </button>
+                            <div className="inline-flex items-center gap-1">
+                              <button
+                                onClick={() => openEditModal(shift)}
+                                className="p-1 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded transition-colors cursor-pointer"
+                                title="Edit Shift"
+                              >
+                                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                                </svg>
+                              </button>
+                              <button
+                                onClick={() => promptDelete(shift, 'shift', `Hapus Template Shift "${shift.name}"?`)}
+                                className="p-1 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded transition-colors cursor-pointer"
+                                title="Hapus Shift"
+                              >
+                                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                </svg>
+                              </button>
+                            </div>
                           </td>
                         </tr>
                       ))}
@@ -1061,13 +1084,15 @@ export const MasterDataPage = () => {
       )}
 
       {/* ==================================================== */}
-      {/* MODAL 3: Edit Shift */}
+      {/* MODAL 3: Tambah / Edit Template Shift */}
       {/* ==================================================== */}
       {modalType === 'shift' && (
         <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full p-6 relative">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
-              <h2 className="text-base font-bold text-slate-900">Edit Shift</h2>
+              <h2 className="text-base font-bold text-slate-900">
+                {modalMode === 'create' ? 'Tambah Template Shift' : 'Edit Template Shift'}
+              </h2>
               <button onClick={closeModal} className="text-slate-400 hover:text-slate-600 text-lg cursor-pointer">
                 ✕
               </button>
@@ -1080,83 +1105,77 @@ export const MasterDataPage = () => {
             )}
 
             <form onSubmit={handleFormSubmit} className="space-y-3.5 text-xs">
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-medium text-slate-700 mb-1">Divisi</label>
-                  <input
-                    type="text"
-                    disabled
-                    value={formData.division_name || ''}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs bg-slate-100 text-slate-600"
-                  />
-                </div>
-                <div>
-                  <label className="block font-medium text-slate-700 mb-1">Shift</label>
-                  <select
-                    value={formData.name || 'Shift Pagi'}
-                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none bg-white"
-                  >
-                    <option value="Shift Pagi">Shift Pagi</option>
-                    <option value="Shift Siang">Shift Siang</option>
-                    <option value="Shift Malam">Shift Malam</option>
-                  </select>
-                </div>
+              <div>
+                <label className="block font-medium text-slate-700 mb-1">Nama Shift (Unik)</label>
+                <input
+                  type="text"
+                  required
+                  value={formData.name || ''}
+                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                  placeholder="Contoh: Shift Pagi atau Libur"
+                  className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-medium text-slate-700 mb-1">Jam Masuk</label>
-                  <input
-                    type="time"
-                    required
-                    value={formData.start_time || ''}
-                    onChange={(e) => setFormData({ ...formData, start_time: e.target.value })}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="block font-medium text-slate-700 mb-1">Jam Pulang</label>
-                  <input
-                    type="time"
-                    required
-                    value={formData.end_time || ''}
-                    onChange={(e) => setFormData({ ...formData, end_time: e.target.value })}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none"
-                  />
-                </div>
-              </div>
+              <label className="flex items-center gap-2 text-slate-700 font-medium cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={Boolean(formData.is_off)}
+                  onChange={(e) => setFormData({ ...formData, is_off: e.target.checked })}
+                  className="rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                />
+                <span>Template Hari Libur / Off (tanpa jam kerja wajib)</span>
+              </label>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-medium text-slate-700 mb-1">Hari Pertama</label>
-                  <select
-                    value={formData.first_day || 'Senin'}
-                    onChange={(e) => setFormData({ ...formData, first_day: e.target.value })}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none bg-white"
-                  >
-                    {['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'].map((d) => (
-                      <option key={d} value={d}>
-                        {d}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="block font-medium text-slate-700 mb-1">Hari Terakhir</label>
-                  <select
-                    value={formData.last_day || 'Jumat'}
-                    onChange={(e) => setFormData({ ...formData, last_day: e.target.value })}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none bg-white"
-                  >
-                    {['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'].map((d) => (
-                      <option key={d} value={d}>
-                        {d}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
+              {!formData.is_off && (
+                <>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block font-medium text-slate-700 mb-1">Jam Masuk</label>
+                      <input
+                        type="time"
+                        required
+                        value={formData.start_time || ''}
+                        onChange={(e) => setFormData({ ...formData, start_time: e.target.value })}
+                        className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-medium text-slate-700 mb-1">Jam Pulang</label>
+                      <input
+                        type="time"
+                        required
+                        value={formData.end_time || ''}
+                        onChange={(e) => setFormData({ ...formData, end_time: e.target.value })}
+                        className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block font-medium text-slate-700 mb-1">Toleransi Keterlambatan (Menit)</label>
+                    <input
+                      type="number"
+                      min="0"
+                      max="120"
+                      required
+                      value={formData.late_tolerance_min ?? 15}
+                      onChange={(e) => setFormData({ ...formData, late_tolerance_min: Number(e.target.value) })}
+                      className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                    />
+                  </div>
+                </>
+              )}
+
+              <label className="flex items-center gap-2 text-slate-700 font-medium cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={formData.is_active ?? true}
+                  onChange={(e) => setFormData({ ...formData, is_active: e.target.checked })}
+                  className="rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                />
+                <span>Status Aktif</span>
+              </label>
 
               <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
                 <button

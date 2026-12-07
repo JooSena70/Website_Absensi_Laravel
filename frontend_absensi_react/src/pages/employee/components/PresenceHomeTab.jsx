@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 
 export default function PresenceHomeTab({
   userData,
@@ -24,19 +24,20 @@ export default function PresenceHomeTab({
 
   const user = userData || {};
   const today = todayData?.today || {};
-  const shift = todayData?.shift || {};
+  const shift = todayData?.shift || null;
   const attendance = todayData?.attendance || null;
   const recentActivities = todayData?.recent_activities || [];
 
-  // Format jam shift
   const formatShiftTime = (timeStr) => {
     if (!timeStr) return '--:--';
     return timeStr.slice(0, 5);
   };
-  const shiftRange = shift.start_time && shift.end_time
-    ? `${formatShiftTime(shift.start_time)} - ${formatShiftTime(shift.end_time)}`
-    : '08:00 - 17:00';
-  const shiftName = shift.name || 'Shift Reguler';
+  const isOffShift = Boolean(shift?.is_off);
+  const hasSchedule = Boolean(shift);
+  const shiftRange =
+    shift && !isOffShift && shift.start_time && shift.end_time
+      ? `${formatShiftTime(shift.start_time)} - ${formatShiftTime(shift.end_time)} WIB`
+      : null;
 
   // Status kehadiran
   const isCheckedIn = Boolean(attendance?.checked_in_at);
@@ -63,6 +64,12 @@ export default function PresenceHomeTab({
   const checkoutWin = todayData?.presence_windows?.checkout || { open: false, message: '' };
   const divisionName = user?.division?.name || 'Supplier & Logistik';
   const employeeId = user?.employee_id || '010926021';
+  const isLeaveToday = checkinWin.status === 'leave';
+  const canUseManual =
+    hasSchedule &&
+    !isOffShift &&
+    !isLeaveToday &&
+    !isCheckedOut;
 
   // Tanggal format: "Senin, 23 Nov 2026"
   const formattedHeaderDate = today.formatted_date || currentTime.toLocaleDateString('id-ID', {
@@ -107,14 +114,34 @@ export default function PresenceHomeTab({
       {/* 2. FLOATING HERO ATTENDANCE STATUS CARD (KARTU MENGAMBANG SESUAI MOCKUP) */}
       <div className="mx-4 -mt-8 relative z-10">
         <div className="bg-white rounded-2xl p-5 shadow-lg shadow-slate-200/50 border border-slate-100 text-center">
-          {/* Baris Label Status Hari Ini & Tag Shift */}
-          <div className="flex items-center justify-between">
+          {/* Baris Label Shift Hari Ini */}
+          <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-100">
             <span className="text-[11px] font-bold text-slate-400 tracking-wider uppercase">
-              STATUS HARI INI
+              SHIFT HARI INI
             </span>
-            <span className="bg-blue-50 text-blue-600 font-semibold px-2.5 py-0.5 rounded-md text-[11px] border border-blue-100">
-              {shiftName} ({shiftRange})
-            </span>
+            <button
+              type="button"
+              onClick={() => onNavigateTab('schedule')}
+              className="text-[11px] font-semibold text-blue-600 hover:underline cursor-pointer"
+            >
+              Lihat Jadwal &rarr;
+            </button>
+          </div>
+
+          <div className="mt-2.5 flex items-center justify-center">
+            {!hasSchedule ? (
+              <span className="bg-rose-50 text-rose-700 font-semibold px-3 py-1 rounded-lg text-xs border border-rose-200">
+                Belum Ada Jadwal
+              </span>
+            ) : isOffShift ? (
+              <span className="bg-slate-100 text-slate-600 font-semibold px-3 py-1 rounded-lg text-xs border border-slate-200">
+                {shift.name} (Libur)
+              </span>
+            ) : (
+              <span className="bg-blue-50 text-blue-700 font-semibold px-3 py-1 rounded-lg text-xs border border-blue-100">
+                {shift.name} ({shiftRange})
+              </span>
+            )}
           </div>
 
           {/* Jam Digital Tabular Nums Realtime */}
@@ -241,17 +268,19 @@ export default function PresenceHomeTab({
             </div>
           )}
 
-          {/* Link Presensi Manual (Opsi A) */}
-          <div className="mt-2.5">
-            <button
-              type="button"
-              onClick={onOpenManualModal}
-              className="text-[11px] text-amber-700 hover:text-amber-800 font-medium inline-flex items-center gap-1 hover:underline transition-colors"
-            >
-              <span>Kendala pada Perangkat?</span>
-              <span className="font-semibold underline">Ajukan Presensi Manual</span>
-            </button>
-          </div>
+          {/* Link Presensi Manual (nonaktif saat Libur, belum terjadwal, atau cuti/dinas/sakit) */}
+          {canUseManual && (
+            <div className="mt-2.5">
+              <button
+                type="button"
+                onClick={onOpenManualModal}
+                className="text-[11px] text-amber-700 hover:text-amber-800 font-medium inline-flex items-center gap-1 hover:underline transition-colors"
+              >
+                <span>Kendala pada Perangkat?</span>
+                <span className="font-semibold underline">Ajukan Presensi Manual</span>
+              </button>
+            </div>
+          )}
         </div>
       </div>
 

@@ -6,6 +6,7 @@ use App\Models\Attendance;
 use App\Models\Division;
 use App\Models\LeaveRequest;
 use App\Models\OfficeLocation;
+use App\Models\Schedule;
 use App\Models\Shift;
 use App\Models\User;
 use Carbon\Carbon;
@@ -297,6 +298,12 @@ class LeaveRequestTest extends TestCase
 
     public function test_approving_leave_request_auto_creates_attendance_records(): void
     {
+        $scheduled = Schedule::create([
+            'user_id' => $this->employeeA->id,
+            'shift_id' => $this->shiftA->id,
+            'date' => '2026-10-13',
+        ]);
+
         $leave = LeaveRequest::create([
             'user_id' => $this->employeeA->id,
             'type' => 'sakit',
@@ -316,11 +323,13 @@ class LeaveRequestTest extends TestCase
             ->assertJsonPath('data.status', 'disetujui')
             ->assertJsonPath('data.approved_by', $this->supervisorA->id);
 
-        // Verifikasi otomatis terbentuknya data kehadiran (sakit) untuk kedua tanggal
+        // Verifikasi otomatis terbentuknya data kehadiran (sakit) untuk kedua tanggal & schedule_id tertaut
         $this->assertTrue(
             Attendance::where('user_id', $this->employeeA->id)
                 ->whereDate('date', '2026-10-13')
                 ->where('status', 'sakit')
+                ->where('schedule_id', $scheduled->id)
+                ->where('shift_id', $this->shiftA->id)
                 ->exists()
         );
 

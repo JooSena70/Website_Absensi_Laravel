@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Attendance;
 use App\Models\LeaveRequest;
+use App\Models\Schedule;
 use App\Models\User;
 use App\Services\ActivityLogger;
 use App\Services\LeaveQuotaService;
@@ -391,19 +392,23 @@ class LeaveRequestController extends Controller
 
                 // Otomatis sinkronisasi ke tabel presensi (attendances) untuk mencegah false Alpha
                 $targetUser = $leaveRequest->user;
-                $defaultShiftId = $targetUser->division?->shifts()->first()?->id;
-
                 $currentDate = Carbon::parse($leaveRequest->start_date)->startOfDay();
                 $endDate = Carbon::parse($leaveRequest->end_date)->startOfDay();
 
                 while ($currentDate->lte($endDate)) {
+                    $dayDateStr = $currentDate->toDateString();
+                    $daySchedule = Schedule::where('user_id', $targetUser->id)
+                        ->whereDate('date', $dayDateStr)
+                        ->first();
+
                     Attendance::updateOrCreate(
                         [
                             'user_id' => $targetUser->id,
-                            'date' => $currentDate->toDateString(),
+                            'date' => $dayDateStr,
                         ],
                         [
-                            'shift_id' => $defaultShiftId,
+                            'schedule_id' => $daySchedule?->id,
+                            'shift_id' => $daySchedule?->shift_id,
                             'status' => $leaveRequest->type, // sakit, cuti, dinas
                             'leave_type_name' => $leaveTypeName,
                             'checkout_status' => '-',

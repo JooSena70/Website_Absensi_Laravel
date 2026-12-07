@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Division\DivisionRequest;
 use App\Models\Division;
-use App\Models\Shift;
 use App\Services\ActivityLogger;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -60,19 +59,6 @@ class DivisionController extends Controller
 
         $division = Division::create($data);
 
-        // Otomatis buat pengaturan shift kerja default untuk divisi ini (PRD 9.3)
-        Shift::firstOrCreate(
-            ['division_id' => $division->id],
-            [
-                'name' => 'Shift Pagi',
-                'start_time' => '08:00',
-                'end_time' => '16:00',
-                'late_tolerance_min' => 15,
-                'work_days' => 'Senin - Jumat',
-                'is_active' => true,
-            ]
-        );
-
         ActivityLogger::log($request->user(), 'Menambah', 'Divisi', "{$division->name} ({$division->code})");
 
         return response()->json([
@@ -94,7 +80,7 @@ class DivisionController extends Controller
     public function show(Division $division): JsonResponse
     {
         return response()->json([
-            'data' => $division->load(['leader:id,name', 'shifts'])->loadCount('users')
+            'data' => $division->load(['leader:id,name'])->loadCount('users')
         ]);
     }
 
@@ -151,8 +137,6 @@ class DivisionController extends Controller
         }
 
         $name = "{$division->name} ({$division->code})";
-        // Hapus shift terkait sebelum menghapus divisi
-        $division->shifts()->delete();
         $division->delete();
         ActivityLogger::log($request->user(), 'Menghapus', 'Divisi', $name);
 

@@ -4,7 +4,10 @@ namespace Tests\Feature;
 
 use App\Models\Attendance;
 use App\Models\Division;
+use App\Models\Holiday;
+use App\Models\LeaveRequest;
 use App\Models\OfficeLocation;
+use App\Models\Schedule;
 use App\Models\Setting;
 use App\Models\Shift;
 use App\Models\User;
@@ -86,10 +89,19 @@ class EmployeePresenceTest extends TestCase
         ]);
     }
 
+    private function scheduleFor(User $user, string $date, ?Shift $shift = null): Schedule
+    {
+        return Schedule::updateOrCreate(
+            ['user_id' => $user->id, 'date' => $date],
+            ['shift_id' => ($shift ?? $this->shift)->id]
+        );
+    }
+
     public function test_employee_can_get_presence_today_dashboard_data(): void
     {
         $token = $this->karyawan->createToken('test')->plainTextToken;
         $now = Carbon::now('Asia/Jakarta');
+        $this->scheduleFor($this->karyawan, $now->toDateString());
 
         $response = $this->withHeader('Authorization', 'Bearer ' . $token)
             ->getJson('/api/presence/today');
@@ -198,6 +210,7 @@ class EmployeePresenceTest extends TestCase
     {
         Storage::fake('local');
         Carbon::setTestNow(Carbon::parse('2026-11-30 08:05:00', 'Asia/Jakarta'));
+        $this->scheduleFor($this->karyawan, '2026-11-30');
         try {
             $token = $this->karyawan->createToken('test')->plainTextToken;
             $photo = UploadedFile::fake()->image('selfie.jpg', 640, 480);
@@ -230,6 +243,7 @@ class EmployeePresenceTest extends TestCase
     {
         Storage::fake('local');
         Carbon::setTestNow(Carbon::parse('2026-11-30 08:05:00', 'Asia/Jakarta'));
+        $this->scheduleFor($this->karyawan, '2026-11-30');
         try {
             $token = $this->karyawan->createToken('test')->plainTextToken;
             $photo = UploadedFile::fake()->image('selfie.jpg', 640, 480);
@@ -256,6 +270,7 @@ class EmployeePresenceTest extends TestCase
     {
         Storage::fake('local');
         Carbon::setTestNow(Carbon::parse('2026-11-30 17:15:00', 'Asia/Jakarta'));
+        $this->scheduleFor($this->karyawan, '2026-11-30');
         try {
             $token = $this->karyawan->createToken('test')->plainTextToken;
             $today = Carbon::now('Asia/Jakarta')->toDateString();
@@ -299,6 +314,7 @@ class EmployeePresenceTest extends TestCase
     public function test_employee_can_submit_manual_presence(): void
     {
         $token = $this->karyawan->createToken('test')->plainTextToken;
+        $this->scheduleFor($this->karyawan, Carbon::now('Asia/Jakarta')->toDateString());
 
         $response = $this->withHeader('Authorization', 'Bearer ' . $token)
             ->postJson('/api/presence/manual', [
@@ -454,6 +470,7 @@ class EmployeePresenceTest extends TestCase
             $this->assertEquals(12, $admin->fresh()->annual_leave_balance);
 
             foreach ([$superAdmin, $admin] as $account) {
+                $this->scheduleFor($account, '2026-11-30');
                 $this->actingAs($account)->getJson('/api/presence/today')->assertStatus(200);
                 $this->actingAs($account)->getJson('/api/presence/history')->assertStatus(200);
 
@@ -531,6 +548,7 @@ class EmployeePresenceTest extends TestCase
 
         // Terlalu pagi (06:00 < 07:15) -> ditolak 422
         Carbon::setTestNow(Carbon::parse('2026-11-30 06:00:00', 'Asia/Jakarta'));
+        $this->scheduleFor($this->karyawan, '2026-11-30');
         try {
             $this->actingAs($this->karyawan)
                 ->postJson('/api/presence/check-in', [
@@ -564,6 +582,7 @@ class EmployeePresenceTest extends TestCase
         try {
             // 1. Belum presensi masuk pada 17:15 -> tidak bisa absen pulang (422)
             Carbon::setTestNow(Carbon::parse('2026-11-30 17:15:00', 'Asia/Jakarta'));
+            $this->scheduleFor($this->karyawan, '2026-11-30');
             $this->actingAs($this->karyawan)
                 ->postJson('/api/presence/check-out', [
                     'latitude' => -6.1754,
@@ -649,6 +668,7 @@ class EmployeePresenceTest extends TestCase
         try {
             // 07:05 harusnya sudah buka karena checkin_open_before_min = 60 (buka 07:00)
             Carbon::setTestNow(Carbon::parse('2026-11-30 07:05:00', 'Asia/Jakarta'));
+            $this->scheduleFor($this->karyawan, '2026-11-30');
             $this->actingAs($this->karyawan)
                 ->getJson('/api/presence/today')
                 ->assertStatus(200)
@@ -692,5 +712,123 @@ class EmployeePresenceTest extends TestCase
         } finally {
             Carbon::setTestNow();
         }
+    }
+
+    public function test_unscheduled_user_cannot_check_in_with_hubungi_atasan_message(): void
+    {
+        Storage::fake('local');
+        Carbon::setTestNow(Carbon::parse('2026-12-07 08:05:00', 'Asia/Jakarta'));
+        try {
+            $this->actingAs($this->karyawan)
+                ->getJson('/api/presence/today')
+                ->assertStatus(200)
+                ->assertJsonPath('data.shift', null)
+                ->assertJsonPath('data.presence_windows.checkin.open', false)
+                ->assertJsonPath('data.presence_windows.checkin.status', 'no_schedule')
+                ->assertJsonPath('data.presence_windows.checkin.message', 'Belum ada jadwal, segera hubungi atasan');
+
+            $this->actingAs($this->karyawan)
+                ->postJson('/api/presence/check-in', [
+                    'latitude' => -6.1754,
+                    'longitude' => 106.8271,
+                    'accuracy' => 10,
+                    'photo' => UploadedFile::fake()->image('selfie.jpg', 300, 300),
+                ])
+                ->assertStatus(422)
+                ->assertJsonPath('message', 'Belum ada jadwal, segera hubungi atasan');
+
+            $this->actingAs($this->karyawan)
+                ->postJson('/api/presence/manual', [
+                    'type' => 'masuk',
+                    'reason' => 'Kamera Bermasalah',
+                ])
+                ->assertStatus(422)
+                ->assertJsonPath('message', 'Belum ada jadwal, segera hubungi atasan');
+        } finally {
+            Carbon::setTestNow();
+        }
+    }
+
+    public function test_libur_shift_disables_presence_and_blocks_check_in(): void
+    {
+        Storage::fake('local');
+        $shiftLibur = Shift::create([
+            'name' => 'Libur',
+            'is_off' => true,
+            'start_time' => null,
+            'end_time' => null,
+            'late_tolerance_min' => 0,
+            'is_active' => true,
+        ]);
+
+        Carbon::setTestNow(Carbon::parse('2026-12-07 08:05:00', 'Asia/Jakarta'));
+        try {
+            $this->scheduleFor($this->karyawan, '2026-12-07', $shiftLibur);
+
+            $this->actingAs($this->karyawan)
+                ->getJson('/api/presence/today')
+                ->assertStatus(200)
+                ->assertJsonPath('data.shift.is_off', true)
+                ->assertJsonPath('data.presence_windows.checkin.open', false)
+                ->assertJsonPath('data.presence_windows.checkin.status', 'off')
+                ->assertJsonPath('data.presence_windows.checkout.open', false);
+
+            $this->actingAs($this->karyawan)
+                ->postJson('/api/presence/check-in', [
+                    'latitude' => -6.1754,
+                    'longitude' => 106.8271,
+                    'accuracy' => 10,
+                    'photo' => UploadedFile::fake()->image('selfie.jpg', 300, 300),
+                ])
+                ->assertStatus(422);
+        } finally {
+            Carbon::setTestNow();
+        }
+    }
+
+    public function test_explicit_active_schedule_on_holiday_allows_check_in(): void
+    {
+        Storage::fake('local');
+        Holiday::create(['date' => '2026-12-25', 'name' => 'Hari Raya Natal']);
+        Carbon::setTestNow(Carbon::parse('2026-12-25 08:05:00', 'Asia/Jakarta'));
+        try {
+            $this->scheduleFor($this->karyawan, '2026-12-25', $this->shift);
+
+            $this->actingAs($this->karyawan)
+                ->postJson('/api/presence/check-in', [
+                    'latitude' => -6.1754,
+                    'longitude' => 106.8271,
+                    'accuracy' => 10,
+                    'photo' => UploadedFile::fake()->image('selfie.jpg', 300, 300),
+                ])
+                ->assertStatus(200);
+        } finally {
+            Carbon::setTestNow();
+        }
+    }
+
+    public function test_user_can_fetch_personal_schedules_endpoint(): void
+    {
+        Holiday::create(['date' => '2026-12-25', 'name' => 'Hari Raya Natal']);
+        $this->scheduleFor($this->karyawan, '2026-12-07', $this->shift);
+        LeaveRequest::create([
+            'user_id' => $this->karyawan->id,
+            'type' => 'dinas',
+            'start_date' => '2026-12-10',
+            'end_date' => '2026-12-10',
+            'total_days' => 1,
+            'reason' => 'Kunjungan',
+            'destination' => 'Bandung',
+            'status' => 'disetujui',
+            'approved_by' => $this->supervisor->id,
+        ]);
+
+        $res = $this->actingAs($this->karyawan)
+            ->getJson('/api/presence/schedules?month=2026-12')
+            ->assertStatus(200);
+
+        $this->assertCount(1, $res->json('data.schedules'));
+        $this->assertCount(1, $res->json('data.holidays'));
+        $this->assertCount(1, $res->json('data.leaves'));
     }
 }
