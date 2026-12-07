@@ -35,11 +35,6 @@ class Division extends Model
         return $this->hasMany(User::class);
     }
 
-    public function shifts(): HasMany
-    {
-        return $this->hasMany(Shift::class);
-    }
-
     public function announcements(): HasMany
     {
         return $this->hasMany(Announcement::class, 'target_division_id');

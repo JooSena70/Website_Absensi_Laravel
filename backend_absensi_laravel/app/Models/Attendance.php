@@ -15,6 +15,7 @@ class Attendance extends Model
         'user_id',
         'date',
         'shift_id',
+        'schedule_id',
         'status',
         'leave_type_name',
         'checked_in_at',
@@ -63,6 +64,11 @@ class Attendance extends Model
     public function shift(): BelongsTo
     {
         return $this->belongsTo(Shift::class);
+    }
+
+    public function schedule(): BelongsTo
+    {
+        return $this->belongsTo(Schedule::class);
     }
 
     public function verifier(): BelongsTo

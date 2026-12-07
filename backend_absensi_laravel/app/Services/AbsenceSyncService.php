@@ -3,19 +3,13 @@
 namespace App\Services;
 
 use App\Models\Attendance;
-use App\Models\Holiday;
-use App\Models\Shift;
+use App\Models\Schedule;
 use App\Models\User;
 use Carbon\Carbon;
-use Carbon\CarbonPeriod;
 use Illuminate\Support\Facades\Cache;
 
 class AbsenceSyncService
 {
-    /**
-     * Sinkronkan penandaan alpha maksimal sekali per menit pada trafik normal,
-     * atau langsung dieksekusi saat pengujian otomatis berjalan.
-     */
     public function syncIfDue(?Carbon $asOf = null): int
     {
         $now = ($asOf ? $asOf->copy() : Carbon::now('Asia/Jakarta'))->setTimezone('Asia/Jakarta');
@@ -34,7 +28,7 @@ class AbsenceSyncService
     }
 
     /**
-     * Catat status 'alpha' untuk pegawai aktif yang melewati akhir shift tanpa record kehadiran.
+     * Catat status 'belum_absen' untuk pegawai aktif berjadwal aktif yang melewati akhir shift tanpa record kehadiran.
      */
     public function sync(?Carbon $asOf = null): int
     {
@@ -44,25 +38,27 @@ class AbsenceSyncService
 
         $users = User::where('is_active', true)
             ->whereIn('role', ['super_admin', 'admin', 'atasan', 'karyawan'])
-            ->get(['id', 'division_id', 'join_date', 'created_at']);
+            ->get(['id', 'join_date', 'created_at'])
+            ->keyBy('id');
 
         if ($users->isEmpty()) {
             return 0;
         }
 
-        $shiftsByDivision = Shift::where('is_active', true)->get()->keyBy('division_id');
-        $fallbackShift = $shiftsByDivision->first();
-        if (!$fallbackShift) {
+        $schedules = Schedule::with('shift')
+            ->whereIn('user_id', $users->keys())
+            ->whereDate('date', '>=', $windowStart->toDateString())
+            ->whereDate('date', '<=', $today->toDateString())
+            ->whereHas('shift', function ($q) {
+                $q->where('is_active', true)->where('is_off', false);
+            })
+            ->get();
+
+        if ($schedules->isEmpty()) {
             return 0;
         }
 
-        $holidayDates = Holiday::whereDate('date', '>=', $windowStart->toDateString())
-            ->whereDate('date', '<=', $today->toDateString())
-            ->pluck('date')
-            ->map(fn ($d) => Carbon::parse($d)->toDateString())
-            ->flip();
-
-        $existingByUserDate = Attendance::whereIn('user_id', $users->pluck('id'))
+        $existingByUserDate = Attendance::whereIn('user_id', $users->keys())
             ->whereDate('date', '>=', $windowStart->toDateString())
             ->whereDate('date', '<=', $today->toDateString())
             ->get(['user_id', 'date'])
@@ -70,62 +66,56 @@ class AbsenceSyncService
 
         $marked = 0;
 
-        foreach ($users as $user) {
-            $shift = ($user->division_id ? $shiftsByDivision->get($user->division_id) : null) ?? $fallbackShift;
+        foreach ($schedules as $schedule) {
+            $user = $users->get($schedule->user_id);
+            $shift = $schedule->shift;
+            if (!$user || !$shift || !$shift->start_time || !$shift->end_time) {
+                continue;
+            }
+
+            $dateStr = Carbon::parse($schedule->date)->toDateString();
+            if ($existingByUserDate->has($user->id . '|' . $dateStr)) {
+                continue;
+            }
+
+            $dateCarbon = Carbon::parse($dateStr, 'Asia/Jakarta')->startOfDay();
             $createdAt = $user->created_at ? Carbon::parse($user->created_at)->setTimezone('Asia/Jakarta') : $today;
             $createdDate = $createdAt->copy()->startOfDay();
             $joinDate = $user->join_date ? Carbon::parse($user->join_date)->startOfDay() : $createdDate;
 
-            $effectiveStart = $windowStart->copy();
-            if ($joinDate->gt($effectiveStart)) {
-                $effectiveStart = $joinDate->copy();
-            }
-            if ($createdDate->gt($effectiveStart)) {
-                $effectiveStart = $createdDate->copy();
-            }
-            if ($effectiveStart->gt($today)) {
+            if ($dateCarbon->lt($joinDate) || $dateCarbon->lt($createdDate)) {
                 continue;
             }
 
-            foreach (CarbonPeriod::create($effectiveStart, $today) as $date) {
-                $dateCarbon = Carbon::parse($date)->startOfDay();
-                if ($dateCarbon->isWeekend()) {
-                    continue;
-                }
+            $shiftStart = Carbon::parse($dateStr . ' ' . $shift->start_time, 'Asia/Jakarta');
+            $shiftEnd = Carbon::parse($dateStr . ' ' . $shift->end_time, 'Asia/Jakarta');
+            if ($shiftEnd->lte($shiftStart)) {
+                $shiftEnd->addDay();
+            }
 
-                $dateStr = $dateCarbon->toDateString();
-                if ($holidayDates->has($dateStr) || $existingByUserDate->has($user->id . '|' . $dateStr)) {
-                    continue;
-                }
+            if ($dateCarbon->isSameDay($createdDate) && $createdAt->gt($shiftEnd)) {
+                continue;
+            }
 
-                $shiftStart = Carbon::parse($dateStr . ' ' . $shift->start_time, 'Asia/Jakarta');
-                $shiftEnd = Carbon::parse($dateStr . ' ' . $shift->end_time, 'Asia/Jakarta');
-                if ($shiftEnd->lte($shiftStart)) {
-                    $shiftEnd->addDay();
-                }
+            if ($now->lte($shiftEnd)) {
+                continue;
+            }
 
-                // Akun baru yang dibuat setelah jam kerja selesai pada hari tersebut tidak langsung ditandai alpha
-                if ($dateCarbon->isSameDay($createdDate) && $createdAt->gt($shiftEnd)) {
-                    continue;
-                }
+            $attendance = Attendance::firstOrCreate(
+                ['user_id' => $user->id, 'date' => $dateStr],
+                [
+                    'shift_id' => $shift->id,
+                    'schedule_id' => $schedule->id,
+                    'status' => 'belum_absen',
+                    'checkout_status' => '-',
+                    'is_manual' => false,
+                ]
+            );
 
-                if ($now->lte($shiftEnd)) {
-                    continue;
-                }
+            $existingByUserDate->put($user->id . '|' . $dateStr, true);
 
-                $attendance = Attendance::firstOrCreate(
-                    ['user_id' => $user->id, 'date' => $dateStr],
-                    [
-                        'shift_id' => $shift->id,
-                        'status' => 'belum_absen',
-                        'checkout_status' => '-',
-                        'is_manual' => false,
-                    ]
-                );
-
-                if ($attendance->wasRecentlyCreated) {
-                    $marked++;
-                }
+            if ($attendance->wasRecentlyCreated) {
+                $marked++;
             }
         }
 

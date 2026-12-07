@@ -44,10 +44,10 @@ class DatabaseSeeder extends Seeder
             'is_active' => true,
         ]);
 
-        // 3. Master Shift per Divisi
+        // 3. Master Template Shift Global (tanpa terikat divisi)
         Shift::create([
-            'division_id' => $divisiTU->id,
             'name' => 'Shift Pagi',
+            'is_off' => false,
             'start_time' => '08:00:00',
             'end_time' => '16:00:00',
             'late_tolerance_min' => 15,
@@ -56,22 +56,32 @@ class DatabaseSeeder extends Seeder
         ]);
 
         Shift::create([
-            'division_id' => $divisiYanwas->id,
-            'name' => 'Shift Pagi',
-            'start_time' => '08:00:00',
-            'end_time' => '16:00:00',
-            'late_tolerance_min' => 15,
-            'work_days' => 'Senin - Jumat',
-            'is_active' => true,
-        ]);
-
-        Shift::create([
-            'division_id' => $divisiTeknis->id,
             'name' => 'Shift Siang',
+            'is_off' => false,
             'start_time' => '13:00:00',
             'end_time' => '21:00:00',
             'late_tolerance_min' => 15,
             'work_days' => 'Senin - Jumat',
+            'is_active' => true,
+        ]);
+
+        Shift::create([
+            'name' => 'Shift Malam',
+            'is_off' => false,
+            'start_time' => '21:00:00',
+            'end_time' => '05:00:00',
+            'late_tolerance_min' => 15,
+            'work_days' => 'Senin - Jumat',
+            'is_active' => true,
+        ]);
+
+        Shift::create([
+            'name' => 'Libur',
+            'is_off' => true,
+            'start_time' => null,
+            'end_time' => null,
+            'late_tolerance_min' => 0,
+            'work_days' => 'Fleksibel',
             'is_active' => true,
         ]);
 

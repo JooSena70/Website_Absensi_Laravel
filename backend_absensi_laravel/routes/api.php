@@ -50,6 +50,7 @@ Route::middleware(['auth:sanctum', 'ensure.password.changed'])->group(function (
     // Absensi Inti Portal Presensi (Semua Role: Super Admin, Admin, Atasan, Karyawan)
     Route::middleware(['role:super_admin,admin,atasan,karyawan', 'portal:presence'])->group(function () {
         Route::get('/presence/today', [EmployeePresenceController::class, 'today']);
+        Route::get('/presence/schedules', [EmployeePresenceController::class, 'mySchedules']);
         Route::get('/presence/history', [EmployeePresenceController::class, 'history']);
         Route::post('/presence/check-in', [EmployeePresenceController::class, 'checkIn']);
         Route::post('/presence/check-out', [EmployeePresenceController::class, 'checkOut']);
@@ -82,6 +83,13 @@ Route::middleware(['auth:sanctum', 'ensure.password.changed'])->group(function (
         Route::get('/users', [UserController::class, 'index']);
         Route::get('/users/{user}', [UserController::class, 'show'])->whereNumber('user');
 
+        // Jadwal Karyawan (Super Admin, Admin, dan Atasan sesuai cakupan divisi)
+        Route::get('/schedules', [ScheduleController::class, 'index']);
+        Route::post('/schedules/batch', [ScheduleController::class, 'batch']);
+        Route::post('/schedules', [ScheduleController::class, 'store']);
+        Route::post('/schedules/bulk', [ScheduleController::class, 'bulk']);
+        Route::delete('/schedules/{schedule}', [ScheduleController::class, 'destroy']);
+
         // Master Data & Manajemen (Khusus Admin & Super Admin)
         Route::middleware('role:admin,super_admin')->group(function () {
             Route::post('/announcements', [AnnouncementController::class, 'store']);
@@ -105,11 +113,6 @@ Route::middleware(['auth:sanctum', 'ensure.password.changed'])->group(function (
             Route::delete('/users/{user}', [UserController::class, 'destroy']);
             Route::patch('/users/{user}/active', [UserController::class, 'toggleActive']);
             Route::post('/users/{user}/reset-password', [UserController::class, 'resetPassword']);
-
-            Route::get('/schedules', [ScheduleController::class, 'index']);
-            Route::post('/schedules', [ScheduleController::class, 'store']);
-            Route::post('/schedules/bulk', [ScheduleController::class, 'bulk']);
-            Route::delete('/schedules/{schedule}', [ScheduleController::class, 'destroy']);
 
             Route::post('/admin/attendances', [AttendanceAdminController::class, 'store']);
             Route::patch('/attendance-corrections/{correction}/approval', [AttendanceAdminController::class, 'approval']);

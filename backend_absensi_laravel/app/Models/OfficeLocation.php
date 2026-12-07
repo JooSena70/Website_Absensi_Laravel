@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 
 class OfficeLocation extends Model
 {
@@ -34,8 +35,8 @@ class OfficeLocation extends Model
         return $this->hasMany(User::class);
     }
 
-    public function attendances(): HasMany
+    public function attendances(): HasManyThrough
     {
-        return $this->hasMany(Attendance::class, 'office_location_id');
+        return $this->hasManyThrough(Attendance::class, User::class, 'office_location_id', 'user_id');
     }
 }

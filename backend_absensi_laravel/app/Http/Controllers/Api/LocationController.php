@@ -125,12 +125,6 @@ class LocationController extends Controller
      */
     public function destroy(Request $request, OfficeLocation $location): JsonResponse
     {
-        if ($location->attendances()->exists()) {
-            return response()->json([
-                'message' => 'Lokasi kantor tidak dapat dihapus karena sudah memiliki riwayat absensi. Silakan nonaktifkan lokasi.',
-            ], 422);
-        }
-
         if ($location->users()->exists()) {
             return response()->json([
                 'message' => 'Lokasi kantor tidak dapat dihapus karena masih menjadi penugasan karyawan. Silakan pindahkan penugasan karyawan terlebih dahulu.',

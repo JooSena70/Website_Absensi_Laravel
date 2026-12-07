@@ -39,6 +39,7 @@ export const adminApi = {
 
   // === 7. JADWAL SHIFT ===
   getSchedules: (params) => client.get('/schedules', { params }),
+  batchSaveSchedules: (data) => client.post('/schedules/batch', data),
   createSchedule: (data) => client.post('/schedules', data),
   bulkCreateSchedules: (data) => client.post('/schedules/bulk', data),
   deleteSchedule: (id) => client.delete(`/schedules/${id}`),

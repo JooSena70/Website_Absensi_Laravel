@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Division;
 use App\Models\Holiday;
 use App\Models\OfficeLocation;
+use App\Models\Schedule;
 use App\Models\Shift;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -66,7 +67,7 @@ class MasterDataTest extends TestCase
         ]);
     }
 
-    public function test_super_admin_can_list_and_create_division_with_auto_shift(): void
+    public function test_super_admin_can_list_and_create_division_without_auto_shift(): void
     {
         $response = $this->actingAs($this->superAdmin)
             ->postJson('/api/divisions', [
@@ -80,13 +81,7 @@ class MasterDataTest extends TestCase
             ->assertJsonPath('data.name', 'Keuangan & Akuntansi');
 
         $this->assertDatabaseHas('divisions', ['code' => '02']);
-        
-        // Assert shift otomatis dibuat untuk divisi baru
-        $newDiv = Division::where('code', '02')->first();
-        $this->assertDatabaseHas('shifts', [
-            'division_id' => $newDiv->id,
-            'name' => 'Shift Pagi',
-        ]);
+        $this->assertEquals(0, Shift::count());
     }
 
     public function test_can_update_division_without_code_and_code_is_immutable(): void
@@ -148,32 +143,94 @@ class MasterDataTest extends TestCase
         $updateResponse->assertStatus(200)
             ->assertJsonPath('data.name', 'Kantor Cabang Cimahi Baru')
             ->assertJsonPath('data.radius_m', 120);
+
+        // Unused location can be deleted without attendances.office_location_id SQL error
+        $this->actingAs($this->admin)
+            ->deleteJson("/api/locations/{$locId}")
+            ->assertStatus(200);
+        $this->assertDatabaseMissing('office_locations', ['id' => $locId]);
+
+        // Location assigned to an employee returns 422
+        $assignedUser = User::create([
+            'employee_id' => '010126099',
+            'name' => 'Pegawai Kantor Pusat',
+            'email' => 'pegawaikp@example.com',
+            'password' => Hash::make('password123'),
+            'role' => 'karyawan',
+            'division_id' => $this->division->id,
+            'office_location_id' => $this->location->id,
+            'join_date' => '2026-01-01',
+            'employment_status' => 'tetap',
+            'is_active' => true,
+            'must_change_password' => false,
+        ]);
+
+        $this->actingAs($this->admin)
+            ->deleteJson("/api/locations/{$this->location->id}")
+            ->assertStatus(422);
+
+        // Once user is reassigned or detached, location can be deleted
+        $assignedUser->update(['office_location_id' => null]);
+        $this->actingAs($this->admin)
+            ->deleteJson("/api/locations/{$this->location->id}")
+            ->assertStatus(200);
     }
 
     public function test_can_update_shift(): void
     {
         $shift = Shift::create([
-            'division_id' => $this->division->id,
-            'name' => 'Shift Pagi IT',
+            'name' => 'Shift Pagi',
             'start_time' => '08:00',
             'end_time' => '16:00',
-            'late_tolerance_minutes' => 15,
-            'work_days' => 'Senin - Jumat',
+            'late_tolerance_min' => 15,
         ]);
 
         $response = $this->actingAs($this->admin)
             ->putJson("/api/shifts/{$shift->id}", [
-                'division_id' => $this->division->id,
-                'name' => 'Shift Siang IT',
+                'name' => 'Shift Siang',
                 'start_time' => '13:00',
                 'end_time' => '21:00',
-                'late_tolerance_minutes' => 10,
-                'work_days' => 'Senin - Jumat',
+                'late_tolerance_min' => 10,
             ]);
 
         $response->assertStatus(200)
-            ->assertJsonPath('data.name', 'Shift Siang IT')
+            ->assertJsonPath('data.name', 'Shift Siang')
             ->assertJsonPath('data.start_time', '13:00');
+    }
+
+    public function test_global_shifts_require_unique_name_and_support_is_off_without_times(): void
+    {
+        $offRes = $this->actingAs($this->admin)
+            ->postJson('/api/shifts', [
+                'name' => 'Libur',
+                'is_off' => true,
+                'is_active' => true,
+            ]);
+
+        $offRes->assertStatus(201)
+            ->assertJsonPath('data.name', 'Libur')
+            ->assertJsonPath('data.is_off', true);
+
+        $shiftId = $offRes->json('data.id');
+
+        $dupRes = $this->actingAs($this->admin)
+            ->postJson('/api/shifts', [
+                'name' => 'Libur',
+                'is_off' => true,
+            ]);
+
+        $dupRes->assertStatus(422)
+            ->assertJsonValidationErrors(['name']);
+
+        Schedule::create([
+            'user_id' => $this->superAdmin->id,
+            'shift_id' => $shiftId,
+            'date' => '2026-12-10',
+        ]);
+
+        $this->actingAs($this->admin)
+            ->deleteJson("/api/shifts/{$shiftId}")
+            ->assertStatus(422);
     }
 
     public function test_holiday_crud(): void

@@ -7,6 +7,7 @@ use App\Models\Attendance;
 use App\Models\Division;
 use App\Models\LeaveRequest;
 use App\Models\OfficeLocation;
+use App\Models\Schedule;
 use App\Models\Shift;
 use App\Models\User;
 use Carbon\Carbon;
@@ -198,6 +199,11 @@ class ActivityLogTest extends TestCase
         ])->assertStatus(200);
 
         // Karyawan check-in selfie tidak dicatat (pada jam shift aktif 08:05 WIB)
+        Schedule::create([
+            'user_id' => $this->karyawan->id,
+            'shift_id' => $this->shift->id,
+            'date' => '2026-11-30',
+        ]);
         Carbon::setTestNow(Carbon::parse('2026-11-30 08:05:00', 'Asia/Jakarta'));
         try {
             $photo = UploadedFile::fake()->image('selfie.jpg', 320, 320);

@@ -58,7 +58,7 @@ class CalendarController extends Controller
     {
         $auth = $request->user();
 
-        if (!in_array($auth->role, ['admin', 'atasan'])) {
+        if (!in_array($auth->role, ['super_admin', 'admin', 'atasan'])) {
             abort(403, 'Akses ditolak. Hanya Admin dan Atasan yang dapat melihat ringkasan kalender tim.');
         }
 
@@ -69,8 +69,8 @@ class CalendarController extends Controller
         $endDate = $carbonMonth->copy()->endOfMonth();
 
         // Tentukan user yang masuk dalam cakupan
-        if ($auth->role === 'admin') {
-            $scopedUserIds = User::whereIn('role', ['karyawan', 'atasan'])
+        if (in_array($auth->role, ['super_admin', 'admin'])) {
+            $scopedUserIds = User::whereIn('role', ['super_admin', 'admin', 'atasan', 'karyawan'])
                 ->where('is_active', true)
                 ->pluck('id');
         } else {
@@ -79,20 +79,21 @@ class CalendarController extends Controller
                 ->pluck('id');
         }
 
-        // Ambil jadwal dalam bulan tersebut
+        // Ambil jadwal kerja aktif (bukan Libur) dalam bulan tersebut
         $schedules = Schedule::whereIn('user_id', $scopedUserIds)
             ->whereBetween('date', [$startDate->toDateString(), $endDate->toDateString()])
-            ->select('date', DB::raw('count(*) as count'))
-            ->groupBy('date')
-            ->pluck('count', 'date')
+            ->whereHas('shift', fn ($q) => $q->where('is_off', false))
+            ->get(['date'])
+            ->groupBy(fn ($s) => Carbon::parse($s->date)->toDateString())
+            ->map(fn ($group) => $group->count())
             ->toArray();
 
-        // Ambil data absensi dalam bulan tersebut
+        // Ambil data absensi dalam bulan tersebut, dikelompokkan berdasarkan Y-m-d
         $attendances = Attendance::whereIn('user_id', $scopedUserIds)
             ->whereBetween('date', [$startDate->toDateString(), $endDate->toDateString()])
-            ->select('date', 'status', DB::raw('count(*) as count'))
-            ->groupBy('date', 'status')
-            ->get();
+            ->get(['date', 'status']);
+
+        $attendancesByDate = $attendances->groupBy(fn ($a) => Carbon::parse($a->date)->toDateString());
 
         // Ambil hari libur dalam bulan tersebut
         $holidays = Holiday::whereBetween('date', [$startDate->toDateString(), $endDate->toDateString()])
@@ -108,16 +109,20 @@ class CalendarController extends Controller
 
             $totalScheduled = (int) ($schedules[$dateStr] ?? 0);
 
-            $dayAtts = $attendances->where('date', $dateStr);
-            $hadir = (int) ($dayAtts->firstWhere('status', 'hadir')?->count ?? 0);
-            $telat = (int) ($dayAtts->firstWhere('status', 'telat')?->count ?? 0);
-            $alpa  = (int) ($dayAtts->firstWhere('status', 'alpa')?->count ?? 0);
-            $izin  = (int) ($dayAtts->firstWhere('status', 'izin')?->count ?? 0);
-            $sakit = (int) ($dayAtts->firstWhere('status', 'sakit')?->count ?? 0);
-            $cuti  = (int) ($dayAtts->firstWhere('status', 'cuti')?->count ?? 0);
+            $dayAtts = $attendancesByDate->get($dateStr, collect());
+            $statusCounts = $dayAtts->countBy('status');
 
-            $totalRecorded = $hadir + $telat + $alpa + $izin + $sakit + $cuti;
-            $belumAbsen = max(0, $totalScheduled - $totalRecorded);
+            $hadir = (int) ($statusCounts['hadir'] ?? 0);
+            $telat = (int) ($statusCounts['telat'] ?? 0);
+            $alpha = (int) (($statusCounts['alpha'] ?? 0) + ($statusCounts['alpa'] ?? 0));
+            $izin  = (int) ($statusCounts['izin'] ?? 0);
+            $sakit = (int) ($statusCounts['sakit'] ?? 0);
+            $cuti  = (int) ($statusCounts['cuti'] ?? 0);
+            $dinas = (int) ($statusCounts['dinas'] ?? 0);
+            $recordedBelumAbsen = (int) ($statusCounts['belum_absen'] ?? 0);
+
+            $totalRecorded = $hadir + $telat + $alpha + $izin + $sakit + $cuti + $dinas + $recordedBelumAbsen;
+            $belumAbsen = $recordedBelumAbsen + max(0, $totalScheduled - $totalRecorded);
 
             $calendarDays[] = [
                 'date' => $dateStr,
@@ -126,10 +131,12 @@ class CalendarController extends Controller
                 'total_scheduled' => $totalScheduled,
                 'hadir' => $hadir,
                 'telat' => $telat,
-                'alpa' => $alpa,
+                'alpa' => $alpha,
+                'alpha' => $alpha,
                 'izin' => $izin,
                 'sakit' => $sakit,
                 'cuti' => $cuti,
+                'dinas' => $dinas,
                 'belum_absen' => $belumAbsen,
             ];
         }
@@ -150,13 +157,17 @@ class CalendarController extends Controller
         $startDate = $carbonMonth->copy()->startOfMonth();
         $endDate = $carbonMonth->copy()->endOfMonth();
 
-        $defaultShift = $user->division?->shifts()->first();
-
         $attendances = Attendance::with(['shift', 'corrections.correctedByUser:id,name'])
             ->where('user_id', $user->id)
             ->whereBetween('date', [$startDate->toDateString(), $endDate->toDateString()])
             ->get()
             ->keyBy(fn($a) => $a->date->toDateString());
+
+        $schedules = Schedule::with('shift')
+            ->where('user_id', $user->id)
+            ->whereBetween('date', [$startDate->toDateString(), $endDate->toDateString()])
+            ->get()
+            ->keyBy(fn($s) => Carbon::parse($s->date)->toDateString());
 
         $holidays = Holiday::whereBetween('date', [$startDate->toDateString(), $endDate->toDateString()])
             ->get()
@@ -166,42 +177,43 @@ class CalendarController extends Controller
         $days = [];
         $today = Carbon::now('Asia/Jakarta')->startOfDay();
         $joinDate = $user->join_date ? Carbon::parse($user->join_date)->startOfDay() : null;
-        $defaultShift = $user->division?->shifts()->first();
 
         foreach ($period as $date) {
             $dateCarbon = Carbon::parse($date)->startOfDay();
             $dateStr = $dateCarbon->toDateString();
             $holiday = $holidays->get($dateStr);
             $attendance = $attendances->get($dateStr);
+            $schedule = $schedules->get($dateStr);
+            $scheduledShift = $schedule?->shift;
 
             $isBeforeJoin = $joinDate && $dateCarbon->lt($joinDate);
-            $isWeekend = $dateCarbon->isWeekend();
             $isFuture = $dateCarbon->gt($today);
 
-            // Logika Status Tampilan Akurat
+            // Logika Status Tampilan berbasis jadwal individu
             if ($attendance) {
-                $status = $attendance->status; // hadir, telat, alpha, sakit, cuti, dinas
-            } elseif ($holiday) {
+                $status = $attendance->status; // hadir, telat, alpha, sakit, cuti, dinas, belum_absen
+            } elseif ($scheduledShift && $scheduledShift->is_off) {
                 $status = 'libur';
-            } elseif ($isWeekend) {
-                $status = 'libur';
-            } elseif ($isBeforeJoin) {
-                $status = 'belum_bergabung';
-            } elseif ($isFuture) {
-                $status = 'belum_berjalan';
+            } elseif ($scheduledShift) {
+                if ($isBeforeJoin) {
+                    $status = 'belum_bergabung';
+                } elseif ($isFuture) {
+                    $status = 'belum_berjalan';
+                } else {
+                    $status = 'belum_absen';
+                }
             } else {
-                // Hari kerja tanpa record kehadiran ditampilkan sebagai belum_absen (bukan alpha otomatis)
-                $status = 'belum_absen';
+                $status = 'libur';
             }
 
-            $currentShift = $attendance?->shift ?? $defaultShift;
+            $currentShift = $attendance?->shift ?? $scheduledShift;
 
             $days[] = [
                 'date' => $dateStr,
                 'status' => $status,
                 'is_holiday' => (bool) $holiday,
                 'holiday_name' => $holiday?->name,
-                'shift_name' => $currentShift?->name ?? 'Shift Pagi',
+                'shift_name' => $currentShift?->name ?? 'Libur / Off',
                 'attendance' => $attendance,
             ];
         }

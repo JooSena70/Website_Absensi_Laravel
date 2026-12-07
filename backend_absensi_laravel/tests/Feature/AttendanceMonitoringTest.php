@@ -6,6 +6,7 @@ use App\Models\Attendance;
 use App\Models\AttendanceCorrection;
 use App\Models\Division;
 use App\Models\OfficeLocation;
+use App\Models\Schedule;
 use App\Models\Shift;
 use App\Models\User;
 use Carbon\Carbon;
@@ -688,6 +689,14 @@ class AttendanceMonitoringTest extends TestCase
                 'join_date' => '2026-11-01',
                 'is_active' => false,
             ]);
+
+            foreach ([$absentUser, $this->admin, $this->superAdmin, $inactiveUser] as $schUser) {
+                Schedule::create([
+                    'user_id' => $schUser->id,
+                    'shift_id' => $this->shiftPagi->id,
+                    'date' => '2026-11-30',
+                ]);
+            }
 
             // Sebelum 17:00 belum tercatat belum_absen maupun alpha
             $this->actingAs($this->admin)

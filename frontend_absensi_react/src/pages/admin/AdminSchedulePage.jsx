@@ -1,912 +1,1200 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import AppLayout from '../../components/AppLayout';
 import adminApi from '../../api/admin';
-import {
-  IconCalendarPicker,
-  IconChevronDown,
-  IconSearch,
-  IconDotBlue,
-  IconDotRed,
-  IconChevronDoubleLeft,
-  IconChevronLeft,
-  IconChevronRight,
-  IconChevronDoubleRight,
-  IconClose,
-} from '../../components/Icons';
+import { useAuth } from '../../context/AuthContext';
 
-const ITEMS_PER_PAGE = 10;
+const ROLE_LABELS = {
+  super_admin: 'Super Admin',
+  admin: 'Admin',
+  atasan: 'Atasan',
+  karyawan: 'Karyawan',
+};
 
-export const AdminSchedulePage = () => {
-  // Filter Bulan (Default: Bulan ini YYYY-MM)
-  const currentMonthStr = new Date().toISOString().slice(0, 7);
-  const [selectedMonth, setSelectedMonth] = useState(currentMonthStr);
-  const [selectedDivision, setSelectedDivision] = useState('');
+const ROLE_BADGES = {
+  super_admin: 'bg-purple-50 text-purple-700 border-purple-200',
+  admin: 'bg-blue-50 text-blue-700 border-blue-200',
+  atasan: 'bg-amber-50 text-amber-700 border-amber-200',
+  karyawan: 'bg-slate-100 text-slate-600 border-slate-200',
+};
 
-  // Data State
+const SHIFT_TONES = [
+  'bg-sky-50 text-sky-700 border-sky-200',
+  'bg-amber-50 text-amber-700 border-amber-200',
+  'bg-indigo-50 text-indigo-700 border-indigo-200',
+  'bg-emerald-50 text-emerald-700 border-emerald-200',
+  'bg-rose-50 text-rose-700 border-rose-200',
+];
+
+const WEEKDAY_SHORT = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+const MIN_REST_HOURS = 8;
+
+function getTodayJakarta() {
+  return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' });
+}
+
+function getCurrentMonth() {
+  return getTodayJakarta().slice(0, 7);
+}
+
+function getMonthDates(monthStr) {
+  const [yStr, mStr] = monthStr.split('-');
+  const year = Number(yStr);
+  const month = Number(mStr);
+  const daysInMonth = new Date(year, month, 0).getDate();
+  const list = [];
+  for (let d = 1; d <= daysInMonth; d++) {
+    const dd = String(d).padStart(2, '0');
+    const dow = new Date(year, month - 1, d).getDay();
+    list.push({
+      date: `${yStr}-${mStr}-${dd}`,
+      dayNum: dd,
+      dayShort: WEEKDAY_SHORT[dow],
+      isWeekend: dow === 0 || dow === 6,
+    });
+  }
+  return list;
+}
+
+function timeToMinutes(timeStr) {
+  if (!timeStr) return 0;
+  const [h, m] = timeStr.split(':').map(Number);
+  return h * 60 + m;
+}
+
+function computeRestHours(prevShift, nextShift) {
+  if (!prevShift || !nextShift || prevShift.is_off || nextShift.is_off) return null;
+  if (!prevShift.start_time || !prevShift.end_time || !nextShift.start_time) return null;
+
+  const prevStart = timeToMinutes(prevShift.start_time);
+  let prevEnd = timeToMinutes(prevShift.end_time);
+  if (prevEnd <= prevStart) prevEnd += 1440; // Overnight
+
+  const nextStart = timeToMinutes(nextShift.start_time) + 1440; // Next day
+  return (nextStart - prevEnd) / 60;
+}
+
+export default function AdminSchedulePage() {
+  const { user: currentUser } = useAuth('admin');
+  const isAtasan = currentUser?.role === 'atasan';
+  const isSuperAdmin = currentUser?.role === 'super_admin';
+  const todayStr = getTodayJakarta();
+
+  const [month, setMonth] = useState(getCurrentMonth);
+  const [divisionId, setDivisionId] = useState('');
+  const [roleFilter, setRoleFilter] = useState('');
+  const [search, setSearch] = useState('');
+
   const [schedules, setSchedules] = useState([]);
+  const [users, setUsers] = useState([]);
+  const [attendances, setAttendances] = useState([]);
+  const [leaves, setLeaves] = useState([]);
+  const [holidays, setHolidays] = useState([]);
   const [divisions, setDivisions] = useState([]);
   const [shifts, setShifts] = useState([]);
-  const [users, setUsers] = useState([]);
-  const [loading, setLoading] = useState(false);
-  const [feedback, setFeedback] = useState({ type: '', message: '' });
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [feedback, setFeedback] = useState(null);
 
-  // Accordion Expand/Collapse baris
-  const [expandedRowId, setExpandedRowId] = useState(null);
+  // Client-side Draft Overrides (Opsi B): key `${userId}_${date}` -> shift_id | null
+  const [draftOverrides, setDraftOverrides] = useState({});
 
-  // Pagination State
-  const [currentPage, setCurrentPage] = useState(1);
+  // Drag-select state
+  const [dragAnchor, setDragAnchor] = useState(null); // { r, c }
+  const [dragHover, setDragHover] = useState(null);   // { r, c }
+  const [isDragging, setIsDragging] = useState(false);
 
-  // Modal State ('single' | 'bulk' | null)
-  const [modalMode, setModalMode] = useState(null);
+  // Selected cells picker modal
+  const [pickerTargets, setPickerTargets] = useState(null); // [{ user, date }]
+  const [pickerShiftId, setPickerShiftId] = useState('');
 
-  // Form State: Single Assign
-  const [singleSearch, setSingleSearch] = useState('');
-  const [isSingleUserSelected, setIsSingleUserSelected] = useState(false);
-  const [singleForm, setSingleForm] = useState({
-    user_id: '',
-    date: new Date().toISOString().slice(0, 10),
-    shift_id: '',
-  });
+  // Fast fill modal (Pola dasar Senin-Jumat)
+  const [fastOpen, setFastOpen] = useState(false);
+  const [fastShiftId, setFastShiftId] = useState('');
+  const [fastWeekdaysOnly, setFastWeekdaysOnly] = useState(true);
+  const [fastSkipHolidays, setFastSkipHolidays] = useState(true);
 
-  // Form State: Bulk Assign
-  const [bulkSearch, setBulkSearch] = useState('');
-  const [bulkForm, setBulkForm] = useState({
-    shift_id: '',
-    start_date: new Date().toISOString().slice(0, 10),
-    end_date: new Date().toISOString().slice(0, 10),
-    weekdays_only: true,
-    user_ids: [],
-  });
+  // Rotation pattern modal
+  const [rotOpen, setRotOpen] = useState(false);
+  const [rotStartDate, setRotStartDate] = useState('');
+  const [rotEndDate, setRotEndDate] = useState('');
+  const [rotUserIds, setRotUserIds] = useState([]);
+  const [rotSteps, setRotSteps] = useState([]); // [{ shift_id, days }]
 
-  const showNotification = (type, message) => {
-    setFeedback({ type, message });
-    setTimeout(() => setFeedback({ type: '', message: '' }), 5000);
-  };
+  // Error inline untuk modal alasan masa lalu
+  const [reasonModalOpen, setReasonModalOpen] = useState(false);
+  const [pastReason, setPastReason] = useState('');
+  const [reasonModalError, setReasonModalError] = useState('');
 
-  // Muat Master Data (Divisi, Shift, User)
-  const loadMaster = useCallback(async () => {
-    try {
-      const [divRes, shiftRes, userRes] = await Promise.all([
-        adminApi.getDivisions(),
-        adminApi.getShifts(),
-        adminApi.getUsers({ is_active: true }),
-      ]);
-      setDivisions(divRes.data?.data || []);
-      setShifts(shiftRes.data?.data || []);
-      setUsers(userRes.data?.data || []);
-    } catch (err) {
-      console.error('Gagal memuat master data jadwal:', err);
-    }
-  }, []);
+  const monthDates = useMemo(() => getMonthDates(month), [month]);
 
-  // Muat Daftar Jadwal
+  useEffect(() => {
+    if (isAtasan) return undefined;
+    let active = true;
+    adminApi
+      .getDivisions()
+      .then((divRes) => {
+        if (!active) return;
+        setDivisions(divRes.data?.data || divRes.data || []);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [isAtasan]);
+
   const loadSchedules = useCallback(async () => {
-    setLoading(true);
     try {
-      const params = { month: selectedMonth };
-      if (selectedDivision) params.division_id = selectedDivision;
-
-      const res = await adminApi.getSchedules(params);
+      const res = await adminApi.getSchedules({ month });
+      const activeShifts = (res.data?.shifts || []).filter((s) => s.is_active !== false);
       setSchedules(res.data?.data || []);
+      setUsers(res.data?.users || []);
+      setShifts(activeShifts);
+      if (activeShifts.length > 0) {
+        const firstNonOff = activeShifts.find((s) => !s.is_off) || activeShifts[0];
+        setFastShiftId((p) => p || String(firstNonOff.id));
+        setPickerShiftId((p) => p || String(firstNonOff.id));
+      }
+      setAttendances(res.data?.attendances || []);
+      setLeaves(res.data?.leaves || []);
+      setHolidays(res.data?.holidays || []);
     } catch (err) {
-      showNotification(
-        'error',
-        'Gagal memuat jadwal: ' + (err.response?.data?.message || err.message)
-      );
+      setFeedback({
+        type: 'error',
+        text: err.response?.data?.message || 'Gagal memuat jadwal karyawan.',
+      });
     } finally {
       setLoading(false);
     }
-  }, [selectedMonth, selectedDivision]);
+  }, [month]);
 
   useEffect(() => {
-    loadMaster();
-  }, [loadMaster]);
+    let active = true;
+    adminApi
+      .getSchedules({ month })
+      .then((res) => {
+        if (!active) return;
+        const activeShifts = (res.data?.shifts || []).filter((s) => s.is_active !== false);
+        setSchedules(res.data?.data || []);
+        setUsers(res.data?.users || []);
+        setShifts(activeShifts);
+        if (activeShifts.length > 0) {
+          const firstNonOff = activeShifts.find((s) => !s.is_off) || activeShifts[0];
+          setFastShiftId((p) => p || String(firstNonOff.id));
+          setPickerShiftId((p) => p || String(firstNonOff.id));
+        }
+        setAttendances(res.data?.attendances || []);
+        setLeaves(res.data?.leaves || []);
+        setHolidays(res.data?.holidays || []);
+      })
+      .catch((err) => {
+        if (!active) return;
+        setFeedback({
+          type: 'error',
+          text: err.response?.data?.message || 'Gagal memuat jadwal karyawan.',
+        });
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [month]);
 
+  const filteredUsers = useMemo(() => {
+    return users.filter((u) => {
+      if (!isAtasan && divisionId && String(u.division_id) !== String(divisionId)) return false;
+      if (!isAtasan && roleFilter && u.role !== roleFilter) return false;
+      if (search.trim()) {
+        const q = search.trim().toLowerCase();
+        const matchName = (u.name || '').toLowerCase().includes(q);
+        const matchNik = (u.employee_id || '').toLowerCase().includes(q);
+        if (!matchName && !matchNik) return false;
+      }
+      return true;
+    });
+  }, [users, isAtasan, divisionId, roleFilter, search]);
+
+  // Lookup maps
+  const shiftById = useMemo(() => {
+    const map = new Map();
+    shifts.forEach((s) => map.set(s.id, s));
+    return map;
+  }, [shifts]);
+
+  const shiftToneMap = useMemo(() => {
+    const map = new Map();
+    let workIdx = 0;
+    shifts.forEach((s) => {
+      if (s.is_off) {
+        map.set(s.id, 'bg-slate-100 text-slate-600 border-slate-300');
+      } else {
+        map.set(s.id, SHIFT_TONES[workIdx % SHIFT_TONES.length]);
+        workIdx++;
+      }
+    });
+    return map;
+  }, [shifts]);
+
+  const savedMap = useMemo(() => {
+    const map = new Map();
+    for (const sc of schedules) {
+      map.set(`${sc.user_id}_${sc.date}`, sc.shift_id);
+    }
+    return map;
+  }, [schedules]);
+
+  const attendanceMap = useMemo(() => {
+    const map = new Map();
+    for (const att of attendances) {
+      map.set(`${att.user_id}_${att.date}`, att);
+    }
+    return map;
+  }, [attendances]);
+
+  const leaveMap = useMemo(() => {
+    const map = new Map();
+    for (const lv of leaves) {
+      const start = new Date(`${lv.start_date}T00:00:00Z`);
+      const end = new Date(`${lv.end_date}T00:00:00Z`);
+      for (let d = new Date(start); d <= end; d.setUTCDate(d.getUTCDate() + 1)) {
+        const key = `${lv.user_id}_${d.toISOString().slice(0, 10)}`;
+        const label = lv.type === 'dinas' ? 'Dinas' : lv.type === 'sakit' ? 'Sakit' : 'Cuti';
+        map.set(key, label);
+      }
+    }
+    return map;
+  }, [leaves]);
+
+  const holidayMap = useMemo(() => {
+    const map = new Map();
+    for (const h of holidays) {
+      map.set(h.date, h.name);
+    }
+    return map;
+  }, [holidays]);
+
+  const getEffectiveShiftId = useCallback(
+    (userId, dateStr) => {
+      const key = `${userId}_${dateStr}`;
+      if (Object.prototype.hasOwnProperty.call(draftOverrides, key)) {
+        return draftOverrides[key];
+      }
+      return savedMap.get(key) ?? null;
+    },
+    [draftOverrides, savedMap]
+  );
+
+  const isCellDirty = useCallback(
+    (userId, dateStr) => {
+      const key = `${userId}_${dateStr}`;
+      if (!Object.prototype.hasOwnProperty.call(draftOverrides, key)) return false;
+      return (draftOverrides[key] ?? null) !== (savedMap.get(key) ?? null);
+    },
+    [draftOverrides, savedMap]
+  );
+
+  const isCellMutable = useCallback(
+    (userId, dateStr) => {
+      const key = `${userId}_${dateStr}`;
+      if (leaveMap.has(key)) {
+        return false;
+      }
+      const att = attendanceMap.get(key);
+      if (att && (att.checked_in_at !== null || att.status !== 'belum_absen')) {
+        return false;
+      }
+      if (dateStr < todayStr && !isSuperAdmin) {
+        return false;
+      }
+      return true;
+    },
+    [attendanceMap, leaveMap, todayStr, isSuperAdmin]
+  );
+
+  // Finish drag on mouseup anywhere
   useEffect(() => {
-    loadSchedules();
-    setCurrentPage(1);
-    setExpandedRowId(null);
-  }, [loadSchedules]);
+    if (!isDragging) return;
+    const handleMouseUp = () => {
+      setIsDragging(false);
+      if (!dragAnchor || !dragHover) return;
 
-  // Format Nama Bulan (Oktober 2026)
-  const formatMonthDisplay = (monthStr) => {
-    if (!monthStr) return '';
-    const [year, month] = monthStr.split('-');
-    const monthNames = [
-      'Januari',
-      'Februari',
-      'Maret',
-      'April',
-      'Mei',
-      'Juni',
-      'Juli',
-      'Agustus',
-      'September',
-      'Oktober',
-      'November',
-      'Desember',
-    ];
-    const idx = parseInt(month, 10) - 1;
-    return `${monthNames[idx] || month} ${year}`;
+      const rMin = Math.min(dragAnchor.r, dragHover.r);
+      const rMax = Math.max(dragAnchor.r, dragHover.r);
+      const cMin = Math.min(dragAnchor.c, dragHover.c);
+      const cMax = Math.max(dragAnchor.c, dragHover.c);
+
+      const targets = [];
+      for (let r = rMin; r <= rMax; r++) {
+        for (let c = cMin; c <= cMax; c++) {
+          const u = filteredUsers[r];
+          const d = monthDates[c];
+          if (u && d && isCellMutable(u.id, d.date)) {
+            targets.push({ user: u, date: d.date });
+          }
+        }
+      }
+
+      if (targets.length === 0) {
+        setFeedback({
+          type: 'error',
+          text: 'Sel yang dipilih terkunci (sudah memiliki kehadiran, cuti/dinas disetujui, atau tanggal masa lalu).',
+        });
+      } else {
+        setPickerTargets(targets);
+        if (targets.length === 1) {
+          const curId = getEffectiveShiftId(targets[0].user.id, targets[0].date);
+          setPickerShiftId(curId ? String(curId) : '');
+        }
+      }
+      setDragAnchor(null);
+      setDragHover(null);
+    };
+
+    window.addEventListener('mouseup', handleMouseUp);
+    return () => window.removeEventListener('mouseup', handleMouseUp);
+  }, [isDragging, dragAnchor, dragHover, filteredUsers, monthDates, isCellMutable, getEffectiveShiftId]);
+
+  const inDragRect = (r, c) => {
+    if (!isDragging || !dragAnchor || !dragHover) return false;
+    return (
+      r >= Math.min(dragAnchor.r, dragHover.r) &&
+      r <= Math.max(dragAnchor.r, dragHover.r) &&
+      c >= Math.min(dragAnchor.c, dragHover.c) &&
+      c <= Math.max(dragAnchor.c, dragHover.c)
+    );
   };
 
-  // Format Tanggal DD-MM-YYYY (20-10-2026)
-  const formatScheduleDate = (rawDate) => {
-    if (!rawDate) return '-';
-    const dateOnly = rawDate.split('T')[0];
-    const parts = dateOnly.split('-');
-    if (parts.length === 3) {
-      return `${parts[2]}-${parts[1]}-${parts[0]}`;
+  // Real-time warnings across current draft (seluruh karyawan yang dimuat)
+  const { shortRestKeys, shortRestCount, emptyWorkdayCount } = useMemo(() => {
+    const restSet = new Set();
+    let restWarnings = 0;
+    let emptyWorkdays = 0;
+
+    for (const u of filteredUsers) {
+      for (let i = 0; i < monthDates.length; i++) {
+        const d = monthDates[i];
+        const key = `${u.id}_${d.date}`;
+        const curShiftId = getEffectiveShiftId(u.id, d.date);
+        const curShift = curShiftId ? shiftById.get(curShiftId) : null;
+
+        if (!curShiftId && !d.isWeekend && !holidayMap.has(d.date) && !leaveMap.has(key)) {
+          emptyWorkdays++;
+        }
+
+        if (i > 0 && curShift) {
+          const prevDate = monthDates[i - 1].date;
+          const prevShiftId = getEffectiveShiftId(u.id, prevDate);
+          const prevShift = prevShiftId ? shiftById.get(prevShiftId) : null;
+          const gap = computeRestHours(prevShift, curShift);
+          if (gap !== null && gap < MIN_REST_HOURS) {
+            restSet.add(key);
+            restWarnings++;
+          }
+        }
+      }
     }
-    return rawDate;
-  };
 
-  // Status Absen Display
-  const getStatusDisplay = (sc) => {
-    if (sc.attendance?.status) {
-      const s = sc.attendance.status.toLowerCase();
-      return s.charAt(0).toUpperCase() + s.slice(1);
+    return {
+      shortRestKeys: restSet,
+      shortRestCount: restWarnings,
+      emptyWorkdayCount: emptyWorkdays,
+    };
+  }, [filteredUsers, monthDates, getEffectiveShiftId, shiftById, holidayMap, leaveMap]);
+
+  // Dirty changes payload
+  const dirtyChanges = useMemo(() => {
+    const list = [];
+    for (const [key, val] of Object.entries(draftOverrides)) {
+      const savedVal = savedMap.get(key) ?? null;
+      if ((val ?? null) === savedVal) continue;
+      const idx = key.lastIndexOf('_');
+      const userId = Number(key.slice(0, idx));
+      const dateStr = key.slice(idx + 1);
+      list.push({ user_id: userId, date: dateStr, shift_id: val ?? null });
     }
-    return 'Belum Absen';
-  };
+    return list;
+  }, [draftOverrides, savedMap]);
 
-  // Status Badge Class
-  const getStatusBadgeClass = (sc) => {
-    if (!sc.attendance?.status) return 'badge-status-belum';
-    const s = sc.attendance.status.toLowerCase();
-    if (s.includes('hadir') || s.includes('tepat')) return 'badge-status-hadir';
-    if (s.includes('alpa') || s.includes('mangkir')) return 'badge-status-alpa';
-    if (s.includes('cuti')) return 'badge-status-cuti';
-    if (s.includes('izin')) return 'badge-status-izin';
-    if (s.includes('sakit')) return 'badge-status-sakit';
-    if (s.includes('telat') || s.includes('lambat')) return 'badge-status-telat';
-    return 'badge-status-hadir';
-  };
+  const hasPastDirty = useMemo(
+    () => dirtyChanges.some((c) => c.date < todayStr),
+    [dirtyChanges, todayStr]
+  );
 
-  // Toggle Accordion Baris
-  const toggleRowAccordion = (id) => {
-    setExpandedRowId((prev) => (prev === id ? null : id));
-  };
-
-  // Pagination calculation
-  const totalPages = Math.max(1, Math.ceil(schedules.length / ITEMS_PER_PAGE));
-  const displayedSchedules = useMemo(() => {
-    const start = (currentPage - 1) * ITEMS_PER_PAGE;
-    return schedules.slice(start, start + ITEMS_PER_PAGE);
-  }, [schedules, currentPage]);
-
-  const pageNumbers = useMemo(() => {
-    const pages = [];
-    for (let i = 1; i <= totalPages; i++) {
-      pages.push(i);
-    }
-    return pages;
-  }, [totalPages]);
-
-  // Buka Modal Jadwal Tunggal
-  const openSingleModal = () => {
-    setSingleSearch('');
-    setIsSingleUserSelected(false);
-    setSingleForm({
-      user_id: '',
-      date: new Date().toISOString().slice(0, 10),
-      shift_id: shifts[0]?.id || '',
+  // Actions modifying ONLY draftOverrides
+  const applyShiftToTargets = (shiftVal) => {
+    if (!pickerTargets) return;
+    setDraftOverrides((prev) => {
+      const next = { ...prev };
+      for (const t of pickerTargets) {
+        next[`${t.user.id}_${t.date}`] = shiftVal ? Number(shiftVal) : null;
+      }
+      return next;
     });
-    setModalMode('single');
+    setPickerTargets(null);
   };
 
-  // Buka Modal Jadwal Massal
-  const openBulkModal = () => {
-    setBulkSearch('');
-    setBulkForm({
-      shift_id: shifts[0]?.id || '',
-      start_date: new Date().toISOString().slice(0, 10),
-      end_date: new Date().toISOString().slice(0, 10),
-      weekdays_only: true,
-      user_ids: [],
-    });
-    setModalMode('bulk');
-  };
-
-  // Submit Single Assign
-  const handleSingleSubmit = async (e) => {
+  const handleApplyFastFill = (e) => {
     e.preventDefault();
-    if (!singleForm.user_id) {
-      showNotification('error', 'Silakan cari dan pilih karyawan terlebih dahulu.');
+    if (!fastShiftId) return;
+    let applied = 0;
+    setDraftOverrides((prev) => {
+      const next = { ...prev };
+      for (const u of filteredUsers) {
+        for (const d of monthDates) {
+          if (fastWeekdaysOnly && d.isWeekend) continue;
+          if (fastSkipHolidays && holidayMap.has(d.date)) continue;
+          const key = `${u.id}_${d.date}`;
+          if (leaveMap.has(key) || !isCellMutable(u.id, d.date)) continue;
+          next[key] = Number(fastShiftId);
+          applied++;
+        }
+      }
+      return next;
+    });
+    setFastOpen(false);
+    setFeedback({
+      type: 'success',
+      text: `${applied} sel diisi ke draft. Klik "Simpan Jadwal" untuk memberlakukan.`,
+    });
+  };
+
+  const openRotationModal = () => {
+    setRotStartDate(monthDates[0]?.date || '');
+    setRotEndDate(monthDates[monthDates.length - 1]?.date || '');
+    setRotUserIds(filteredUsers.map((u) => u.id));
+    if (rotSteps.length === 0 && shifts.length > 0) {
+      const pagi = shifts.find((s) => !s.is_off && s.name.toLowerCase().includes('pagi'));
+      const siang = shifts.find((s) => !s.is_off && s.name.toLowerCase().includes('siang'));
+      const malam = shifts.find((s) => !s.is_off && s.name.toLowerCase().includes('malam'));
+      const libur = shifts.find((s) => s.is_off);
+      const defaults = [pagi, siang, malam, libur]
+        .filter(Boolean)
+        .map((s) => ({ shift_id: String(s.id), days: 2 }));
+      setRotSteps(defaults.length > 0 ? defaults : [{ shift_id: String(shifts[0].id), days: 2 }]);
+    }
+    setRotOpen(true);
+  };
+
+  const handleApplyRotation = (e) => {
+    e.preventDefault();
+    const cycle = [];
+    for (const step of rotSteps) {
+      const count = Math.max(1, Number(step.days) || 1);
+      for (let i = 0; i < count; i++) {
+        cycle.push(Number(step.shift_id));
+      }
+    }
+    if (cycle.length === 0 || rotUserIds.length === 0 || !rotStartDate || !rotEndDate) return;
+
+    const selectedSet = new Set(rotUserIds);
+    const matchingDates = monthDates.filter((d) => d.date >= rotStartDate && d.date <= rotEndDate);
+    let applied = 0;
+
+    setDraftOverrides((prev) => {
+      const next = { ...prev };
+      for (const u of filteredUsers) {
+        if (!selectedSet.has(u.id)) continue;
+        matchingDates.forEach((d, dayIdx) => {
+          const key = `${u.id}_${d.date}`;
+          if (leaveMap.has(key) || !isCellMutable(u.id, d.date)) return;
+          next[key] = cycle[dayIdx % cycle.length];
+          applied++;
+        });
+      }
+      return next;
+    });
+
+    setRotOpen(false);
+    setFeedback({
+      type: 'success',
+      text: `Pola rotasi diterapkan ke ${applied} sel draft. Klik "Simpan Jadwal" untuk menyimpan.`,
+    });
+  };
+
+  const executeBatchSave = async (reasonText = '') => {
+    if (dirtyChanges.length === 0) return;
+    setSaving(true);
+    setFeedback(null);
+    setReasonModalError('');
+    try {
+      const payload = { changes: dirtyChanges };
+      if (reasonText.trim()) payload.reason = reasonText.trim();
+      const res = await adminApi.batchSaveSchedules(payload);
+      setDraftOverrides({});
+      setReasonModalOpen(false);
+      setPastReason('');
+      setFeedback({
+        type: 'success',
+        text: res.data?.message || 'Jadwal berhasil disimpan dan berlaku.',
+      });
+      await loadSchedules();
+    } catch (err) {
+      const msg = err.response?.data?.message || 'Gagal menyimpan jadwal.';
+      if (reasonModalOpen) {
+        setReasonModalError(msg);
+      } else {
+        setFeedback({ type: 'error', text: msg });
+      }
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleSaveClick = () => {
+    if (dirtyChanges.length === 0) return;
+    if (hasPastDirty) {
+      setPastReason('');
+      setReasonModalError('');
+      setReasonModalOpen(true);
       return;
     }
-    try {
-      await adminApi.createSchedule(singleForm);
-      showNotification('success', 'Jadwal shift berhasil ditetapkan.');
-      setModalMode(null);
-      loadSchedules();
-    } catch (err) {
-      showNotification(
-        'error',
-        err.response?.data?.message || 'Gagal menetapkan jadwal.'
-      );
-    }
+    executeBatchSave();
   };
-
-  // Submit Bulk Assign
-  const handleBulkSubmit = async (e) => {
-    e.preventDefault();
-    if (bulkForm.user_ids.length === 0) {
-      showNotification(
-        'error',
-        'Pilih minimal satu karyawan untuk penjadwalan massal.'
-      );
-      return;
-    }
-
-    try {
-      const res = await adminApi.bulkCreateSchedules(bulkForm);
-      showNotification(
-        'success',
-        res.data?.message || 'Penjadwalan massal berhasil disimpan.'
-      );
-      setModalMode(null);
-      loadSchedules();
-    } catch (err) {
-      showNotification(
-        'error',
-        err.response?.data?.message || 'Gagal memproses bulk assign.'
-      );
-    }
-  };
-
-  // Hapus Jadwal
-  const handleDeleteSchedule = async (id) => {
-    if (!window.confirm('Yakin ingin menghapus jadwal ini?')) return;
-    try {
-      await adminApi.deleteSchedule(id);
-      showNotification('success', 'Jadwal berhasil dihapus.');
-      loadSchedules();
-    } catch (err) {
-      showNotification(
-        'error',
-        err.response?.data?.message || 'Gagal menghapus jadwal.'
-      );
-    }
-  };
-
-  // Filter Karyawan untuk Jadwal Tunggal
-  const singleFilteredUsers = useMemo(() => {
-    if (!singleSearch.trim()) return users.slice(0, 8);
-    const q = singleSearch.toLowerCase();
-    return users.filter(
-      (u) =>
-        u.name?.toLowerCase().includes(q) ||
-        u.employee_id?.toLowerCase().includes(q)
-    );
-  }, [users, singleSearch]);
-
-  // Toggle checklist user pada Bulk Assign
-  const toggleUserInBulk = (userId) => {
-    const exists = bulkForm.user_ids.includes(userId);
-    if (exists) {
-      setBulkForm({
-        ...bulkForm,
-        user_ids: bulkForm.user_ids.filter((id) => id !== userId),
-      });
-    } else {
-      setBulkForm({
-        ...bulkForm,
-        user_ids: [...bulkForm.user_ids, userId],
-      });
-    }
-  };
-
-  // Filter Karyawan untuk Bulk Assign
-  const bulkFilteredUsers = useMemo(() => {
-    const q = bulkSearch.trim().toLowerCase();
-    if (!q) {
-      const selected = users.filter((u) => bulkForm.user_ids.includes(u.id));
-      const unselected = users.filter((u) => !bulkForm.user_ids.includes(u.id));
-      return [...selected, ...unselected];
-    }
-    return users.filter(
-      (u) =>
-        u.name?.toLowerCase().includes(q) ||
-        u.employee_id?.toLowerCase().includes(q)
-    );
-  }, [users, bulkSearch, bulkForm.user_ids]);
 
   return (
     <AppLayout>
-      <div className="schedule-main-card">
-        {/* Judul Halaman Sesuai Penjadwalan shift baru.png */}
-        <h1 className="schedule-header-title">Penjadwalan Shift</h1>
+      <div className="space-y-4 select-none">
+        {/* Header & Actions */}
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+          <div>
+            <h1 className="text-xl font-bold text-slate-900">Jadwal Karyawan</h1>
+            <p className="text-sm text-slate-500 mt-0.5">
+              {isAtasan
+                ? 'Susun jadwal shift bulanan karyawan divisi Anda (Mode Draft sebelum disimpan).'
+                : 'Susun jadwal shift bulanan lintas divisi & peran (klik atau seret sel untuk mengisi draft).'}
+            </p>
+          </div>
 
-        {feedback.message && (
-          <div className={`alert-feedback ${feedback.type}`}>
-            <span>{feedback.message}</span>
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              className="btn-close-alert"
-              onClick={() => setFeedback({ type: '', message: '' })}
+              onClick={() => setFastOpen(true)}
+              disabled={shifts.length === 0 || filteredUsers.length === 0}
+              className="px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-slate-700 text-xs font-semibold hover:bg-slate-50 disabled:opacity-50"
             >
-              &times;
+              Isi Cepat Pola Dasar
+            </button>
+
+            <button
+              type="button"
+              onClick={openRotationModal}
+              disabled={shifts.length === 0 || filteredUsers.length === 0}
+              className="px-3.5 py-2 rounded-xl border border-indigo-200 bg-indigo-50 text-indigo-700 text-xs font-semibold hover:bg-indigo-100 disabled:opacity-50"
+            >
+              Pola Rotasi Tim
+            </button>
+
+            {dirtyChanges.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setDraftOverrides({})}
+                disabled={saving}
+                className="px-3 py-2 rounded-xl border border-rose-200 text-rose-600 text-xs font-semibold hover:bg-rose-50"
+              >
+                Reset Draft ({dirtyChanges.length})
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={handleSaveClick}
+              disabled={dirtyChanges.length === 0 || saving}
+              className="px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-semibold shadow-sm hover:bg-blue-700 disabled:opacity-50 transition-colors"
+            >
+              {saving
+                ? 'Menyimpan...'
+                : dirtyChanges.length > 0
+                ? `Simpan Jadwal (${dirtyChanges.length})`
+                : 'Simpan Jadwal'}
+            </button>
+          </div>
+        </div>
+
+        {/* Feedback Banner */}
+        {feedback && (
+          <div
+            className={`flex items-center justify-between px-4 py-3 rounded-xl border text-sm ${
+              feedback.type === 'success'
+                ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                : 'bg-rose-50 border-rose-200 text-rose-800'
+            }`}
+          >
+            <span>{feedback.text}</span>
+            <button
+              type="button"
+              onClick={() => setFeedback(null)}
+              className="ml-4 text-xs font-semibold underline"
+            >
+              Tutup
             </button>
           </div>
         )}
 
-        {/* 1. Filter Grid: 2 Kotak Bersebelahan (Bulan & Divisi) */}
-        <div className="schedule-filters-grid">
-          {/* Filter Bulan dengan Icon Kalender di Kiri */}
-          <div className="schedule-filter-input-box">
-            <IconCalendarPicker
-              size={18}
-              className="schedule-filter-icon pointer-events-none"
+        {/* Warnings Panel (Jarak shift terlalu pendek & tanggal kosong) */}
+        {!loading && filteredUsers.length > 0 && (shortRestCount > 0 || emptyWorkdayCount > 0 || dirtyChanges.length > 0) && (
+          <div className="flex flex-wrap items-center gap-3 px-4 py-2.5 rounded-xl border border-amber-200 bg-amber-50/80 text-xs text-amber-900">
+            {dirtyChanges.length > 0 && (
+              <span className="font-semibold text-blue-700 bg-blue-100 px-2.5 py-0.5 rounded-full">
+                {dirtyChanges.length} perubahan draft belum disimpan
+              </span>
+            )}
+            {shortRestCount > 0 && (
+              <span className="font-medium text-rose-700">
+                &#9888; {shortRestCount} jadwal memiliki jarak antar-shift &lt; {MIN_REST_HOURS} jam (ditandai bingkai merah).
+              </span>
+            )}
+            {emptyWorkdayCount > 0 && (
+              <span>
+                &#9432; {emptyWorkdayCount} sel hari kerja (Senin–Jumat non-libur) masih kosong pada bulan ini.
+              </span>
+            )}
+          </div>
+        )}
+
+        {/* Filter Bar */}
+        <div className="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Cari nama atau NIK..."
+              className="px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
-            <span className="schedule-filter-val-text">
-              {formatMonthDisplay(selectedMonth)}
-            </span>
             <input
               type="month"
-              className="schedule-filter-hidden-input"
-              value={selectedMonth}
-              onChange={(e) => setSelectedMonth(e.target.value)}
-              aria-label="Filter Bulan"
+              value={month}
+              onChange={(e) => {
+                if (!e.target.value) return;
+                if (
+                  dirtyChanges.length > 0 &&
+                  !window.confirm('Masih ada perubahan draft belum disimpan. Ganti bulan akan mereset draft. Lanjutkan?')
+                ) {
+                  return;
+                }
+                setLoading(true);
+                setMonth(e.target.value);
+                setDraftOverrides({});
+              }}
+              className="px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
-          </div>
+            {!isAtasan ? (
+              <select
+                value={divisionId}
+                onChange={(e) => setDivisionId(e.target.value)}
+                className="px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+              >
+                <option value="">Semua Divisi</option>
+                {divisions.map((div) => (
+                  <option key={div.id} value={div.id}>
+                    {div.name}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <div className="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-600 flex items-center">
+                Divisi Anda (Terkunci)
+              </div>
+            )}
 
-          {/* Filter Divisi dengan Dropdown Chevron di Kanan */}
-          <div className="schedule-filter-input-box">
-            <select
-              className="schedule-filter-select-field"
-              value={selectedDivision}
-              onChange={(e) => setSelectedDivision(e.target.value)}
-              aria-label="Filter Divisi"
-            >
-              <option value="">Semua Divisi</option>
-              {divisions.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.name}
-                </option>
-              ))}
-            </select>
-            <IconChevronDown
-              size={16}
-              className="schedule-filter-chevron pointer-events-none"
-            />
+            {!isAtasan && (
+              <select
+                value={roleFilter}
+                onChange={(e) => setRoleFilter(e.target.value)}
+                className="px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+              >
+                <option value="">Semua Peran</option>
+                <option value="super_admin">Super Admin</option>
+                <option value="admin">Admin</option>
+                <option value="atasan">Atasan</option>
+                <option value="karyawan">Karyawan</option>
+              </select>
+            )}
           </div>
         </div>
 
-        {/* 2. Setting Shift Section */}
-        <div className="schedule-setting-section">
-          <h2 className="schedule-setting-title">Setting Shift</h2>
-          <div className="schedule-action-buttons-grid">
-            <button
-              type="button"
-              className="btn-sched-action-tunggal"
-              onClick={openSingleModal}
-            >
-              Jadwal Tunggal
-            </button>
-            <button
-              type="button"
-              className="btn-sched-action-massal"
-              onClick={openBulkModal}
-            >
-              Jadwal Massal
-            </button>
-          </div>
-        </div>
-
-        {/* 3. Tabel Daftar Jadwal Shift */}
-        <div className="schedule-table-scroll-wrapper">
-          <div className="schedule-table-scroll-content">
-            {/* Header Kolom Tabel */}
-            <div className="schedule-table-header-row">
-              <div className="col-sched-tanggal">Tanggal</div>
-              <div className="col-sched-nama">Nama</div>
-              <div className="col-sched-divisi">Divisi</div>
-              <div className="col-sched-status">Status</div>
+        {/* Interactive Monthly Grid */}
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          {loading ? (
+            <div className="p-10 text-center text-sm text-slate-500">Memuat matriks jadwal...</div>
+          ) : filteredUsers.length === 0 ? (
+            <div className="p-10 text-center text-sm text-slate-500">
+              Tidak ada pengguna aktif yang sesuai filter.
             </div>
-
-            {/* Daftar Baris Jadwal */}
-            <div className="schedule-table-rows-container">
-              {loading ? (
-                <div className="schedule-empty-box">Memuat data jadwal shift...</div>
-              ) : displayedSchedules.length === 0 ? (
-                <div className="schedule-empty-box">
-                  Tidak ada jadwal shift pada filter bulan ini.
-                </div>
-              ) : (
-                displayedSchedules.map((sc) => {
-                  const isExpanded = expandedRowId === sc.id;
-                  const statusText = getStatusDisplay(sc);
-                  const badgeClass = getStatusBadgeClass(sc);
-
-                  return (
-                    <div
-                      key={sc.id}
-                      className={`schedule-row-item-wrapper ${
-                        isExpanded ? 'is-expanded-card' : ''
-                      }`}
-                    >
-                      {/* Baris Utama */}
-                      <div
-                        className="schedule-row-main-line"
-                        onClick={() => toggleRowAccordion(sc.id)}
-                      >
-                        {/* Kolom 1: Tanggal dengan Dot Indikator */}
-                        <div className="cell-sched-tanggal">
-                          <button
-                            type="button"
-                            className="btn-sched-dot-toggle"
-                            aria-label="Toggle accordion jadwal"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              toggleRowAccordion(sc.id);
-                            }}
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full border-collapse text-left">
+                <thead>
+                  <tr className="bg-slate-50 border-b border-slate-200">
+                    <th className="sticky left-0 z-10 bg-slate-50 px-3.5 py-2.5 text-xs font-semibold text-slate-600 uppercase min-w-[220px] border-r border-slate-200">
+                      Karyawan
+                    </th>
+                    {monthDates.map((d) => {
+                      const holidayName = holidayMap.get(d.date);
+                      return (
+                        <th
+                          key={d.date}
+                          title={holidayName || ''}
+                          className={`px-1 py-2 text-center border-r border-slate-100 last:border-r-0 min-w-[68px] ${
+                            holidayName
+                              ? 'bg-rose-100/70'
+                              : d.isWeekend
+                              ? 'bg-slate-100/80'
+                              : ''
+                          }`}
+                        >
+                          <div className="text-[10px] font-medium text-slate-500">{d.dayShort}</div>
+                          <div
+                            className={`text-xs font-bold ${
+                              holidayName || d.isWeekend ? 'text-rose-600' : 'text-slate-800'
+                            }`}
                           >
-                            {isExpanded ? (
-                              <IconDotRed size={18} />
-                            ) : (
-                              <IconDotBlue size={18} />
-                            )}
-                          </button>
-                          <span className="sched-tanggal-text">
-                            {formatScheduleDate(sc.date)}
-                          </span>
-                        </div>
-
-                        {/* Kolom 2: Nama & NIK di Bawahnya */}
-                        <div className="cell-sched-nama">
-                          <strong className="sched-nama-text">
-                            {sc.user?.name || '-'}
-                          </strong>
-                          {sc.user?.employee_id && (
-                            <span className="sched-nik-text">
-                              {sc.user.employee_id}
-                            </span>
-                          )}
-                        </div>
-
-                        {/* Kolom 3: Divisi */}
-                        <div className="cell-sched-divisi">
-                          <span className="sched-divisi-text">
-                            {sc.user?.division?.name || '-'}
-                          </span>
-                        </div>
-
-                        {/* Kolom 4: Status (Badge Pastel) */}
-                        <div className="cell-sched-status">
-                          <span className={`sched-status-badge ${badgeClass}`}>
-                            {statusText}
-                          </span>
-                        </div>
-                      </div>
-
-                      {/* Detail Accordion saat Baris Dibuka Sesuai Desain Baru */}
-                      {isExpanded && (
-                        <div className="schedule-row-accordion-detail">
-                          {/* Baris 1: Shift */}
-                          <div className="schedule-accordion-detail-row">
-                            <span className="schedule-accordion-label">Shift</span>
-                            <strong className="schedule-shift-val">
-                              {sc.shift?.name?.replace(/^Shift\s+/i, '') || 'Pagi'}{' '}
-                              ({sc.shift?.start_time?.slice(0, 5) || '07:00'} -{' '}
-                              {sc.shift?.end_time?.slice(0, 5) || '17:00'})
-                            </strong>
+                            {d.dayNum}
                           </div>
+                        </th>
+                      );
+                    })}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {filteredUsers.map((u, rIdx) => (
+                    <tr key={u.id} className="hover:bg-slate-50/50">
+                      <td className="sticky left-0 z-10 bg-white px-3.5 py-2.5 border-r border-slate-200 align-middle">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="min-w-0">
+                            <div className="text-xs font-semibold text-slate-900 truncate">{u.name}</div>
+                            <div className="text-[11px] text-slate-500 truncate">
+                              {u.employee_id} &bull; {u.division?.name || '-'}
+                            </div>
+                          </div>
+                          <span
+                            className={`shrink-0 px-1.5 py-0.5 text-[10px] font-semibold rounded-full border ${
+                              ROLE_BADGES[u.role] || ROLE_BADGES.karyawan
+                            }`}
+                          >
+                            {ROLE_LABELS[u.role] || u.role}
+                          </span>
+                        </div>
+                      </td>
 
-                          {/* Baris 2: Aksi */}
-                          <div className="schedule-accordion-detail-row">
-                            <span className="schedule-accordion-label">Aksi</span>
-                            <div className="schedule-action-btn-wrap">
-                              {!sc.attendance ? (
-                                <button
-                                  type="button"
-                                  className="btn-sched-delete-red"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    handleDeleteSchedule(sc.id);
-                                  }}
-                                >
-                                  Hapus
-                                </button>
-                              ) : (
-                                <span className="schedule-locked-text">
-                                  Terkunci
+                      {monthDates.map((d, cIdx) => {
+                        const key = `${u.id}_${d.date}`;
+                        const effShiftId = getEffectiveShiftId(u.id, d.date);
+                        const effShift = effShiftId ? shiftById.get(effShiftId) : null;
+                        const att = attendanceMap.get(key);
+                        const leaveLabel = leaveMap.get(key);
+                        const mutable = isCellMutable(u.id, d.date);
+                        const dirty = isCellDirty(u.id, d.date);
+                        const shortRest = shortRestKeys.has(key);
+                        const selected = inDragRect(rIdx, cIdx);
+                        const holidayName = holidayMap.get(d.date);
+
+                        return (
+                          <td
+                            key={d.date}
+                            onMouseDown={(e) => {
+                              if (e.button !== 0) return;
+                              setIsDragging(true);
+                              setDragAnchor({ r: rIdx, c: cIdx });
+                              setDragHover({ r: rIdx, c: cIdx });
+                            }}
+                            onMouseEnter={() => {
+                              if (isDragging) setDragHover({ r: rIdx, c: cIdx });
+                            }}
+                            title={
+                              leaveLabel
+                                ? `Disetujui ${leaveLabel}`
+                                : !mutable
+                                ? att
+                                  ? `Terkunci (${att.status})`
+                                  : 'Jadwal masa lalu terkunci'
+                                : holidayName
+                                ? `Libur Nasional: ${holidayName}`
+                                : 'Klik atau seret untuk atur shift'
+                            }
+                            className={`p-1 text-center border-r border-slate-100 last:border-r-0 align-middle cursor-pointer transition-colors ${
+                              selected
+                                ? 'bg-blue-100 ring-1 ring-inset ring-blue-400'
+                                : holidayName
+                                ? 'bg-rose-50/40'
+                                : d.isWeekend
+                                ? 'bg-slate-50/70'
+                                : ''
+                            }`}
+                          >
+                            <div
+                              className={`min-h-[34px] rounded-md px-1 py-1 flex flex-col items-center justify-center text-[10px] font-semibold leading-tight border ${
+                                effShift
+                                  ? shiftToneMap.get(effShift.id) || SHIFT_TONES[0]
+                                  : 'border-dashed border-slate-200 text-slate-300 bg-white'
+                              } ${dirty ? 'ring-2 ring-blue-500' : ''} ${
+                                shortRest ? 'ring-2 ring-rose-500' : ''
+                              } ${!mutable ? 'opacity-75 cursor-not-allowed' : ''}`}
+                            >
+                              <div className="flex items-center gap-0.5 max-w-[60px] truncate">
+                                <span className="truncate">
+                                  {effShift ? effShift.name.replace(/^Shift\s+/i, '') : '+'}
+                                </span>
+                                {!mutable && <span className="text-[9px]">&#128274;</span>}
+                              </div>
+                              {leaveLabel && (
+                                <span className="mt-0.5 px-1 rounded bg-emerald-600 text-white text-[9px] font-bold">
+                                  {leaveLabel}
                                 </span>
                               )}
                             </div>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  );
-                })
-              )}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+
+        {/* Legend */}
+        <div className="flex flex-wrap items-center gap-4 text-xs text-slate-500">
+          <span>Klik sel atau seret rentang beberapa sel untuk memilih shift ke draft.</span>
+          <span className="inline-flex items-center gap-1">
+            <span className="w-3 h-3 rounded border-2 border-blue-500 inline-block" /> Draft belum disimpan
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <span className="w-3 h-3 rounded border-2 border-rose-500 inline-block" /> Jeda antar-shift &lt; {MIN_REST_HOURS} jam
+          </span>
+          <span>&#128274; Terkunci (ada kehadiran / tanggal lampau)</span>
+        </div>
+      </div>
+
+      {/* Picker Modal for Clicked / Dragged Cells */}
+      {pickerTargets && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4">
+          <div className="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-sm p-5 space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <h2 className="text-base font-bold text-slate-900">
+                  Pilih Shift ({pickerTargets.length} Sel)
+                </h2>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  {pickerTargets.length === 1
+                    ? `${pickerTargets[0].user.name} • ${pickerTargets[0].date}`
+                    : 'Diterapkan ke seluruh sel terpilih dalam draft.'}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPickerTargets(null)}
+                className="text-xs font-semibold text-slate-400 hover:text-slate-600"
+              >
+                Tutup
+              </button>
+            </div>
+
+            <div className="space-y-2">
+              {shifts.map((s) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  onClick={() => applyShiftToTargets(s.id)}
+                  className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl border text-xs font-semibold transition-colors hover:brightness-95 ${
+                    String(s.id) === pickerShiftId ? 'ring-2 ring-blue-500' : ''
+                  } ${shiftToneMap.get(s.id) || 'bg-slate-50 border-slate-200 text-slate-800'}`}
+                >
+                  <span>{s.name}</span>
+                  <span className="font-normal opacity-80">
+                    {s.is_off
+                      ? 'Libur / Off'
+                      : `${s.start_time?.slice(0, 5)} - ${s.end_time?.slice(0, 5)}`}
+                  </span>
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={() => applyShiftToTargets(null)}
+                className="w-full px-3.5 py-2 rounded-xl border border-dashed border-rose-300 text-rose-600 text-xs font-semibold hover:bg-rose-50"
+              >
+                Kosongkan Jadwal
+              </button>
             </div>
           </div>
         </div>
+      )}
 
-        {/* Paginasi Bulat / Circular Sesuai Mockup Baru */}
-        {totalPages > 1 && (
-          <div className="circular-pagination-container">
-            <button
-              type="button"
-              className="btn-circular-nav"
-              disabled={currentPage === 1}
-              onClick={() => setCurrentPage(1)}
-              aria-label="Halaman pertama"
-            >
-              <IconChevronDoubleLeft size={13} />
-            </button>
-
-            <button
-              type="button"
-              className="btn-circular-nav"
-              disabled={currentPage === 1}
-              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-              aria-label="Halaman sebelumnya"
-            >
-              <IconChevronLeft size={13} />
-            </button>
-
-            <div className="pagination-numbers-wrap">
-              {pageNumbers.map((num) => (
-                <button
-                  key={num}
-                  type="button"
-                  className={`btn-circular-page ${
-                    currentPage === num ? 'active' : ''
-                  }`}
-                  onClick={() => setCurrentPage(num)}
-                >
-                  {num}
-                </button>
-              ))}
+      {/* Fast Fill Modal */}
+      {fastOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4">
+          <div className="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-md p-5 space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="text-base font-bold text-slate-900">Isi Cepat Pola Dasar</h2>
+              <button
+                type="button"
+                onClick={() => setFastOpen(false)}
+                className="text-xs font-semibold text-slate-400 hover:text-slate-600"
+              >
+                Tutup
+              </button>
             </div>
-
-            <button
-              type="button"
-              className="btn-circular-nav"
-              disabled={currentPage === totalPages}
-              onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-              aria-label="Halaman berikutnya"
-            >
-              <IconChevronRight size={13} />
-            </button>
-
-            <button
-              type="button"
-              className="btn-circular-nav"
-              disabled={currentPage === totalPages}
-              onClick={() => setCurrentPage(totalPages)}
-              aria-label="Halaman terakhir"
-            >
-              <IconChevronDoubleRight size={13} />
-            </button>
-          </div>
-        )}
-
-        {/* Modal: Jadwal Tunggal */}
-        {modalMode === 'single' && (
-          <div className="modal-backdrop" onClick={() => setModalMode(null)}>
-            <div
-              className="modal-dialog-schedule"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="modal-schedule-header">
-                <h3 className="modal-schedule-title">Jadwal Tunggal</h3>
+            <form onSubmit={handleApplyFastFill} className="space-y-3 text-xs">
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">
+                  Template Shift untuk {filteredUsers.length} Karyawan Tampil
+                </label>
+                <select
+                  value={fastShiftId}
+                  onChange={(e) => setFastShiftId(e.target.value)}
+                  required
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white"
+                >
+                  {shifts.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name} {s.is_off ? '(Libur)' : `(${s.start_time?.slice(0, 5)} - ${s.end_time?.slice(0, 5)})`}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <label className="flex items-center gap-2 text-slate-700">
+                <input
+                  type="checkbox"
+                  checked={fastWeekdaysOnly}
+                  onChange={(e) => setFastWeekdaysOnly(e.target.checked)}
+                />
+                Hanya Hari Kerja (Senin – Jumat)
+              </label>
+              <label className="flex items-center gap-2 text-slate-700">
+                <input
+                  type="checkbox"
+                  checked={fastSkipHolidays}
+                  onChange={(e) => setFastSkipHolidays(e.target.checked)}
+                />
+                Lewati Hari Libur Nasional
+              </label>
+              <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"
-                  className="btn-modal-close"
-                  onClick={() => setModalMode(null)}
-                  aria-label="Tutup form"
+                  onClick={() => setFastOpen(false)}
+                  className="px-3.5 py-2 rounded-xl border border-slate-200 text-slate-600 font-semibold"
                 >
-                  <IconClose size={18} color="#ffffff" />
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-2 rounded-xl bg-blue-600 text-white font-semibold"
+                >
+                  Terapkan ke Draft
                 </button>
               </div>
+            </form>
+          </div>
+        </div>
+      )}
 
-              <form onSubmit={handleSingleSubmit}>
-                <div className="modal-schedule-body">
-                  {/* Field 1: Karyawan */}
-                  <div className="form-group-field">
-                    <label className="field-label-schedule">Karyawan</label>
-                    <div className="schedule-input-search-wrap">
-                      <input
-                        type="text"
-                        className="field-input-rounded pr-icon"
-                        placeholder="Cari NIK / Nama"
-                        value={singleSearch}
-                        onChange={(e) => {
-                          setSingleSearch(e.target.value);
-                          setIsSingleUserSelected(false);
-                          setSingleForm({ ...singleForm, user_id: '' });
-                        }}
-                        required={!singleForm.user_id}
-                      />
-                      <IconSearch
-                        size={16}
-                        className="schedule-field-icon pointer-events-none"
-                      />
-
-                      {/* Dropdown Hasil Pencarian Karyawan */}
-                      {!isSingleUserSelected && singleFilteredUsers.length > 0 && (
-                        <div className="schedule-autocomplete-list">
-                          {singleFilteredUsers.map((u) => (
-                            <button
-                              key={u.id}
-                              type="button"
-                              className="schedule-autocomplete-item"
-                              onClick={() => {
-                                setSingleForm({ ...singleForm, user_id: u.id });
-                                setSingleSearch(`${u.name} (${u.employee_id})`);
-                                setIsSingleUserSelected(true);
-                              }}
-                            >
-                              <span className="autocomplete-name">{u.name}</span>
-                              <span className="autocomplete-nik">
-                                {u.employee_id}{' '}
-                                {u.division?.name ? `• ${u.division.name}` : ''}
-                              </span>
-                            </button>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Field 2: Tanggal */}
-                  <div className="form-group-field">
-                    <label className="field-label-schedule">Tanggal</label>
-                    <div className="schedule-input-date-wrap">
-                      <input
-                        type="date"
-                        className="field-input-rounded pr-icon"
-                        value={singleForm.date}
-                        onChange={(e) =>
-                          setSingleForm({ ...singleForm, date: e.target.value })
-                        }
-                        required
-                      />
-                      <IconCalendarPicker
-                        size={16}
-                        className="schedule-field-icon pointer-events-none"
-                      />
-                    </div>
-                  </div>
-
-                  {/* Field 3: Shift */}
-                  <div className="form-group-field">
-                    <label className="field-label-schedule">Shift</label>
-                    <div className="schedule-input-select-wrap">
-                      <select
-                        className="field-input-rounded pr-icon"
-                        value={singleForm.shift_id}
-                        onChange={(e) =>
-                          setSingleForm({
-                            ...singleForm,
-                            shift_id: e.target.value,
-                          })
-                        }
-                        required
-                      >
-                        <option value="">-- Pilih Shift --</option>
-                        {shifts.map((s) => (
-                          <option key={s.id} value={s.id}>
-                            {s.name} ({s.start_time?.slice(0, 5)}-
-                            {s.end_time?.slice(0, 5)})
-                          </option>
-                        ))}
-                      </select>
-                      <IconChevronDown
-                        size={14}
-                        className="schedule-field-icon pointer-events-none"
-                      />
-                    </div>
-                  </div>
+      {/* Rotation Generator Modal */}
+      {rotOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4">
+          <div className="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
+            <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200">
+              <div>
+                <h2 className="text-base font-bold text-slate-900">Generator Pola Rotasi</h2>
+                <p className="text-xs text-slate-500">
+                  Susun siklus rotasi berulang (misal: 2 Pagi, 2 Siang, 2 Malam, 2 Libur) ke draft.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setRotOpen(false)}
+                className="text-xs font-semibold text-slate-400 hover:text-slate-600"
+              >
+                Tutup
+              </button>
+            </div>
+            <form onSubmit={handleApplyRotation} className="p-5 space-y-4 overflow-y-auto text-xs">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">Tanggal Mulai</label>
+                  <input
+                    type="date"
+                    value={rotStartDate}
+                    onChange={(e) => setRotStartDate(e.target.value)}
+                    required
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200"
+                  />
                 </div>
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">Tanggal Selesai</label>
+                  <input
+                    type="date"
+                    value={rotEndDate}
+                    min={rotStartDate}
+                    onChange={(e) => setRotEndDate(e.target.value)}
+                    required
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200"
+                  />
+                </div>
+              </div>
 
-                <div className="modal-schedule-footer">
+              {/* Urutan Pola */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="font-semibold text-slate-700">Urutan Siklus Pola</span>
                   <button
                     type="button"
-                    className="btn-modal-batal"
-                    onClick={() => setModalMode(null)}
+                    onClick={() =>
+                      setRotSteps((prev) => [...prev, { shift_id: String(shifts[0]?.id || ''), days: 2 }])
+                    }
+                    className="text-blue-600 font-semibold hover:underline"
                   >
-                    Batal
-                  </button>
-                  <button type="submit" className="btn-modal-simpan">
-                    Simpan
+                    + Tambah Langkah
                   </button>
                 </div>
-              </form>
-            </div>
-          </div>
-        )}
-
-        {/* Modal: Jadwal Massal */}
-        {modalMode === 'bulk' && (
-          <div className="modal-backdrop" onClick={() => setModalMode(null)}>
-            <div
-              className="modal-dialog-schedule"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="modal-schedule-header">
-                <h3 className="modal-schedule-title">Jadwal Massal</h3>
-                <button
-                  type="button"
-                  className="btn-modal-close"
-                  onClick={() => setModalMode(null)}
-                  aria-label="Tutup form"
-                >
-                  <IconClose size={18} color="#ffffff" />
-                </button>
-              </div>
-
-              <form onSubmit={handleBulkSubmit}>
-                <div className="modal-schedule-body">
-                  {/* Field 1: Shift */}
-                  <div className="form-group-field">
-                    <label className="field-label-schedule">Shift</label>
-                    <div className="schedule-input-select-wrap">
-                      <select
-                        className="field-input-rounded pr-icon"
-                        value={bulkForm.shift_id}
-                        onChange={(e) =>
-                          setBulkForm({ ...bulkForm, shift_id: e.target.value })
-                        }
-                        required
-                      >
-                        <option value="">-- Pilih Shift --</option>
-                        {shifts.map((s) => (
-                          <option key={s.id} value={s.id}>
-                            {s.name} ({s.start_time?.slice(0, 5)}-
-                            {s.end_time?.slice(0, 5)})
-                          </option>
-                        ))}
-                      </select>
-                      <IconChevronDown
-                        size={14}
-                        className="schedule-field-icon pointer-events-none"
-                      />
-                    </div>
-                  </div>
-
-                  {/* Field 2: Rentang Tanggal */}
-                  <div className="form-group-field">
-                    <label className="field-label-schedule">Rentang Tanggal</label>
-                    <div className="schedule-date-range-col">
-                      <div className="schedule-input-date-wrap">
-                        <input
-                          type="date"
-                          className="field-input-rounded pr-icon"
-                          value={bulkForm.start_date}
-                          onChange={(e) =>
-                            setBulkForm({
-                              ...bulkForm,
-                              start_date: e.target.value,
-                            })
-                          }
-                          required
-                        />
-                        <IconCalendarPicker
-                          size={16}
-                          className="schedule-field-icon pointer-events-none"
-                        />
-                      </div>
-                      <div className="schedule-input-date-wrap">
-                        <input
-                          type="date"
-                          className="field-input-rounded pr-icon"
-                          value={bulkForm.end_date}
-                          onChange={(e) =>
-                            setBulkForm({
-                              ...bulkForm,
-                              end_date: e.target.value,
-                            })
-                          }
-                          required
-                        />
-                        <IconCalendarPicker
-                          size={16}
-                          className="schedule-field-icon pointer-events-none"
-                        />
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Checkbox: Hanya Hari Kerja */}
-                  <label className="schedule-checkbox-label">
+                {rotSteps.map((step, idx) => (
+                  <div key={idx} className="flex items-center gap-2">
+                    <span className="w-16 text-slate-500">Blok #{idx + 1}</span>
                     <input
-                      type="checkbox"
-                      className="schedule-custom-checkbox"
-                      checked={bulkForm.weekdays_only}
+                      type="number"
+                      min="1"
+                      max="31"
+                      value={step.days}
                       onChange={(e) =>
-                        setBulkForm({
-                          ...bulkForm,
-                          weekdays_only: e.target.checked,
-                        })
+                        setRotSteps((prev) =>
+                          prev.map((st, i) => (i === idx ? { ...st, days: Number(e.target.value) } : st))
+                        )
                       }
+                      className="w-20 px-2.5 py-1.5 rounded-lg border border-slate-200"
                     />
-                    <span className="schedule-checkbox-text">
-                      Hanya Hari Kerja (lewati Sabtu & Minggu)
-                    </span>
-                  </label>
+                    <span className="text-slate-500">hari</span>
+                    <select
+                      value={step.shift_id}
+                      onChange={(e) =>
+                        setRotSteps((prev) =>
+                          prev.map((st, i) => (i === idx ? { ...st, shift_id: e.target.value } : st))
+                        )
+                      }
+                      className="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white"
+                    >
+                      {shifts.map((s) => (
+                        <option key={s.id} value={s.id}>
+                          {s.name} {s.is_off ? '(Libur)' : `(${s.start_time?.slice(0, 5)}-${s.end_time?.slice(0, 5)})`}
+                        </option>
+                      ))}
+                    </select>
+                    {rotSteps.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => setRotSteps((prev) => prev.filter((_, i) => i !== idx))}
+                        className="text-rose-600 font-semibold px-2"
+                      >
+                        Hapus
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
 
-                  {/* Field 3: Cari Karyawan */}
-                  <div className="form-group-field">
-                    <label className="field-label-schedule">
-                      Cari Karyawan ({bulkForm.user_ids.length} Karyawan dipilih)
-                    </label>
-                    <div className="schedule-input-search-wrap">
-                      <input
-                        type="text"
-                        className="field-input-rounded pr-icon"
-                        placeholder="Cari NIK/Nama"
-                        value={bulkSearch}
-                        onChange={(e) => setBulkSearch(e.target.value)}
-                      />
-                      <IconSearch
-                        size={16}
-                        className="schedule-field-icon pointer-events-none"
-                      />
-                    </div>
-
-                    {/* Daftar Karyawan Ber-Checkbox */}
-                    <div className="schedule-bulk-user-list">
-                      {bulkFilteredUsers.length === 0 ? (
-                        <div className="schedule-user-empty">
-                          Tidak ada karyawan yang cocok.
-                        </div>
-                      ) : (
-                        bulkFilteredUsers.map((u) => {
-                          const isChecked = bulkForm.user_ids.includes(u.id);
-                          return (
-                            <label
-                              key={u.id}
-                              className={`schedule-user-check-item ${
-                                isChecked ? 'selected' : ''
-                              }`}
-                            >
-                              <input
-                                type="checkbox"
-                                className="schedule-custom-checkbox"
-                                checked={isChecked}
-                                onChange={() => toggleUserInBulk(u.id)}
-                              />
-                              <div className="schedule-user-info">
-                                <span className="schedule-user-name">
-                                  {u.name}
-                                </span>
-                                <span className="schedule-user-sub">
-                                  {u.employee_id}{' '}
-                                  {u.division?.name ? `• ${u.division.name}` : ''}
-                                </span>
-                              </div>
-                            </label>
-                          );
-                        })
-                      )}
-                    </div>
+              {/* Pilih Karyawan */}
+              <div className="border border-slate-200 rounded-xl p-3 space-y-2 bg-slate-50/50">
+                <div className="flex items-center justify-between">
+                  <span className="font-semibold text-slate-700">
+                    Karyawan Tim Rotasi ({rotUserIds.length} dipilih)
+                  </span>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setRotUserIds(filteredUsers.map((u) => u.id))}
+                      className="text-blue-600 font-semibold"
+                    >
+                      Pilih Semua
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setRotUserIds([])}
+                      className="text-slate-500 font-semibold"
+                    >
+                      Kosongkan
+                    </button>
                   </div>
                 </div>
-
-                <div className="modal-schedule-footer">
-                  <button
-                    type="button"
-                    className="btn-modal-batal"
-                    onClick={() => setModalMode(null)}
-                  >
-                    Batal
-                  </button>
-                  <button type="submit" className="btn-modal-simpan">
-                    Simpan
-                  </button>
+                <div className="max-h-40 overflow-y-auto divide-y divide-slate-100 bg-white rounded-lg border border-slate-200">
+                  {filteredUsers.map((u) => (
+                    <label key={u.id} className="flex items-center gap-2 px-3 py-2 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={rotUserIds.includes(u.id)}
+                        onChange={() =>
+                          setRotUserIds((prev) =>
+                            prev.includes(u.id) ? prev.filter((x) => x !== u.id) : [...prev, u.id]
+                          )
+                        }
+                      />
+                      <span className="font-semibold text-slate-800">{u.name}</span>
+                      <span className="text-slate-400">({u.division?.name || '-'})</span>
+                    </label>
+                  ))}
                 </div>
-              </form>
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setRotOpen(false)}
+                  className="px-3.5 py-2 rounded-xl border border-slate-200 text-slate-600 font-semibold"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  disabled={rotUserIds.length === 0}
+                  className="px-4 py-2 rounded-xl bg-indigo-600 text-white font-semibold disabled:opacity-50"
+                >
+                  Terapkan Pola ke Draft
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Past-Date Mandatory Reason Modal (Super Admin) */}
+      {reasonModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4">
+          <div className="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-md p-5 space-y-4">
+            <h2 className="text-base font-bold text-slate-900">Alasan Perubahan Jadwal Masa Lalu</h2>
+            <p className="text-xs text-slate-600">
+              Sebagian perubahan menyentuh tanggal sebelum hari ini. Wajib isi alasan audit untuk disimpan ke Riwayat Aktivitas.
+            </p>
+            {reasonModalError && (
+              <div className="p-3 rounded-xl border border-rose-200 bg-rose-50 text-xs text-rose-700">
+                {reasonModalError}
+              </div>
+            )}
+            <textarea
+              rows={3}
+              value={pastReason}
+              onChange={(e) => setPastReason(e.target.value)}
+              placeholder="Contoh: Koreksi jadwal hari libur operasional..."
+              className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setReasonModalOpen(false)}
+                className="px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                disabled={!pastReason.trim() || saving}
+                onClick={() => executeBatchSave(pastReason)}
+                className="px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-semibold disabled:opacity-50"
+              >
+                {saving ? 'Menyimpan...' : 'Simpan dengan Alasan'}
+              </button>
             </div>
           </div>
-        )}
-      </div>
+        </div>
+      )}
     </AppLayout>
   );
-};
-
-export default AdminSchedulePage;
+}

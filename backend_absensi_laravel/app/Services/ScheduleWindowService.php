@@ -59,11 +59,22 @@ class ScheduleWindowService
                 'window_start' => null,
                 'window_end' => null,
                 'status' => 'no_schedule',
-                'message' => 'Belum ada jadwal shift hari ini.',
+                'message' => 'Belum ada jadwal, segera hubungi atasan',
             ];
         }
 
         $shift = $todaySchedule->shift;
+        if ($shift->is_off || !$shift->start_time || !$shift->end_time) {
+            return [
+                'schedule' => $todaySchedule,
+                'shift' => $shift,
+                'window_start' => null,
+                'window_end' => null,
+                'status' => 'off',
+                'message' => 'Hari ini jadwal Anda Libur.',
+            ];
+        }
+
         $startDateTime = Carbon::parse($todayDate . ' ' . $shift->start_time, 'Asia/Jakarta');
         $windowStart = $startDateTime->copy()->subMinutes($openBeforeMin);
 

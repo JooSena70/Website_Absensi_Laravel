@@ -50,15 +50,21 @@ class AttendanceService
         // Evaluasi jadwal & jendela shift aktif
         $window = $this->windowService->resolveActiveSchedule($user, $now);
 
-        // Validasi 3: Memiliki jadwal shift
+        // Validasi 3: Memiliki jadwal shift aktif (bukan Libur)
         if (!$window['schedule']) {
             throw new HttpResponseException(response()->json([
-                'message' => 'Belum ada jadwal shift hari ini.',
+                'message' => 'Belum ada jadwal, segera hubungi atasan',
             ], 422));
         }
 
         $schedule = $window['schedule'];
         $shift = $window['shift'];
+
+        if ($window['status'] === 'off' || $shift->is_off) {
+            throw new HttpResponseException(response()->json([
+                'message' => 'Hari ini jadwal Anda Libur.',
+            ], 422));
+        }
 
         // Validasi 4: Belum absen pada jadwal tersebut
         if ($schedule->attendance()->exists()) {
