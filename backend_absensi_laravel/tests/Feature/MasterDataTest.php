@@ -275,7 +275,7 @@ class MasterDataTest extends TestCase
         $newAdminId = $response->json('data.id');
         $this->assertEquals(9, strlen($response->json('data.employee_id')));
 
-        // 2. Admin CANNOT create Super Admin (HTTP 403)
+        // 2. Admin CANNOT create Super Admin or Admin (HTTP 403), CAN create Atasan (HTTP 201)
         $forbiddenResponse = $this->actingAs($this->admin)
             ->postJson('/api/dashboard-users', [
                 'name' => 'Illicit Super Admin',
@@ -286,6 +286,40 @@ class MasterDataTest extends TestCase
             ]);
 
         $forbiddenResponse->assertStatus(403);
+
+        $forbiddenAdminResponse = $this->actingAs($this->admin)
+            ->postJson('/api/dashboard-users', [
+                'name' => 'Illicit Admin',
+                'email' => 'illicit.admin@example.com',
+                'role' => 'admin',
+                'division_id' => $this->division->id,
+                'office_location_id' => $this->location->id,
+            ]);
+
+        $forbiddenAdminResponse->assertStatus(403);
+
+        $atasanResponse = $this->actingAs($this->admin)
+            ->postJson('/api/dashboard-users', [
+                'name' => 'Atasan Baru',
+                'email' => 'atasan.baru@example.com',
+                'role' => 'atasan',
+                'division_id' => $this->division->id,
+                'office_location_id' => $this->location->id,
+            ]);
+
+        $atasanResponse->assertStatus(201);
+        $newAtasanId = $atasanResponse->json('data.id');
+
+        // Admin CANNOT promote Atasan to Admin (HTTP 403)
+        $this->actingAs($this->admin)
+            ->putJson("/api/dashboard-users/{$newAtasanId}", [
+                'name' => 'Atasan Baru',
+                'email' => 'atasan.baru@example.com',
+                'role' => 'admin',
+                'division_id' => $this->division->id,
+                'office_location_id' => $this->location->id,
+            ])
+            ->assertStatus(403);
 
         // 3. Admin CANNOT edit Super Admin
         $editSuperAdminForbidden = $this->actingAs($this->admin)

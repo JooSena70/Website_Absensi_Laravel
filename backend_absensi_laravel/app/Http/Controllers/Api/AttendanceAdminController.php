@@ -174,7 +174,7 @@ class AttendanceAdminController extends Controller
                 ], 422);
             }
 
-            $correction = AttendanceCorrection::create([
+            $correction = $this->upsertCorrection($attendance, [
                 'attendance_id' => $attendance->id,
                 'corrected_by' => $user->id,
                 'old_status' => $attendance->status,
@@ -185,6 +185,9 @@ class AttendanceAdminController extends Controller
                 'new_checked_out_at' => $checkedOutAt,
                 'reason' => $request->reason,
                 'status' => 'menunggu',
+                'approved_by' => null,
+                'approved_at' => null,
+                'rejection_reason' => null,
                 'created_at' => $now,
             ]);
 
@@ -204,17 +207,8 @@ class AttendanceAdminController extends Controller
             $oldCheckout = $attendance->checkout_status;
             $newCheckout = $resolvedCheckoutStatus;
 
-            // Selesaikan usulan pending jika Admin langsung mengoreksi baris terkait
-            AttendanceCorrection::where('attendance_id', $attendance->id)
-                ->where('status', 'menunggu')
-                ->update([
-                    'status' => 'disetujui',
-                    'approved_by' => $user->id,
-                    'approved_at' => $now,
-                ]);
-
-            // 1. Catat log koreksi ke attendance_corrections
-            AttendanceCorrection::create([
+            // 1. Catat atau perbarui log koreksi (maksimal 1 entri per attendance/tanggal per orang)
+            $this->upsertCorrection($attendance, [
                 'attendance_id' => $attendance->id,
                 'corrected_by' => $user->id,
                 'old_status' => $oldStatus,
@@ -227,6 +221,7 @@ class AttendanceAdminController extends Controller
                 'status' => 'disetujui',
                 'approved_by' => $user->id,
                 'approved_at' => $now,
+                'rejection_reason' => null,
                 'created_at' => $now,
             ]);
 
@@ -354,6 +349,29 @@ class AttendanceAdminController extends Controller
         return response()->json([
             'message' => 'Usulan koreksi kehadiran berhasil dibatalkan.',
         ]);
+    }
+
+    /**
+     * Pastikan hanya ada 1 catatan koreksi per attendance (orang & tanggal yang sama).
+     */
+    private function upsertCorrection(Attendance $attendance, array $attributes): AttendanceCorrection
+    {
+        $existing = AttendanceCorrection::where('attendance_id', $attendance->id)
+            ->latest('id')
+            ->first();
+
+        if ($existing) {
+            AttendanceCorrection::where('attendance_id', $attendance->id)
+                ->where('id', '!=', $existing->id)
+                ->delete();
+
+            unset($attributes['old_status'], $attributes['old_checkout_status']);
+            $existing->update($attributes);
+
+            return $existing->fresh();
+        }
+
+        return AttendanceCorrection::create($attributes);
     }
 
     private function resolveCorrectionTimestamps(Request $request, Attendance $attendance, string $newStatus): array

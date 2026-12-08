@@ -80,16 +80,8 @@ export const DashboardPage = () => {
         <div className="flex flex-wrap items-center gap-2.5">
           {/* Filter Tanggal */}
           <div className="relative inline-flex items-center">
-            <input
-              type="date"
-              id="dashboard-date"
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-              className="sr-only"
-            />
-            <label
-              htmlFor="dashboard-date"
-              className="inline-flex items-center gap-2 px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-xs sm:text-[13px] font-medium text-slate-700 shadow-2xs hover:border-slate-400 hover:bg-slate-50 cursor-pointer transition-all"
+            <div
+              className="inline-flex items-center gap-2 px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-xs sm:text-[13px] font-medium text-slate-700 shadow-2xs hover:border-slate-400 hover:bg-slate-50 transition-all"
             >
               <span>{formatIndonesianDate(date)}</span>
               <svg className="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -98,7 +90,22 @@ export const DashboardPage = () => {
                 <line x1="8" y1="2" x2="8" y2="6" strokeWidth="2" strokeLinecap="round" />
                 <line x1="3" y1="10" x2="21" y2="10" strokeWidth="2" strokeLinecap="round" />
               </svg>
-            </label>
+            </div>
+            <input
+              type="date"
+              id="dashboard-date"
+              aria-label="Pilih tanggal beranda"
+              value={date}
+              onChange={(e) => setDate(e.target.value)}
+              onClick={(e) => {
+                try {
+                  e.currentTarget.showPicker?.();
+                } catch {
+                  // Ignore if browser blocks or doesn't support showPicker
+                }
+              }}
+              className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+            />
           </div>
 
           {/* Filter Divisi (hanya Super Admin / Admin; Atasan tampilkan badge divisi) */}
@@ -266,16 +273,8 @@ export const DashboardPage = () => {
               </svg>
               <span>Alpha</span>
             </div>
-            <div className="text-xl sm:text-2xl font-bold text-[#e11d48] my-1 flex items-baseline">
-              <span>{kpi.alpha}</span>
-              <button
-                type="button"
-                onClick={() => navigate('/admin/kehadiran?filter=alpha')}
-                className="text-xs font-normal underline hover:text-[#be123c] ml-1.5 cursor-pointer text-[#e11d48]"
-                title="Lihat daftar pegawai Alpha"
-              >
-                (Lihat)
-              </button>
+            <div className="text-xl sm:text-2xl font-bold text-[#e11d48] my-1">
+              {kpi.alpha}
             </div>
             <div className="text-[10.5px] text-[#e11d48]/80 font-medium truncate">
               Dari {kpi.total_aktif} karyawan aktif

@@ -27,6 +27,7 @@ const SHIFT_TONES = [
 
 const WEEKDAY_SHORT = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
 const MIN_REST_HOURS = 8;
+const ITEMS_PER_PAGE = 10;
 
 function getTodayJakarta() {
   return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' });
@@ -83,6 +84,7 @@ export default function AdminSchedulePage() {
   const [divisionId, setDivisionId] = useState('');
   const [roleFilter, setRoleFilter] = useState('');
   const [search, setSearch] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
 
   const [schedules, setSchedules] = useState([]);
   const [users, setUsers] = useState([]);
@@ -215,6 +217,13 @@ export default function AdminSchedulePage() {
     });
   }, [users, isAtasan, divisionId, roleFilter, search]);
 
+  const totalPages = Math.max(1, Math.ceil(filteredUsers.length / ITEMS_PER_PAGE));
+  const safePage = Math.min(currentPage, totalPages);
+  const paginatedUsers = useMemo(() => {
+    const start = (safePage - 1) * ITEMS_PER_PAGE;
+    return filteredUsers.slice(start, start + ITEMS_PER_PAGE);
+  }, [filteredUsers, safePage]);
+
   // Lookup maps
   const shiftById = useMemo(() => {
     const map = new Map();
@@ -327,7 +336,7 @@ export default function AdminSchedulePage() {
       const targets = [];
       for (let r = rMin; r <= rMax; r++) {
         for (let c = cMin; c <= cMax; c++) {
-          const u = filteredUsers[r];
+          const u = paginatedUsers[r];
           const d = monthDates[c];
           if (u && d && isCellMutable(u.id, d.date)) {
             targets.push({ user: u, date: d.date });
@@ -353,7 +362,7 @@ export default function AdminSchedulePage() {
 
     window.addEventListener('mouseup', handleMouseUp);
     return () => window.removeEventListener('mouseup', handleMouseUp);
-  }, [isDragging, dragAnchor, dragHover, filteredUsers, monthDates, isCellMutable, getEffectiveShiftId]);
+  }, [isDragging, dragAnchor, dragHover, paginatedUsers, monthDates, isCellMutable, getEffectiveShiftId]);
 
   const inDragRect = (r, c) => {
     if (!isDragging || !dragAnchor || !dragHover) return false;
@@ -658,7 +667,10 @@ export default function AdminSchedulePage() {
             <input
               type="text"
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setCurrentPage(1);
+              }}
               placeholder="Cari nama atau NIK..."
               className="px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
@@ -675,6 +687,7 @@ export default function AdminSchedulePage() {
                 }
                 setLoading(true);
                 setMonth(e.target.value);
+                setCurrentPage(1);
                 setDraftOverrides({});
               }}
               className="px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -682,7 +695,10 @@ export default function AdminSchedulePage() {
             {!isAtasan ? (
               <select
                 value={divisionId}
-                onChange={(e) => setDivisionId(e.target.value)}
+                onChange={(e) => {
+                  setDivisionId(e.target.value);
+                  setCurrentPage(1);
+                }}
                 className="px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
               >
                 <option value="">Semua Divisi</option>
@@ -701,7 +717,10 @@ export default function AdminSchedulePage() {
             {!isAtasan && (
               <select
                 value={roleFilter}
-                onChange={(e) => setRoleFilter(e.target.value)}
+                onChange={(e) => {
+                  setRoleFilter(e.target.value);
+                  setCurrentPage(1);
+                }}
                 className="px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
               >
                 <option value="">Semua Peran</option>
@@ -758,7 +777,7 @@ export default function AdminSchedulePage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {filteredUsers.map((u, rIdx) => (
+                  {paginatedUsers.map((u, rIdx) => (
                     <tr key={u.id} className="hover:bg-slate-50/50">
                       <td className="sticky left-0 z-10 bg-white px-3.5 py-2.5 border-r border-slate-200 align-middle">
                         <div className="flex items-center justify-between gap-2">
@@ -851,6 +870,69 @@ export default function AdminSchedulePage() {
                   ))}
                 </tbody>
               </table>
+            </div>
+          )}
+
+          {!loading && filteredUsers.length > 0 && (
+            <div className="px-4 py-3 border-t border-slate-200 bg-slate-50/50 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs text-slate-500">
+              <span>
+                Menampilkan {(safePage - 1) * ITEMS_PER_PAGE + 1}&ndash;
+                {Math.min(safePage * ITEMS_PER_PAGE, filteredUsers.length)} dari {filteredUsers.length} karyawan
+              </span>
+              {totalPages > 1 && (
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    disabled={safePage === 1}
+                    onClick={() => setCurrentPage(1)}
+                    className="px-2 py-1 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
+                    aria-label="Halaman pertama"
+                  >
+                    &laquo;
+                  </button>
+                  <button
+                    type="button"
+                    disabled={safePage === 1}
+                    onClick={() => setCurrentPage((p) => Math.max(1, Math.min(p, totalPages) - 1))}
+                    className="px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
+                    aria-label="Halaman sebelumnya"
+                  >
+                    &lsaquo;
+                  </button>
+                  {Array.from({ length: totalPages }, (_, idx) => idx + 1).map((pageNum) => (
+                    <button
+                      key={pageNum}
+                      type="button"
+                      onClick={() => setCurrentPage(pageNum)}
+                      className={`px-2.5 py-1 rounded-lg border text-xs font-semibold cursor-pointer ${
+                        safePage === pageNum
+                          ? 'bg-blue-600 text-white border-blue-600'
+                          : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                      }`}
+                    >
+                      {pageNum}
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    disabled={safePage === totalPages}
+                    onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                    className="px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
+                    aria-label="Halaman berikutnya"
+                  >
+                    &rsaquo;
+                  </button>
+                  <button
+                    type="button"
+                    disabled={safePage === totalPages}
+                    onClick={() => setCurrentPage(totalPages)}
+                    className="px-2 py-1 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
+                    aria-label="Halaman terakhir"
+                  >
+                    &raquo;
+                  </button>
+                </div>
+              )}
             </div>
           )}
         </div>

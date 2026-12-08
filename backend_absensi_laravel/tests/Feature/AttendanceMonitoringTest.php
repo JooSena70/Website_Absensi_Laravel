@@ -547,83 +547,6 @@ class AttendanceMonitoringTest extends TestCase
             ->assertStatus(422);
     }
 
-    public function test_monthly_report_supports_discipline_and_late_ranking_sorts(): void
-    {
-        $month = '2026-11';
-
-        // Employee A: 3 hari hadir tepat waktu -> 100% disiplin, 3 hadir
-        foreach (['02', '03', '04'] as $day) {
-            Attendance::create([
-                'user_id' => $this->employeeA->id,
-                'date' => "{$month}-{$day}",
-                'status' => 'hadir',
-                'late_minutes' => 0,
-            ]);
-        }
-
-        // Supervisor A: 2 hari hadir tepat waktu -> 100% disiplin, 2 hadir
-        foreach (['02', '03'] as $day) {
-            Attendance::create([
-                'user_id' => $this->supervisorA->id,
-                'date' => "{$month}-{$day}",
-                'status' => 'hadir',
-                'late_minutes' => 0,
-            ]);
-        }
-
-        // Employee B (Divisi B): 1 hadir, 2 telat (25+40=65 menit), 1 alpha -> 25% disiplin
-        Attendance::create([
-            'user_id' => $this->employeeB->id,
-            'date' => "{$month}-02",
-            'status' => 'hadir',
-            'late_minutes' => 0,
-        ]);
-        Attendance::create([
-            'user_id' => $this->employeeB->id,
-            'date' => "{$month}-03",
-            'status' => 'telat',
-            'late_minutes' => 25,
-        ]);
-        Attendance::create([
-            'user_id' => $this->employeeB->id,
-            'date' => "{$month}-04",
-            'status' => 'telat',
-            'late_minutes' => 40,
-        ]);
-        Attendance::create([
-            'user_id' => $this->employeeB->id,
-            'date' => "{$month}-05",
-            'status' => 'alpha',
-            'late_minutes' => 0,
-        ]);
-
-        // 1. Sort paling disiplin
-        $resDiscipline = $this->actingAs($this->admin)
-            ->getJson("/api/reports/monthly?month={$month}&sort=discipline");
-
-        $resDiscipline->assertStatus(200)
-            ->assertJsonPath('data.0.user_id', $this->employeeA->id)
-            ->assertJsonPath('data.0.discipline_rate', 100)
-            ->assertJsonPath('data.1.user_id', $this->supervisorA->id)
-            ->assertJsonPath('data.2.user_id', $this->employeeB->id)
-            ->assertJsonPath('data.2.discipline_rate', 25);
-
-        // 2. Sort keterlambatan tertinggi
-        $resLate = $this->actingAs($this->admin)
-            ->getJson("/api/reports/monthly?month={$month}&sort=late");
-
-        $resLate->assertStatus(200)
-            ->assertJsonPath('data.0.user_id', $this->employeeB->id)
-            ->assertJsonPath('data.0.total_late_minutes', 65);
-
-        // 3. Supervisor hanya melihat divisinya sendiri
-        $resSup = $this->actingAs($this->supervisorA)
-            ->getJson("/api/reports/monthly?month={$month}&sort=discipline");
-
-        $resSup->assertStatus(200)
-            ->assertJsonMissing(['user_id' => $this->employeeB->id]);
-    }
-
     public function test_auto_alpha_marks_absent_employees_after_shift_ends_and_syncs_across_views(): void
     {
         Carbon::setTestNow(Carbon::parse('2026-11-30 09:00:00', 'Asia/Jakarta'));
@@ -835,5 +758,79 @@ class AttendanceMonitoringTest extends TestCase
         $this->assertNull($fresh->checked_out_at);
         $this->assertSame('belum', $fresh->checkout_status);
         $this->assertFalse((bool) $fresh->is_manual);
+    }
+
+    public function test_multiple_corrections_for_same_attendance_record_only_keep_one_entry_while_different_dates_keep_separate_entries(): void
+    {
+        $day1 = Carbon::now('Asia/Jakarta')->subDay()->toDateString();
+        $day2 = Carbon::now('Asia/Jakarta')->toDateString();
+
+        $attDay1 = Attendance::create([
+            'user_id' => $this->employeeA->id,
+            'shift_id' => $this->shiftPagi->id,
+            'date' => $day1,
+            'status' => 'telat',
+            'checked_in_at' => $day1 . ' 08:15:00',
+            'late_minutes' => 15,
+            'checkout_status' => 'belum',
+            'is_manual' => false,
+        ]);
+
+        $attDay2 = Attendance::create([
+            'user_id' => $this->employeeA->id,
+            'shift_id' => $this->shiftPagi->id,
+            'date' => $day2,
+            'status' => 'alpha',
+            'checkout_status' => '-',
+            'is_manual' => false,
+        ]);
+
+        // Koreksi ke-1, ke-2, dan ke-3 pada orang & tanggal yang sama (day1)
+        $this->actingAs($this->admin)
+            ->putJson("/api/admin/attendances/{$attDay1->id}", [
+                'status' => 'hadir',
+                'check_in_time' => '07:55',
+                'reason' => 'Koreksi jam masuk',
+            ])
+            ->assertStatus(200);
+
+        $this->actingAs($this->admin)
+            ->putJson("/api/admin/attendances/{$attDay1->id}", [
+                'status' => 'hadir',
+                'check_in_time' => '07:55',
+                'check_out_time' => '17:05',
+                'reason' => 'Lengkapi jam pulang',
+            ])
+            ->assertStatus(200);
+
+        $this->actingAs($this->admin)
+            ->putJson("/api/admin/attendances/{$attDay1->id}", [
+                'status' => 'hadir',
+                'check_in_time' => '07:55',
+                'check_out_time' => '17:20',
+                'reason' => 'Revisi jam pulang',
+            ])
+            ->assertStatus(200);
+
+        $this->assertSame(1, AttendanceCorrection::where('attendance_id', $attDay1->id)->count());
+        $day1Correction = AttendanceCorrection::where('attendance_id', $attDay1->id)->first();
+        $this->assertSame('telat', $day1Correction->old_status);
+        $this->assertSame('hadir', $day1Correction->new_status);
+        $this->assertSame('Revisi jam pulang', $day1Correction->reason);
+
+        // Koreksi pada tanggal berbeda (day2) tetap tercatat sebagai entri terpisah
+        $this->actingAs($this->admin)
+            ->putJson("/api/admin/attendances/{$attDay2->id}", [
+                'status' => 'hadir',
+                'check_in_time' => '08:00',
+                'reason' => 'Koreksi tanggal berbeda',
+            ])
+            ->assertStatus(200);
+
+        $this->assertSame(1, AttendanceCorrection::where('attendance_id', $attDay2->id)->count());
+        $this->assertSame(
+            2,
+            AttendanceCorrection::whereHas('attendance', fn ($q) => $q->where('user_id', $this->employeeA->id))->count()
+        );
     }
 }

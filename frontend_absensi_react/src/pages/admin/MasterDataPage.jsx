@@ -1312,20 +1312,23 @@ export const MasterDataPage = () => {
               <div>
                 <label className="block font-medium text-slate-700 mb-1">Peran</label>
                 <select
-                  value={formData.role || 'admin'}
+                  value={formData.role || (currentUser?.role === 'super_admin' ? 'admin' : 'atasan')}
+                  disabled={currentUser?.role === 'admin' && modalMode === 'edit' && editingItem?.role === 'admin'}
                   onChange={(e) => {
                     setFormData({
                       ...formData,
                       role: e.target.value,
                     });
                   }}
-                  className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none bg-white"
+                  className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none bg-white disabled:bg-slate-100 disabled:text-slate-500"
                 >
-                  {/* Super Admin can assign Super Admin, Admin, Atasan. Admin can only assign Admin & Atasan */}
+                  {/* Super Admin dapat memilih Super Admin, Admin, Atasan. Admin hanya dapat membuat peran Atasan. */}
                   {currentUser?.role === 'super_admin' && (
                     <option value="super_admin">Super Admin</option>
                   )}
-                  <option value="admin">Admin</option>
+                  {(currentUser?.role === 'super_admin' || (modalMode === 'edit' && editingItem?.role === 'admin')) && (
+                    <option value="admin">Admin</option>
+                  )}
                   <option value="atasan">Atasan</option>
                 </select>
               </div>
