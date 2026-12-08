@@ -167,42 +167,8 @@ class AttendanceMonitoringTest extends TestCase
             ->assertJsonPath('summary.semua', 2)
             ->assertJsonPath('summary.tepat_waktu', 1)
             ->assertJsonPath('summary.terlambat', 1)
-            ->assertJsonPath('summary.belum_absen_pulang', 1);
-    }
-
-    public function test_can_filter_suspicious_attendances(): void
-    {
-        $today = '2026-11-15';
-
-        // Hadir Normal (Akurasi 10m, Jarak 20m)
-        Attendance::create([
-            'user_id' => $this->employeeA->id,
-            'date' => $today,
-            'shift_id' => $this->shiftPagi->id,
-            'status' => 'hadir',
-            'checked_in_at' => "{$today} 07:55:00",
-            'checkin_distance_m' => 20,
-            'checkin_accuracy_m' => 10,
-        ]);
-
-        // Hadir Mencurigakan (Akurasi 150m)
-        Attendance::create([
-            'user_id' => $this->employeeB->id,
-            'date' => $today,
-            'shift_id' => $this->shiftPagi->id,
-            'status' => 'hadir',
-            'checked_in_at' => "{$today} 08:00:00",
-            'checkin_distance_m' => 30,
-            'checkin_accuracy_m' => 150,
-        ]);
-
-        $response = $this->actingAs($this->admin)
-            ->getJson("/api/attendances?date={$today}&status=suspicious");
-
-        $response->assertStatus(200)
-            ->assertJsonPath('summary.mencurigakan', 1)
-            ->assertJsonCount(1, 'data')
-            ->assertJsonPath('data.0.is_suspicious', true);
+            ->assertJsonPath('summary.belum_absen_pulang', 1)
+            ->assertJsonMissingPath('summary.mencurigakan');
     }
 
     public function test_supervisor_is_scoped_to_their_division_subordinates(): void

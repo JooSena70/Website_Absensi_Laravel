@@ -3,8 +3,10 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import authService from '../api/authService';
 import {
   SESSION_KEYS,
+  buildPortalSwitchLoginUrl,
   canAutoSwitchPortal,
   clearSession,
+  isDifferentUserSession,
   isIdleExpired,
   migrateLegacyStorage,
   readSession,
@@ -255,6 +257,22 @@ export const AuthProvider = ({ children }) => {
 
       const payload = response.data || response;
       const { token: receivedToken, user: receivedUser } = payload;
+
+      // Akhiri sesi portal seberang agar perpindahan portal selalu mewajibkan login ulang & bebas sesi user lama
+      const otherPortal = portal === 'admin' ? 'presence' : 'admin';
+      const otherStored = readSession(localStorage, otherPortal);
+      if (otherStored?.token || isDifferentUserSession(otherStored, receivedUser)) {
+        try {
+          if (otherStored?.token) {
+            await authService.logout(otherPortal);
+          }
+        } catch {
+          // Tetap bersihkan sesi lokal meskipun token seberang sudah tidak valid
+        }
+        clearSession(localStorage, otherPortal);
+        setPortalSessionState(otherPortal, null);
+      }
+
       const now = Date.now();
       const saved = writeSession(localStorage, portal, {
         token: receivedToken,
@@ -334,7 +352,6 @@ export const AuthProvider = ({ children }) => {
     []
   );
 
-  // Opsi 1: hanya langsung berpindah ke portal tujuan jika session aktif, belum idle, DAN user.id cocok
   const getPortalSwitchTarget = useCallback(
     (targetPortal, sourcePortal = routePortal) => {
       const sourceSession = readSession(localStorage, sourcePortal) || sessions[sourcePortal];
@@ -351,9 +368,18 @@ export const AuthProvider = ({ children }) => {
         return targetPath;
       }
 
-      return `${resolveLoginPathForPortal(targetPortal)}?redirect=${encodeURIComponent(targetPath)}`;
+      return buildPortalSwitchLoginUrl(targetPortal);
     },
     [routePortal, sessions]
+  );
+
+  // Berpindah portal selalu menghapus sesi portal tujuan (bila ada) lalu mewajibkan login ulang
+  const switchPortal = useCallback(
+    async (targetPortal) => {
+      await logoutPortal(targetPortal);
+      navigate(buildPortalSwitchLoginUrl(targetPortal));
+    },
+    [logoutPortal, navigate]
   );
 
   const contextValue = {
@@ -367,6 +393,7 @@ export const AuthProvider = ({ children }) => {
     logoutPresensi,
     logoutAdmin,
     logoutPortal,
+    switchPortal,
     updateUserForPortal,
     refreshSessions: verifyStoredSessions,
     getPortalSwitchTarget,

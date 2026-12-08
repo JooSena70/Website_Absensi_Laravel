@@ -78,11 +78,6 @@ class AttendanceController extends Controller
             'terlambat' => (clone $baseQuery)->where('status', 'telat')->count(),
             'belum_absen_pulang' => (clone $baseQuery)->where('checkout_status', 'belum')->count(),
             'presensi_manual' => (clone $baseQuery)->where('is_manual', true)->count(),
-            'mencurigakan' => (clone $baseQuery)->whereIn('status', ['hadir', 'telat'])
-                ->where(function ($q) {
-                    $q->where('checkin_distance_m', '>', 100)
-                      ->orWhere('checkin_accuracy_m', '>', 100);
-                })->count(),
             'sakit' => (clone $baseQuery)->where('status', 'sakit')->count(),
             'cuti' => (clone $baseQuery)->where('status', 'cuti')->count(),
             'dinas' => (clone $baseQuery)->where('status', 'dinas')->count(),
@@ -110,12 +105,6 @@ class AttendanceController extends Controller
                 $query->where('checkout_status', 'belum');
             } elseif ($st === 'presensi_manual') {
                 $query->where('is_manual', true);
-            } elseif ($st === 'mencurigakan' || $st === 'suspicious') {
-                $query->whereIn('status', ['hadir', 'telat'])
-                    ->where(function ($q) {
-                        $q->where('checkin_distance_m', '>', 100)
-                          ->orWhere('checkin_accuracy_m', '>', 100);
-                    });
             } elseif (in_array($st, ['hadir', 'telat', 'belum_absen', 'alpha', 'sakit', 'cuti', 'dinas'])) {
                 $query->where('status', $st);
             }
@@ -126,19 +115,6 @@ class AttendanceController extends Controller
             ->paginate($request->input('per_page', 10));
 
         $items = collect($attendances->items())->map(function ($att) {
-            $isSuspicious = ($att->checkin_distance_m !== null && $att->checkin_distance_m > 100)
-                || ($att->checkin_accuracy_m !== null && $att->checkin_accuracy_m > 100);
-
-            $reasons = [];
-            if ($att->checkin_distance_m !== null && $att->checkin_distance_m > 100) {
-                $reasons[] = "Jarak {$att->checkin_distance_m}m (>100m)";
-            }
-            if ($att->checkin_accuracy_m !== null && $att->checkin_accuracy_m > 100) {
-                $reasons[] = "Akurasi GPS rendah (±{$att->checkin_accuracy_m}m)";
-            }
-
-            $att->is_suspicious = $isSuspicious;
-            $att->suspicious_reason = implode(', ', $reasons);
             $att->checkin_photo_url = $att->checkin_photo_path ? asset('storage/' . $att->checkin_photo_path) : null;
             $att->checkout_photo_url = $att->checkout_photo_path ? asset('storage/' . $att->checkout_photo_path) : null;
             return $att;
@@ -185,19 +161,6 @@ class AttendanceController extends Controller
             'corrections.approver:id,employee_id,name',
         ]);
 
-        $isSuspicious = ($attendance->checkin_distance_m !== null && $attendance->checkin_distance_m > 100)
-            || ($attendance->checkin_accuracy_m !== null && $attendance->checkin_accuracy_m > 100);
-
-        $reasons = [];
-        if ($attendance->checkin_distance_m !== null && $attendance->checkin_distance_m > 100) {
-            $reasons[] = "Jarak presensi ({$attendance->checkin_distance_m}m) melebihi batas 100m";
-        }
-        if ($attendance->checkin_accuracy_m !== null && $attendance->checkin_accuracy_m > 100) {
-            $reasons[] = "Akurasi GPS rendah (±{$attendance->checkin_accuracy_m}m)";
-        }
-
-        $attendance->is_suspicious = $isSuspicious;
-        $attendance->suspicious_reason = implode(', ', $reasons);
         $attendance->checkin_photo_url = $attendance->checkin_photo_path ? asset('storage/' . $attendance->checkin_photo_path) : null;
         $attendance->checkout_photo_url = $attendance->checkout_photo_path ? asset('storage/' . $attendance->checkout_photo_path) : null;
 

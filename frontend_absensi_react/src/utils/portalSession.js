@@ -94,13 +94,19 @@ export function migrateLegacyStorage(storage) {
   storage.removeItem('user');
 }
 
-export function canAutoSwitchPortal({ sourceSession, targetSession, targetPortal, now = Date.now() }) {
-  if (!sourceSession?.user || !targetSession?.token || !targetSession?.user) return false;
-  if (isIdleExpired(targetSession, now)) return false;
-  if (targetPortal === 'admin' && !ADMIN_ROLES.includes(sourceSession.user.role)) return false;
-  if (targetPortal === 'admin' && !ADMIN_ROLES.includes(targetSession.user.role)) return false;
-  // Opsi 1: pastikan kedua session milik akun yang sama
-  return Number(targetSession.user.id) === Number(sourceSession.user.id);
+export function canAutoSwitchPortal() {
+  // Perpindahan antar portal selalu mewajibkan login ulang meskipun akun sama atau sesi belum habis
+  return false;
+}
+
+export function buildPortalSwitchLoginUrl(targetPortal) {
+  const targetPath = targetPortal === 'admin' ? '/admin/dashboard' : '/presensi';
+  return `${resolveLoginPathForPortal(targetPortal)}?redirect=${encodeURIComponent(targetPath)}`;
+}
+
+export function isDifferentUserSession(otherSession, currentUser) {
+  if (!otherSession?.user || !currentUser) return false;
+  return Number(otherSession.user.id) !== Number(currentUser.id);
 }
 
 export function resolvePortalFromApiUrl(url = '', currentPathname = '') {

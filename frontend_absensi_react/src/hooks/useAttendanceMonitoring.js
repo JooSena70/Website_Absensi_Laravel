@@ -8,8 +8,7 @@ export const useAttendanceMonitoring = () => {
   const initialTab = searchParams.get('tab');
   const initialFilter = searchParams.get('filter');
   let initialStatus = '';
-  if (initialFilter === 'suspicious') initialStatus = 'mencurigakan';
-  else if (initialFilter === 'manual') initialStatus = 'presensi_manual';
+  if (initialFilter === 'manual') initialStatus = 'presensi_manual';
   else if (initialFilter === 'belum_pulang') initialStatus = 'belum_absen_pulang';
   else if (initialFilter) initialStatus = initialFilter;
 
@@ -31,7 +30,6 @@ export const useAttendanceMonitoring = () => {
     terlambat: 0,
     belum_absen_pulang: 0,
     presensi_manual: 0,
-    mencurigakan: 0,
     sakit: 0,
     cuti: 0,
     dinas: 0,

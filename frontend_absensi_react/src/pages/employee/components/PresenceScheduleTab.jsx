@@ -120,9 +120,6 @@ export default function PresenceScheduleTab() {
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-lg font-extrabold tracking-tight">Jadwal Kerja Saya</h1>
-            <p className="text-xs text-blue-100 mt-0.5">
-              Pantau jadwal shift harian, libur, serta cuti atau dinas Anda.
-            </p>
           </div>
           <div className="inline-flex rounded-xl bg-white/15 p-0.5 text-[11px] font-semibold">
             <button
@@ -164,7 +161,7 @@ export default function PresenceScheduleTab() {
             {error}
           </div>
         ) : viewMode === 'weekly' ? (
-          <div className="bg-white rounded-2xl border border-slate-100 shadow-sm divide-y divide-slate-100">
+          <div className="bg-white rounded-2xl border border-slate-100 shadow-sm divide-y divide-slate-100 overflow-hidden">
             {weeklyDays.map((d) => {
               const sc = scheduleMap.get(d.date);
               const shift = sc?.shift;

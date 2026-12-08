@@ -101,31 +101,34 @@ export const DashboardPage = () => {
             </label>
           </div>
 
-          {/* Filter Divisi */}
-          <div className="relative">
-            <select
-              value={divisionId}
-              onChange={(e) => setDivisionId(e.target.value)}
-              disabled={isAtasan}
-              className={`appearance-none bg-white border border-slate-300 rounded-lg px-3 py-1.5 pr-8 text-xs sm:text-[13px] font-medium text-slate-700 shadow-2xs outline-none transition-all ${
-                isAtasan
-                  ? 'bg-slate-100 text-slate-400 cursor-not-allowed border-slate-200'
-                  : 'hover:border-slate-400 cursor-pointer'
-              }`}
-            >
-              {!isAtasan && <option value="">Semua divisi</option>}
-              {divisions.map((div) => (
-                <option key={div.id} value={div.id}>
-                  {div.name}
-                </option>
-              ))}
-            </select>
-            <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2.5 text-slate-400">
-              <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M19 9l-7 7-7-7" />
-              </svg>
+          {/* Filter Divisi (hanya Super Admin / Admin; Atasan tampilkan badge divisi) */}
+          {!isAtasan ? (
+            <div className="relative">
+              <select
+                value={divisionId}
+                onChange={(e) => setDivisionId(e.target.value)}
+                className="appearance-none bg-white border border-slate-300 rounded-lg px-3 py-1.5 pr-8 text-xs sm:text-[13px] font-medium text-slate-700 shadow-2xs outline-none transition-all hover:border-slate-400 cursor-pointer"
+              >
+                <option value="">Semua divisi</option>
+                {divisions.map((div) => (
+                  <option key={div.id} value={div.id}>
+                    {div.name}
+                  </option>
+                ))}
+              </select>
+              <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2.5 text-slate-400">
+                <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M19 9l-7 7-7-7" />
+                </svg>
+              </div>
             </div>
-          </div>
+          ) : (
+            user?.division?.name && (
+              <span className="inline-flex items-center px-3 py-1.5 bg-slate-100 border border-slate-200 rounded-lg text-xs sm:text-[13px] font-medium text-slate-600">
+                Divisi {user.division.name}
+              </span>
+            )
+          )}
         </div>
 
         {/* Error Alert */}

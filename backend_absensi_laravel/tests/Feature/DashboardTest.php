@@ -182,7 +182,6 @@ class DashboardTest extends TestCase
                         'presensi_manual' => ['count', 'hadir_count'],
                         'belum_absen_pulang' => ['count', 'hadir_count'],
                         'usulan_koreksi' => ['pending', 'total', 'processed'],
-                        'presensi_mencurigakan' => ['count', 'hadir_count'],
                     ],
                     'kpi' => [
                         'alpha',
@@ -209,10 +208,6 @@ class DashboardTest extends TestCase
                     'action_center' => [
                         'perizinan' => [
                             'pending' => 1,
-                        ],
-                        'presensi_mencurigakan' => [
-                            'count' => 1,
-                            'hadir_count' => 2,
                         ],
                         'belum_absen_pulang' => [
                             'count' => 1,
