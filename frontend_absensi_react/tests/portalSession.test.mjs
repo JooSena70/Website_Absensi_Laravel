@@ -10,6 +10,8 @@ import {
   migrateLegacyStorage,
   isIdleExpired,
   canAutoSwitchPortal,
+  buildPortalSwitchLoginUrl,
+  isDifferentUserSession,
   resolvePortalFromApiUrl,
   resolveLoginPathForPortal,
   sanitizeRedirectPath,
@@ -43,45 +45,30 @@ test('30 minute idle timeout expires only the idle portal session', () => {
   assert.equal(readSession(storage, 'presence', t0 + IDLE_TIMEOUT_MS + 60_000)?.token, 'pre-tok');
 });
 
-test('canAutoSwitchPortal enforces active status, non-idle, allowed role, and matching user.id (Opsi 1)', () => {
+test('switching portals always requires re-login even for active matching user and detects mismatched account', () => {
   const now = 1_700_000_000_000;
   const adminUser = { id: 2, role: 'admin' };
-  const otherAdminUser = { id: 9, role: 'super_admin' };
-  const empUser = { id: 5, role: 'karyawan' };
+  const atasanUser = { id: 9, role: 'atasan' };
 
   const activeAdmin = { token: 'a', user: adminUser, lastActivityAt: now - 5_000 };
   const activePresenceSameUser = { token: 'p', user: adminUser, lastActivityAt: now - 5_000 };
-  const activePresenceOtherUser = { token: 'p2', user: empUser, lastActivityAt: now - 5_000 };
-  const expiredAdmin = { token: 'a-old', user: otherAdminUser, lastActivityAt: now - IDLE_TIMEOUT_MS - 1000 };
+  const activePresenceOtherUser = { token: 'p2', user: atasanUser, lastActivityAt: now - 5_000 };
 
   assert.equal(
     canAutoSwitchPortal({ sourceSession: activeAdmin, targetSession: activePresenceSameUser, targetPortal: 'presence', now }),
-    true
+    false
   );
-
-  // Mismatched user.id in shared browser -> must re-login
   assert.equal(
-    canAutoSwitchPortal({ sourceSession: activeAdmin, targetSession: activePresenceOtherUser, targetPortal: 'presence', now }),
+    canAutoSwitchPortal({ sourceSession: activePresenceOtherUser, targetSession: activeAdmin, targetPortal: 'admin', now }),
     false
   );
 
-  // Presence admin switching to other admin's session -> must re-login
-  assert.equal(
-    canAutoSwitchPortal({ sourceSession: activePresenceSameUser, targetSession: { token: 'x', user: otherAdminUser, lastActivityAt: now }, targetPortal: 'admin', now }),
-    false
-  );
+  assert.equal(buildPortalSwitchLoginUrl('admin'), '/admin/login?redirect=%2Fadmin%2Fdashboard');
+  assert.equal(buildPortalSwitchLoginUrl('presence'), '/presensi/login?redirect=%2Fpresensi');
 
-  // Karyawan cannot auto-switch to admin even if empty/expired
-  assert.equal(
-    canAutoSwitchPortal({ sourceSession: { token: 'e', user: empUser, lastActivityAt: now }, targetSession: activeAdmin, targetPortal: 'admin', now }),
-    false
-  );
-
-  // Expired target cannot auto-switch
-  assert.equal(
-    canAutoSwitchPortal({ sourceSession: { token: 'p9', user: otherAdminUser, lastActivityAt: now }, targetSession: expiredAdmin, targetPortal: 'admin', now }),
-    false
-  );
+  assert.equal(isDifferentUserSession(activeAdmin, atasanUser), true);
+  assert.equal(isDifferentUserSession(activeAdmin, adminUser), false);
+  assert.equal(isDifferentUserSession(null, atasanUser), false);
 });
 
 test('resolvePortalFromApiUrl maps portal-specific and shared endpoints accurately', () => {

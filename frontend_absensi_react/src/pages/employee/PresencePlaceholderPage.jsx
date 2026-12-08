@@ -1,9 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 
 export default function PresencePlaceholderPage() {
-  const { user, logoutPresensi, getPortalSwitchTarget } = useAuth('presence');
+  const { user, logoutPresensi, switchPortal } = useAuth('presence');
   const navigate = useNavigate();
   const [currentTime, setCurrentTime] = useState(new Date());
 
@@ -64,7 +64,7 @@ export default function PresencePlaceholderPage() {
             {canAccessDashboard && (
               <button
                 type="button"
-                onClick={() => navigate(getPortalSwitchTarget('admin', 'presence'))}
+                onClick={() => switchPortal('admin')}
                 className="p-1.5 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors text-xs font-semibold flex items-center gap-1"
                 title="Kembali ke Dashboard"
               >
@@ -137,7 +137,7 @@ export default function PresencePlaceholderPage() {
             {canAccessDashboard && (
               <button
                 type="button"
-                onClick={() => navigate(getPortalSwitchTarget('admin', 'presence'))}
+                onClick={() => switchPortal('admin')}
                 className="w-full py-2.5 px-4 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-xl shadow-xs transition-colors flex items-center justify-center gap-2"
               >
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

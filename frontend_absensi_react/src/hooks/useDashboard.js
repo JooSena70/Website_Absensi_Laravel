@@ -42,7 +42,8 @@ export const useDashboard = () => {
   }, [date, divisionId]);
 
   useEffect(() => {
-    // Muat daftar divisi untuk filter
+    if (user?.role === 'atasan') return;
+    // Muat daftar divisi untuk filter (hanya Super Admin & Admin)
     const loadDivisions = async () => {
       try {
         const res = await dashboardService.getDivisions();
@@ -53,7 +54,7 @@ export const useDashboard = () => {
       }
     };
     loadDivisions();
-  }, []);
+  }, [user?.role]);
 
   useEffect(() => {
     fetchSummary();

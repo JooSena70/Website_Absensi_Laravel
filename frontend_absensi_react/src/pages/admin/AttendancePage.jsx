@@ -641,21 +641,6 @@ export const AttendancePage = () => {
 
               <button
                 type="button"
-                onClick={() => setActiveStatus('mencurigakan')}
-                className={`px-2.5 py-1 text-xs font-medium rounded-lg transition flex items-center gap-1.5 ${
-                  activeStatus === 'mencurigakan'
-                    ? 'bg-amber-600 text-white font-semibold shadow-2xs'
-                    : 'bg-white text-slate-600 border border-slate-200/80 hover:bg-slate-100'
-                }`}
-              >
-                <span>Mencurigakan</span>
-                <span className={`px-1.5 py-0.2 rounded-md text-[11px] ${activeStatus === 'mencurigakan' ? 'bg-amber-700 text-white' : 'bg-slate-100 text-slate-700'}`}>
-                  {dailySummary.mencurigakan || 0}
-                </span>
-              </button>
-
-              <button
-                type="button"
                 onClick={() => setActiveStatus('sakit')}
                 className={`px-2.5 py-1 text-xs font-medium rounded-lg transition flex items-center gap-1.5 ${
                   activeStatus === 'sakit'
@@ -1204,19 +1189,6 @@ export const AttendancePage = () => {
               </div>
 
               <div className="p-6 space-y-5 text-xs">
-                {/* Banner Peringatan jika Mencurigakan */}
-                {selectedAttendance.is_suspicious && (
-                  <div className="p-3.5 bg-amber-50 border border-amber-300 rounded-xl text-amber-900 flex items-start gap-2.5">
-                    <span className="text-base text-amber-600 shrink-0">⚠️</span>
-                    <div>
-                      <span className="font-bold text-xs block text-amber-900">Indikasi Presensi Mencurigakan</span>
-                      <p className="text-[11px] text-amber-800 mt-0.5 leading-relaxed">
-                        {selectedAttendance.suspicious_reason || 'Lokasi titik GPS berada di luar radius aman kantor (>100m) atau akurasi GPS terlalu rendah (>100m).'}
-                      </p>
-                    </div>
-                  </div>
-                )}
-
                 {/* Header Info & Titik GPS Card */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-start">
                   {/* Kiri: Nama, Status & Foto */}
@@ -1233,11 +1205,6 @@ export const AttendancePage = () => {
                       {selectedAttendance.status === 'cuti' && selectedAttendance.leave_type_name && (
                         <span className="inline-flex px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100 text-slate-700 border border-slate-200">
                           {selectedAttendance.leave_type_name}
-                        </span>
-                      )}
-                      {selectedAttendance.is_suspicious && (
-                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300">
-                          <span>⚠️ Mencurigakan</span>
                         </span>
                       )}
                     </div>
