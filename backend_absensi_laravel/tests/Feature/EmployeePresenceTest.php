@@ -492,14 +492,14 @@ class EmployeePresenceTest extends TestCase
                 ])->assertStatus(200);
             }
 
-            // Data presensi Super Admin & Admin masuk Dashboard KPI, Monitoring, dan Peringkat Kehadiran
+            // Data presensi Super Admin & Admin masuk Dashboard KPI & Laporan Bulanan
             $this->actingAs($admin)
                 ->getJson('/api/dashboard/summary?date=2026-11-30')
                 ->assertStatus(200)
                 ->assertJsonPath('data.kpi.hadir', 2);
 
             $this->actingAs($admin)
-                ->getJson('/api/reports/monthly?month=2026-11&sort=discipline')
+                ->getJson('/api/reports/monthly?month=2026-11')
                 ->assertStatus(200)
                 ->assertJsonFragment(['user_id' => $superAdmin->id])
                 ->assertJsonFragment(['user_id' => $admin->id]);

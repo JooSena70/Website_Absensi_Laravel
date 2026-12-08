@@ -14,7 +14,6 @@ import EmployeePage from './pages/admin/EmployeePage';
 import AdminAttendancePage from './pages/admin/AttendancePage';
 import LeaveRequestPage from './pages/admin/LeaveRequestPage';
 import ActivityLogPage from './pages/admin/ActivityLogPage';
-import DisciplineRankingPage from './pages/admin/DisciplineRankingPage';
 import AnnouncementsPage from './pages/admin/AnnouncementsPage';
 import AdminSchedulePage from './pages/admin/AdminSchedulePage';
 import AdminMonitoringPage from './pages/admin/AdminMonitoringPage';
@@ -97,7 +96,6 @@ function App() {
           <Route path="/admin/kehadiran" element={<AdminAttendancePage />} />
           <Route path="/admin/pengajuan" element={<LeaveRequestPage />} />
           <Route path="/admin/pengumuman" element={<AnnouncementsPage />} />
-          <Route path="/admin/disiplin-bulanan" element={<DisciplineRankingPage />} />
           <Route path="/admin/monitoring" element={<AdminMonitoringPage />} />
           <Route path="/admin/master-data" element={<AdminMasterDataPage />} />
           <Route path="/admin/users" element={<Navigate to="/admin/karyawan" replace />} />

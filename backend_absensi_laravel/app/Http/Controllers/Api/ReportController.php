@@ -240,26 +240,6 @@ class ReportController extends Controller
             ];
         }
 
-        // Pengurutan opsional untuk halaman Peringkat Disiplin & Keterlambatan Bulanan
-        $sort = $request->input('sort');
-        if ($sort === 'discipline') {
-            usort($report, fn ($a, $b) =>
-                $b['discipline_rate'] <=> $a['discipline_rate']
-                ?: $b['hadir'] <=> $a['hadir']
-                ?: $a['total_late_minutes'] <=> $b['total_late_minutes']
-                ?: $a['alpa'] <=> $b['alpa']
-                ?: strcmp($a['name'], $b['name'])
-            );
-        } elseif ($sort === 'late') {
-            usort($report, fn ($a, $b) =>
-                $b['total_late_minutes'] <=> $a['total_late_minutes']
-                ?: $b['telat'] <=> $a['telat']
-                ?: $b['alpa'] <=> $a['alpa']
-                ?: $a['hadir'] <=> $b['hadir']
-                ?: strcmp($a['name'], $b['name'])
-            );
-        }
-
         return $report;
     }
 }

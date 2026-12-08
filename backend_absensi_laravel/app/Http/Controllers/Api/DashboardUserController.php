@@ -128,10 +128,10 @@ class DashboardUserController extends Controller
     {
         $currentUser = $request->user();
 
-        // Aturan Hak Akses: Admin tidak boleh membuat Super Admin
-        if ($currentUser->role === 'admin' && $request->role === 'super_admin') {
+        // Aturan Hak Akses: Admin hanya boleh membuat pengguna dengan peran Atasan
+        if ($currentUser->role === 'admin' && $request->role !== 'atasan') {
             return response()->json([
-                'message' => 'Admin tidak memiliki hak akses untuk membuat Super Admin.',
+                'message' => 'Admin hanya memiliki hak akses untuk membuat pengguna dengan peran Atasan.',
             ], 403);
         }
 
@@ -239,10 +239,10 @@ class DashboardUserController extends Controller
     {
         $currentUser = $request->user();
 
-        // Admin tidak boleh mengubah data Super Admin atau mengubah peran menjadi Super Admin
-        if ($currentUser->role === 'admin' && ($user->role === 'super_admin' || $request->role === 'super_admin')) {
+        // Admin tidak boleh mengubah Super Admin atau mempromosikan peran menjadi Super Admin / Admin
+        if ($currentUser->role === 'admin' && ($user->role === 'super_admin' || $request->role === 'super_admin' || ($request->role === 'admin' && $user->role !== 'admin'))) {
             return response()->json([
-                'message' => 'Admin tidak memiliki hak akses untuk mengedit Super Admin.',
+                'message' => 'Admin tidak memiliki hak akses untuk menetapkan peran tersebut.',
             ], 403);
         }
 
