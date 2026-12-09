@@ -301,10 +301,9 @@ class EmployeePresenceController extends Controller
             'alpha' => (clone $monthlyBase)->where('status', 'alpha')->count(),
         ];
 
-        // Aktivitas Terakhir
+        // Aktivitas Terakhir (khusus tanggal hari ini)
         $recentActivities = Attendance::where('user_id', $user->id)
-            ->whereDate('date', '<=', $todayDate)
-            ->orderByDesc('date')
+            ->whereDate('date', $todayDate)
             ->orderByDesc('checked_in_at')
             ->take(5)
             ->get();
@@ -775,11 +774,17 @@ class EmployeePresenceController extends Controller
         $startDate = $monthCarbon->copy()->startOfMonth()->toDateString();
         $endDate = $monthCarbon->copy()->endOfMonth()->toDateString();
 
+        $globalTolerance = max(0, (int) Setting::get('late_tolerance_min', 15));
         $schedules = Schedule::with('shift:id,name,is_off,start_time,end_time,late_tolerance_min')
             ->where('user_id', $user->id)
             ->whereBetween('date', [$startDate, $endDate])
             ->orderBy('date')
-            ->get();
+            ->get()
+            ->each(function ($s) use ($globalTolerance) {
+                if ($s->shift) {
+                    $s->shift->late_tolerance_min = $s->shift->is_off ? 0 : $globalTolerance;
+                }
+            });
 
         $holidays = Holiday::whereBetween('date', [$startDate, $endDate])
             ->orderBy('date')

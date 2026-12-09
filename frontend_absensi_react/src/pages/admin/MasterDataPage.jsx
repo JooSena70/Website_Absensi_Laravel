@@ -133,7 +133,6 @@ export const MasterDataPage = () => {
         end_time: '16:00',
         first_day: 'Senin',
         last_day: 'Jumat',
-        late_tolerance_min: 15,
         is_active: true,
       });
       setModalType('shift');
@@ -189,7 +188,6 @@ export const MasterDataPage = () => {
         end_time: item.end_time?.slice(0, 5) || '16:00',
         first_day: parts[0] || 'Senin',
         last_day: parts[1] || 'Jumat',
-        late_tolerance_min: item.late_tolerance_min ?? 15,
         is_active: item.is_active ?? true,
       });
       setModalType('shift');
@@ -252,7 +250,6 @@ export const MasterDataPage = () => {
           start_time: isOff ? null : formData.start_time,
           end_time: isOff ? null : formData.end_time,
           work_days: isOff ? 'Fleksibel' : `${formData.first_day || 'Senin'} - ${formData.last_day || 'Jumat'}`,
-          late_tolerance_min: isOff ? 0 : Number(formData.late_tolerance_min ?? 15),
           is_active: formData.is_active ?? true,
         };
         if (modalMode === 'create') {
@@ -609,12 +606,11 @@ export const MasterDataPage = () => {
                   <>
                     <thead className="bg-slate-50/70 border-b border-slate-200/80 text-slate-700 font-semibold uppercase tracking-wider text-[11px]">
                       <tr>
-                        <th className="py-3 px-4 w-[28%]">Nama Shift</th>
-                        <th className="py-3 px-4 w-[16%]">Jam Masuk</th>
-                        <th className="py-3 px-4 w-[16%]">Jam Pulang</th>
-                        <th className="py-3 px-4 w-[16%]">Toleransi</th>
-                        <th className="py-3 px-4 w-[12%]">Status</th>
-                        <th className="py-3 px-4 w-[12%] text-center">Aksi</th>
+                        <th className="py-3 px-4 w-[34%]">Nama Shift</th>
+                        <th className="py-3 px-4 w-[19%]">Jam Masuk</th>
+                        <th className="py-3 px-4 w-[19%]">Jam Pulang</th>
+                        <th className="py-3 px-4 w-[14%]">Status</th>
+                        <th className="py-3 px-4 w-[14%] text-center">Aksi</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
@@ -636,9 +632,6 @@ export const MasterDataPage = () => {
                           </td>
                           <td className="py-3 px-4 text-slate-800 font-mono">
                             {shift.is_off ? '-' : `${shift.end_time?.slice(0, 5)} WIB`}
-                          </td>
-                          <td className="py-3 px-4 text-slate-700">
-                            {shift.is_off ? '-' : `${shift.late_tolerance_min ?? 15} menit`}
                           </td>
                           <td className="py-3 px-4">
                             <span
@@ -1150,19 +1143,6 @@ export const MasterDataPage = () => {
                         className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none"
                       />
                     </div>
-                  </div>
-
-                  <div>
-                    <label className="block font-medium text-slate-700 mb-1">Toleransi Keterlambatan (Menit)</label>
-                    <input
-                      type="number"
-                      min="0"
-                      max="120"
-                      required
-                      value={formData.late_tolerance_min ?? 15}
-                      onChange={(e) => setFormData({ ...formData, late_tolerance_min: Number(e.target.value) })}
-                      className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none"
-                    />
                   </div>
                 </>
               )}

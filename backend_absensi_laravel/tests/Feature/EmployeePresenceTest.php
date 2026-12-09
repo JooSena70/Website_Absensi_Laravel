@@ -831,4 +831,37 @@ class EmployeePresenceTest extends TestCase
         $this->assertCount(1, $res->json('data.holidays'));
         $this->assertCount(1, $res->json('data.leaves'));
     }
+
+    public function test_recent_activities_only_returns_today_activities(): void
+    {
+        $yesterday = Carbon::now('Asia/Jakarta')->subDay()->toDateString();
+        $today = Carbon::now('Asia/Jakarta')->toDateString();
+
+        Attendance::create([
+            'user_id' => $this->karyawan->id,
+            'date' => $yesterday,
+            'shift_id' => $this->shift->id,
+            'status' => 'telat',
+            'checked_in_at' => $yesterday . ' 09:00:00',
+            'late_minutes' => 60,
+            'checkout_status' => 'belum',
+            'is_manual' => false,
+        ]);
+
+        Attendance::create([
+            'user_id' => $this->karyawan->id,
+            'date' => $today,
+            'shift_id' => $this->shift->id,
+            'status' => 'sakit',
+            'checkout_status' => '-',
+            'is_manual' => false,
+        ]);
+
+        $res = $this->actingAs($this->karyawan)
+            ->getJson('/api/presence/today')
+            ->assertStatus(200);
+
+        $this->assertCount(1, $res->json('data.recent_activities'));
+        $this->assertSame('sakit', $res->json('data.recent_activities.0.status'));
+    }
 }
