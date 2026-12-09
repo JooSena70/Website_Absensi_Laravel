@@ -26,6 +26,7 @@ class SupervisorScopeTest extends TestCase
         parent::setUp();
 
         $division = Division::create(['code' => '01', 'name' => 'Operasional']);
+        $divisionB = Division::create(['code' => '02', 'name' => 'Keuangan']);
 
         $this->supervisorA = User::create([
             'employee_id' => '012026001',
@@ -42,12 +43,12 @@ class SupervisorScopeTest extends TestCase
         ]);
 
         $this->supervisorB = User::create([
-            'employee_id' => '012026002',
+            'employee_id' => '022026001',
             'name' => 'Atasan B',
             'email' => 'atasanB@example.com',
             'password' => bcrypt('password'),
             'role' => 'atasan',
-            'division_id' => $division->id,
+            'division_id' => $divisionB->id,
             'join_year' => 2026,
             'join_date' => '2026-01-01',
             'employment_status' => 'tetap',
@@ -71,13 +72,13 @@ class SupervisorScopeTest extends TestCase
         ]);
 
         $this->subordinateB = User::create([
-            'employee_id' => '012026004',
+            'employee_id' => '022026002',
             'name' => 'Bawahan Atasan B',
             'email' => 'subB@example.com',
             'password' => bcrypt('password'),
             'role' => 'karyawan',
             'supervisor_id' => $this->supervisorB->id,
-            'division_id' => $division->id,
+            'division_id' => $divisionB->id,
             'join_year' => 2026,
             'join_date' => '2026-01-01',
             'employment_status' => 'tetap',

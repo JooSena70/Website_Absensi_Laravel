@@ -36,7 +36,7 @@ export default function PresenceAnnouncementTab({ onBack }) {
   return (
     <div className="flex-1 flex flex-col bg-slate-50 min-h-full">
       {/* Header Biru Konsisten dengan Halaman Presensi Mobile */}
-      <div className="bg-gradient-to-b from-[#1e40af] to-[#2563eb] text-white px-4 pt-5 pb-5 rounded-b-3xl shadow-md">
+      <div className="bg-gradient-to-br from-[#1e3a8a] to-[#2563eb] text-white px-4 pt-5 pb-5 shadow-sm">
         <div className="flex items-center justify-between">
           <button
             type="button"
@@ -46,7 +46,7 @@ export default function PresenceAnnouncementTab({ onBack }) {
           >
             ←
           </button>
-          <h1 className="text-base font-extrabold tracking-tight">Pengumuman</h1>
+          <h1 className="text-base font-semibold tracking-tight">Pengumuman</h1>
           <span className="text-[11px] font-semibold bg-white/15 px-2.5 py-0.5 rounded-full">
             {announcements.length}
           </span>

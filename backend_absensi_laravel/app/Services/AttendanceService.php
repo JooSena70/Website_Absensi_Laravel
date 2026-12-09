@@ -147,7 +147,7 @@ class AttendanceService
 
             DB::commit();
 
-            return $attendance->load(['schedule.shift', 'officeLocation']);
+            return $attendance->load(['schedule.shift', 'user.officeLocation']);
         } catch (\Throwable $e) {
             DB::rollBack();
             // Jika database gagal, hapus file foto yang baru disimpan

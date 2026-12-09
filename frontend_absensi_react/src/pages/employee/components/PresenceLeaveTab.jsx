@@ -175,13 +175,15 @@ export default function PresenceLeaveTab({ userData }) {
   };
 
   return (
-    <div className="flex-1 flex flex-col bg-slate-50/50 p-4 pb-8 min-h-screen">
-      {/* 1. HEADER SECTION (SESUAI PENGAJUAN_KARYAWAN_MOBILE.PNG) */}
-      <div className="flex items-center justify-between pb-3 border-b border-slate-200/80 mb-3">
-        <h1 className="text-lg font-extrabold text-slate-800 tracking-tight">
+    <div className="flex-1 flex flex-col bg-slate-50/50 pb-8 min-h-screen">
+      {/* 1. HEADER SECTION */}
+      <div className="bg-gradient-to-br from-[#1e3a8a] to-[#2563eb] text-white px-4 pt-5 pb-5 shadow-sm">
+        <h1 className="text-lg font-semibold tracking-tight">
           Pengajuan Perizinan
         </h1>
       </div>
+
+      <div className="p-4">
 
       {/* Success Notification Banner */}
       {successToast && (
@@ -335,7 +337,7 @@ export default function PresenceLeaveTab({ userData }) {
                 </div>
 
                 {/* Baris 2: Rentang Tanggal & Durasi Hari */}
-                <div className="text-sm font-extrabold text-slate-800 tracking-tight">
+                <div className="text-sm font-semibold text-slate-800 tracking-tight">
                   {dateRangeText}
                 </div>
 
@@ -599,6 +601,7 @@ export default function PresenceLeaveTab({ userData }) {
           </div>
         </div>
       )}
+      </div>
     </div>
   );
 }

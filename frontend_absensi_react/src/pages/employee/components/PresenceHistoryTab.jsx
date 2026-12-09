@@ -239,7 +239,13 @@ export default function PresenceHistoryTab({ userData }) {
   };
 
   return (
-    <div className="flex-1 flex flex-col bg-slate-50 p-4 space-y-3 pb-8">
+    <div className="flex-1 flex flex-col bg-slate-50 pb-8">
+      {/* Header Biru */}
+      <div className="bg-gradient-to-br from-[#1e3a8a] to-[#2563eb] text-white px-4 pt-5 pb-5 shadow-sm">
+        <h1 className="text-lg font-semibold tracking-tight">Riwayat Kehadiran</h1>
+      </div>
+
+      <div className="p-4 space-y-3">
       {/* 1. HEADER CARD: NAVIGASI BULAN & TAHUN (SESUAI MOCKUP RIWAYAT_PRESENSI_MOBILE.PNG) */}
       <div className="bg-white rounded-2xl p-4 border border-slate-100 shadow-2xs flex items-center justify-between">
         <button
@@ -254,7 +260,7 @@ export default function PresenceHistoryTab({ userData }) {
         </button>
 
         <div className="text-center">
-          <h1 className="text-base font-extrabold text-slate-900 tracking-tight leading-snug">
+          <h1 className="text-base font-semibold text-slate-900 tracking-tight leading-snug">
             {monthName} {currentYear}
           </h1>
           <p className="text-[11px] text-slate-400 font-medium">
@@ -492,6 +498,7 @@ export default function PresenceHistoryTab({ userData }) {
           </div>
         </div>
       )}
+      </div>
     </div>
   );
 }

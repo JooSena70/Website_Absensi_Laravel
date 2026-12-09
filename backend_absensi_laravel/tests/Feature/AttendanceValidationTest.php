@@ -43,6 +43,7 @@ class AttendanceValidationTest extends TestCase
             'role' => 'karyawan',
             'division_id' => $division->id,
             'join_year' => 2026,
+            'join_date' => '2026-01-01',
             'must_change_password' => false,
             'is_active' => true,
         ]);
@@ -55,6 +56,7 @@ class AttendanceValidationTest extends TestCase
             'role' => 'admin',
             'division_id' => $division->id,
             'join_year' => 2026,
+            'join_date' => '2026-01-01',
             'must_change_password' => false,
             'is_active' => true,
         ]);
@@ -69,6 +71,7 @@ class AttendanceValidationTest extends TestCase
 
         $this->office = OfficeLocation::create([
             'name' => 'Kantor Pusat',
+            'address' => 'Jl. Jenderal Sudirman No. 1',
             'latitude' => -6.2000000,
             'longitude' => 106.8166667,
             'radius_m' => 100,
@@ -110,7 +113,7 @@ class AttendanceValidationTest extends TestCase
         ]);
 
         $response->assertStatus(422);
-        $response->assertJson(['message' => 'Belum ada jadwal shift hari ini.']);
+        $response->assertJson(['message' => 'Belum ada jadwal, segera hubungi atasan']);
     }
 
     public function test_rejected_on_holiday(): void

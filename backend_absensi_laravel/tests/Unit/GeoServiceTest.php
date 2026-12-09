@@ -28,6 +28,7 @@ class GeoServiceTest extends TestCase
     {
         OfficeLocation::create([
             'name' => 'Kantor Pusat',
+            'address' => 'Jl. Jenderal Sudirman No. 1',
             'latitude' => -6.2000000,
             'longitude' => 106.8166667,
             'radius_m' => 100,
@@ -49,6 +50,7 @@ class GeoServiceTest extends TestCase
     {
         OfficeLocation::create([
             'name' => 'Kantor Pusat',
+            'address' => 'Jl. Jenderal Sudirman No. 1',
             'latitude' => -6.2000000,
             'longitude' => 106.8166667,
             'radius_m' => 100,

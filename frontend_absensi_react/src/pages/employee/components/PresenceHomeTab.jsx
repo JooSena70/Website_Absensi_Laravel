@@ -82,7 +82,7 @@ export default function PresenceHomeTab({
   return (
     <div className="flex-1 flex flex-col bg-slate-50 pb-8">
       {/* 1. HEADER GRADIENT BIRU GELAP KE ROYAL BLUE (SESUAI MOCKUP BERANDA_PRESENSI_MOBILE.PNG) */}
-      <div className="bg-gradient-to-br from-[#1e3a8a] to-[#2563eb] text-white pt-4 pb-12 px-4 rounded-b-3xl relative shadow-sm">
+      <div className="bg-gradient-to-br from-[#1e3a8a] to-[#2563eb] text-white pt-4 pb-12 px-4 relative shadow-sm">
         {/* Baris Atas Header: Pill Lokasi & Tanggal */}
         <div className="flex items-center justify-between mb-3">
           <div className="inline-flex items-center gap-1.5 bg-white/20 backdrop-blur-md px-3 py-1 rounded-full text-[11px] font-semibold text-white shadow-2xs">
@@ -102,7 +102,7 @@ export default function PresenceHomeTab({
           <span className="text-xs text-blue-200/90 font-normal">
             Selamat Datang,
           </span>
-          <h1 className="text-xl font-extrabold text-white tracking-tight leading-snug mt-0.5">
+          <h1 className="text-xl font-semibold text-white tracking-tight leading-snug mt-0.5">
             {user?.name || 'Enzo Ferarri'}
           </h1>
           <p className="text-xs text-blue-100/90 font-normal mt-0.5">

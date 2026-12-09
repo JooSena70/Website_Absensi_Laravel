@@ -116,10 +116,10 @@ export default function PresenceScheduleTab() {
   return (
     <div className="flex-1 flex flex-col bg-slate-50 pb-8">
       {/* Header */}
-      <div className="bg-gradient-to-br from-[#1e3a8a] to-[#2563eb] text-white px-4 pt-5 pb-6 rounded-b-3xl shadow-sm space-y-3">
+      <div className="bg-gradient-to-br from-[#1e3a8a] to-[#2563eb] text-white px-4 pt-5 pb-6 shadow-sm space-y-3">
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-lg font-extrabold tracking-tight">Jadwal Kerja Saya</h1>
+            <h1 className="text-lg font-semibold tracking-tight">Jadwal Kerja Saya</h1>
           </div>
           <div className="inline-flex rounded-xl bg-white/15 p-0.5 text-[11px] font-semibold">
             <button

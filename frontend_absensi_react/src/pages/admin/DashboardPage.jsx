@@ -200,7 +200,7 @@ export const DashboardPage = () => {
                   {actionCenter.presensi_manual.count} dari {actionCenter.presensi_manual.hadir_count} pegawai yang hadir melakukan presensi manual
                 </p>
                 <button
-                  onClick={() => navigate(`/admin/kehadiran?filter=manual&date=${selectedDate}`)}
+                  onClick={() => navigate(`/admin/kehadiran?filter=manual&date=${date}`)}
                   className="px-3 py-1 bg-[#0070eb] hover:bg-blue-700 text-white font-medium rounded-md text-xs shadow-2xs transition-colors"
                 >
                   Periksa Kehadiran
@@ -224,7 +224,7 @@ export const DashboardPage = () => {
                   {actionCenter.belum_absen_pulang.count} dari {actionCenter.belum_absen_pulang.hadir_count} pegawai yang hadir tidak melakukan absen pulang
                 </p>
                 <button
-                  onClick={() => navigate(`/admin/kehadiran?filter=belum_pulang&date=${selectedDate}`)}
+                  onClick={() => navigate(`/admin/kehadiran?filter=belum_pulang&date=${date}`)}
                   className="px-3 py-1 bg-[#0070eb] hover:bg-blue-700 text-white font-medium rounded-md text-xs shadow-2xs transition-colors"
                 >
                   Periksa Kehadiran
